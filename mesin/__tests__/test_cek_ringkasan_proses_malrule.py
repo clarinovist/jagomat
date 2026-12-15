@@ -17,6 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import choice_store  # noqa: E402
+import cek_materi  # noqa: E402
 import cek_ringkasan_proses as crp  # noqa: E402
 import database  # noqa: E402
 import peta_aspek  # noqa: E402
@@ -28,27 +29,12 @@ from reports import diagnosa_murid  # noqa: E402
 TES_MALRULE = "test_cek_ringkasan_proses_malrule.py"
 SALIN_MALRULE = ("cek_gratis_kit.py", "harian_mutasi_kit.py", TES_MALRULE)
 GURU = "guru-a"
-KELAS_UJI = (3, 4, 5, 6)
+KELAS_UJI = (1, 2, 3, 4, 5, 6)  # kelas 1-2 ikut sejak cek 20 soal berlaku untuk semua kelas (15 Des 2026)
 SEED_UJI = tuple(range(1, 41))
 DETIK_UJI = 30  # di atas ambang "terlalu cepat" supaya uji pemetaan kode tidak tercampur prioritas cepat
-# Blueprint 15 soal per kelas, diamati pada 120 seed (satu pola multiset per kelas). Template di luar ini tidak
-# pernah muncul di cek, sehingga tidak bisa diukur lewat jalur nyata.
-BLUEPRINT_CEK = {
-    3: ("diagram_batang_garis", "jangkauan_data", "luas_kotak_satuan", "median_modus", "nilai_tempat_ribuan",
-        "pecahan_bagian_dasar", "pembagian_dasar", "perkalian_dasar", "piktogram", "simetri_bangun", "tabel_turus"),
-    4: ("jam_menit_detik", "jam_selesai", "jumlah_sudut_segitiga", "keliling_luas_datar",
-        "luas_segitiga_jajargenjang", "nilai_tempat_ribuan", "pecahan_bagian_dasar", "pembagian_dasar",
-        "perkalian_dasar", "satuan_kuantitas", "satuan_waktu_lama", "sudut_pelurus_berpenyiku",
-        "tangga_satuan_campuran"),
-    5: ("debit", "fpb_dua_bilangan", "jumlah_sudut_segitiga", "kecepatan_jarak_waktu", "keliling_luas_datar",
-        "luas_segitiga_jajargenjang", "operasi_berkurung", "pecahan_kali_bagi", "pecahan_operasi_campuran",
-        "perbandingan_berbalik", "perbandingan_senilai", "satuan_konversi", "sudut_luar_segitiga",
-        "sudut_pelurus_berpenyiku", "urutan_operasi_1"),
-    6: ("berpapasan", "fpb_dua_bilangan", "keliling_luas_datar", "kerja_bersama", "lingkaran_keliling_luas",
-        "luas_segiempat_lain", "luas_segitiga_jajargenjang", "menyusul", "operasi_berkurung", "pecahan_kali_bagi",
-        "pecahan_operasi_campuran", "perbandingan_berbalik", "perbandingan_senilai", "sudut_luar_segitiga",
-        "urutan_operasi_1"),
-}
+# Template cek per kelas = urutan blueprint 20 soal (`cek_materi`); sejak sakelar cek dipensiunkan 15 Des 2026
+# cek lama 15 soal tidak lagi dibuat, jadi semua template cek baru terukur lewat jalur nyata di bawah.
+BLUEPRINT_CEK = {kelas: cek_materi.urutan_template(kelas) for kelas in KELAS_UJI}
 
 
 def _sesi_cek(kon, kelas: int, seed: int):

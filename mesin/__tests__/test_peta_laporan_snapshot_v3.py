@@ -24,7 +24,9 @@ import peta_laporan_ortu_pages as halaman  # noqa: E402
 import peta_laporan_snapshot as snap  # noqa: E402
 import peta_laporan_store as toko  # noqa: E402
 import peta_otomatis  # noqa: E402
-from cek_gratis_kit import ID_A, ID_B, SEKARANG, SELESAI_SESI, mulai_cek, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_kit import (  # noqa: E402
+    ID_A, ID_B, SEKARANG, SELESAI_SESI, mulai_cek_lama, pakai_cek_lama_15, tambah_anak, tandai_selesai,
+)
 from harian_mutasi_kit import uji_mutasi  # noqa: E402
 
 TES_V3 = "test_peta_laporan_snapshot_v3.py"
@@ -99,7 +101,9 @@ def _proses_panjang(jumlah: int) -> dict:
 
 
 @pytest.fixture()
-def kon(tmp_path):
+def kon(tmp_path, monkeypatch):
+    # Snapshot v2-v4 dikunci pada pola 15 nomor (golden): cek di berkas ini sengaja cek lama 15 soal.
+    pakai_cek_lama_15(monkeypatch)
     jalur = tmp_path / "v3.db"
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
@@ -119,7 +123,7 @@ def _jawab_pola(kon, sesi_id: int) -> None:
 
 def _cek_selesai(kon, anak: int) -> int:
     """Cek sintetis selesai dengan detik dan ganti; transaksi ditutup (commit). Mengembalikan id cek."""
-    sesi_id = mulai_cek(kon, ID_A, anak, GURU)
+    sesi_id = mulai_cek_lama(kon, ID_A, anak, GURU)
     _jawab_pola(kon, sesi_id)
     kon.execute("UPDATE sesi SET mulai = ? WHERE id = ?", (MULAI_SESI, sesi_id))
     tandai_selesai(kon, sesi_id, SELESAI_SESI)

@@ -1,7 +1,7 @@
 # Katalog sakelar fitur
 
-Kolom produksi = pembacaan 3 Des 2026 (rilis 93b21f35), kecuali dicatat lain. Daftar kunci diperbarui 14 Des 2026
-(`ortu_bantu_ai_aktif`, live sejak rilis eca68276 dan dinyalakan 15 Des 2026; sebelumnya rilis d729f292, live 7 Des 2026 malam).
+Kolom produksi = pembacaan read-only 15 Des 2026 pagi di host `nugrohopramono` (setelah pindah VPS 14 Des), kecuali
+dicatat lain. Enam sakelar materi dipensiunkan 15 Des 2026: fiturnya selalu hidup (lihat [Sakelar pensiun](#sakelar-pensiun)).
 
 Ada **tiga lapis** yang menentukan apakah sebuah fitur hidup:
 
@@ -13,12 +13,12 @@ Ada **tiga lapis** yang menentukan apakah sebuah fitur hidup:
      `pengaturan_les` di `latihan.db`; baris terbaru per kunci berlaku; tanpa baris = nilai bawaan.
 3. **Nilai efektif** = konstanta kode **dan** sakelar admin hidup.
 
-Kolom **Produksi** dibaca read-only dari container live pada 3 Des 2026 (sumber nilai disebut: *DB*, *env*,
+Kolom **Produksi** dibaca read-only dari container live pada 15 Des 2026 (sumber nilai disebut: *DB*, *env*,
 atau *bawaan*). Nilai ini basi begitu admin mengubah sakelar: cek ulang di halaman admin sebelum mengandalkannya.
 
 ## Sakelar fitur (`/admin/sakelar`)
 
-| Sakelar | Membuka | Bawaan tanpa DB/env | Produksi 3 Des |
+| Sakelar | Membuka | Bawaan tanpa DB/env | Produksi 15 Des |
 | --- | --- | --- | --- |
 | `FUNNEL_AKTIF` | Cek Kemampuan publik, contoh Peta, Paket Coba | mati | hidup (DB) |
 | `PESANAN_TRANSFER_AKTIF` | Bayar lewat transfer rekening (perlu rekening diisi) | mati | hidup (DB) |
@@ -27,21 +27,37 @@ atau *bawaan*). Nilai ini basi begitu admin mengubah sakelar: cek ulang di halam
 | `DAFTAR_GURU` | Guru mendaftar sendiri lewat `/daftar?peran=guru` | mati | hidup (DB) |
 | `LATIHAN_HARIAN` | Latihan Harian murid dan langganannya | mati | hidup (DB) |
 | `OSN_LOMBA` | Latihan Lomba murid, Lomba guru dan admin | mati | hidup (DB) |
-| `OSN_CETAK_RINGKAS` | Tata letak cetak pilihan ganda ringkas | mati | hidup (DB) |
 | `OSN_BANK_KALIMAT` | Bank kalimat soal terkurasi | mati | hidup (DB) |
-| `OSN_CEK_BLUEPRINT` | Cek 20 soal per kelas (blueprint) | mati | hidup (env) |
-| `OSN_DASAR_LENGKAP` | Jenis soal bilangan dasar kelas 1–2 yang lengkap | mati | hidup (env) |
-| `OSN_BILANGAN_SEKOLAH` | Topik Bilangan Sekolah | mati | hidup (env) |
-| `OSN_MATEMATIKA_AWAL` | Topik Matematika Awal | **hidup** (`BAWAAN = "1"`) | hidup (bawaan) |
-| `OSN_MATERI_DASAR` | Materi dasar di latihan dan cek | mati | hidup (env) |
-| `OSN_LOMBA_SASMO` | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | hidup (DB, 14 Des) |
+| `OSN_LOMBA_SASMO` | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | hidup (DB; dinyalakan ulang 15 Des 06.36 WIB di host baru) |
 
-Lima sakelar terbawah belum punya baris di `sakelar.db` karena tabelnya baru diperlebar saat sakelar diubah
-pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md](production-release.md)).
+Semua sakelar sudah punya baris di `sakelar.db` produksi. Cadangkan `sakelar.db` sebelum mengubahnya
+([production-release.md](production-release.md)).
+
+## Sakelar pensiun
+
+Dipensiunkan 15 Des 2026 atas keputusan Pemilik. Fiturnya selalu hidup (sama dengan keadaan produksi saat itu) dan
+barisnya tidak tampil lagi di `/admin/sakelar`. Env `OSN_*` lama untuk nama-nama ini tidak dibaca lagi.
+
+| Sakelar lama | Sekarang selalu |
+| --- | --- |
+| `OSN_CEK_BLUEPRINT` | Cek Kemampuan baru 20 soal untuk kelas 1–6; cek 15 soal yang sudah ada tetap bisa dikerjakan dan dibaca |
+| `OSN_MATERI_DASAR` | Materi dasar P1–P2 di Latihan dan Cek kelas 1–2 |
+| `OSN_DASAR_LENGKAP` | Lima jenis soal bilangan dasar P1–P2, dua soal per jenis |
+| `OSN_BILANGAN_SEKOLAH` | Topik Bilangan Sekolah (Latihan manual guru dan lembar cetak) |
+| `OSN_MATEMATIKA_AWAL` | Topik Matematika Awal (Latihan manual guru dan lembar cetak) |
+| `OSN_CETAK_RINGKAS` | Tata letak cetak pilihan ganda ringkas |
+
+Nama-nama ini tetap ada di CHECK tabel `sakelar` (`feature_switch._NAMA_SKEMA`), karena `PRAGMA integrity_check`
+ikut memeriksa CHECK dan image lama harus tetap bisa membaca DB. Barisnya (semua hidup di produksi) **jangan dihapus
+atau diubah** selama image pemulihan masih kode lama: kode lama membaca baris itu, dan tanpa baris ia jatuh ke env
+yang di host baru kosong (= mati). Kode baru mengabaikan baris itu; riwayat lama tetap tampil dengan label lamanya.
+Pemeriksaan pasangan rilis (`scripts/release_question_pair.py`) menyetel env `OSN_CETAK_RINGKAS=1` khusus untuk image
+pemulihan lama, supaya hash cetak dibandingkan pada keadaan produksi; baris env itu boleh dihapus setelah image
+pemulihan memuat kode pensiun ini.
 
 ## Pengaturan les (`/admin/kelas/pengaturan-les`)
 
-| Kunci | Membuka | Konstanta kode | Bawaan | Produksi 3 Des |
+| Kunci | Membuka | Konstanta kode | Bawaan | Produksi 15 Des |
 | --- | --- | --- | --- | --- |
 | `guru_tugas_aktif` | Ruang Anak les: tugas guru, Masuk kelas, lencana, Paket selesai | `GURU_TUGAS_AKTIF = True` | hidup | hidup (bawaan) |
 | `cek_ulang_aktif` | Cek ulang gratis setelah paket + Laporan Perkembangan | `CEK_ULANG_AKTIF = True` | hidup | hidup (bawaan) |
@@ -52,7 +68,7 @@ pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md
 | `laporan_lengkap_aktif` | Laporan Perkembangan lengkap + catatan akhir paket | — | mati | hidup (DB) |
 | `panel_guru_aktif` | Panel Guru v2 (beranda, menu samping, Jadwal Mengajar, Lomba, cari) | — | mati | hidup (DB) |
 | `ulangi_soal_aktif` | Ulangi soal salah di Latihan Harian (Jagoan Plus) | — | mati | hidup (DB, sejak 2 Des) |
-| `private_otomatis_aktif` | Jadwal Private otomatis (guru dipilih sistem) | `PRIVATE_OTOMATIS_AKTIF = True` | mati | mati (bawaan) |
+| `private_otomatis_aktif` | Jadwal Private otomatis (guru dipilih sistem) | `PRIVATE_OTOMATIS_AKTIF = True` | mati | **hidup** (DB, sejak 8 Des) |
 | `pengganti_tawar_aktif` | Tawar-terima-konfirmasi guru pengganti | — | mati | mati (bawaan) |
 | `honor_guru_aktif` | Honor guru: aturan admin, rekening, Riwayat & Honor | — | mati | mati (bawaan) |
 | `notifikasi_guru_aktif` | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
@@ -82,11 +98,13 @@ bawaan). Bawaan dan batasnya ada di `pengaturan_les.DEFINISI`.
 
 Bukan sakelar admin; diatur di konfigurasi server.
 
-| Env | Arti | Produksi 3 Des |
+| Env | Arti | Produksi 15 Des |
 | --- | --- | --- |
 | `OSN_LEMBAGA_ANTREAN` | Lembaga penampung akun anak pendaftar (syarat `DAFTAR_AKUN_ANAK`) | terisi |
 | `PENDAMPING_AKTIF` | Sisa gerbang Pendamping AI (fitur sudah dicabut 3 Des) | `0` |
 | `OSN_PG_TANPA_PETUNJUK_EKSAK` | Sembunyikan petunjuk isian eksak di cetak pilihan ganda | tidak diisi (mati) |
+| `OSN_VISUAL_KELUARGA` | Keluarga soal bergambar yang menyala | `statistika,geometri-datar,geometri-ruang,pengukuran,kombinatorik,pola-bilangan` (tanpa `matematika-awal`) |
+| `SENSOR_KOLEKSI_SIAP` | Tawaran izin analitik tambahan (sensor) di halaman Akun; bukan izin keluarga | **tidak diisi (mati)**; host lama `1` (dibaca 25 Nov), tidak terbawa saat pindah VPS 14 Des |
 
 ## Cara mengecek nilai produksi
 

@@ -10,7 +10,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import blueprint_versions  # noqa: E402
 import cek_blueprint_p1 as p1  # noqa: E402
 import choice_generation  # noqa: E402
 import topic_cek_blueprint as t  # noqa: E402
@@ -33,9 +32,9 @@ def test_p1_berisi_sembilan_jenis_baru_saja():
     assert set(JENIS_P1) == set(p1.SAMPLER_BARU) and len(JENIS_P1) == 9
 
 
-def test_kategori_blueprint_sama_dengan_jenis_berkunci_kata_dan_hanya_jenis_baru():
+def test_kategori_blueprint_sama_dengan_jenis_berkunci_kata():
     assert choice_generation.KATEGORI_BLUEPRINT == p1.BERKUNCI_KATA
-    assert p1.BERKUNCI_KATA <= set(JENIS_P1) <= blueprint_versions.TEMPLATE_BARU
+    assert p1.BERKUNCI_KATA <= set(JENIS_P1)
 
 
 @pytest.mark.parametrize("tid", JENIS_P1)

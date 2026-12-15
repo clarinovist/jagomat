@@ -3,8 +3,8 @@
 Penjumlahan, pengurangan, dan bilangan yang hilang; teks saja. Malrule adalah
 HIPOTESIS kesalahan umum untuk ditinjau guru, bukan diagnosis pasti dari satu
 jawaban. Template baru tidak punya konten historis yang perlu marker
-katalog/revisi. Jenis baru hanya dibuat saat `OSN_DASAR_LENGKAP=1`
-(lihat `basic_numbers_versions`); pembaca selalu mengenal semuanya.
+katalog/revisi. Semua jenis selalu dibuat dan dibaca (sakelar materinya
+sudah dipensiunkan).
 """
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from functools import lru_cache
 
 from basic_numbers_place_compare import (_domain_bandingkan, _domain_tempat,
                                          bandingkan_bilangan, nilai_tempat)
-from basic_numbers_versions import keterangan_level, pilih_komposisi_writer
 from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 
@@ -315,6 +314,12 @@ def bilangan_hilang(bentuk: str, tampak: int, hasil: int) -> Soal:
     )
 
 
+KETERANGAN_LEVEL = {
+    "P1": "Campuran penjumlahan, pengurangan, bilangan yang hilang sampai 10, nilai tempat, dan membandingkan",
+    "P2": "Campuran penjumlahan, pengurangan, bilangan yang hilang sampai 20, nilai tempat, dan membandingkan sampai 100",
+}
+
+
 REGISTRI_TOPIK = {
     "tambah_dasar": tambah_dasar,
     "kurang_dasar": kurang_dasar,
@@ -323,8 +328,8 @@ REGISTRI_TOPIK = {
     "bandingkan_bilangan": bandingkan_bilangan,
 }
 
-# Inventaris pembaca: semua jenis yang dikenal. Writer bawaan (sakelar mati)
-# dipilih `pilih_komposisi_writer`; tambah_dasar harus tetap pertama (kartu contoh).
+# Inventaris pembaca dan pembuat: semua jenis yang dikenal; tambah_dasar harus tetap
+# pertama (kartu contoh).
 KOMPOSISI_PEMBACA = ("tambah_dasar", "kurang_dasar", "bilangan_hilang",
                      "nilai_tempat", "bandingkan_bilangan") * 2
 
@@ -336,12 +341,12 @@ daftarkan(Topik(
     judul_penilaian="Penilaian — Bilangan Dasar",
     templates=REGISTRI_TOPIK,
     komposisi={level: KOMPOSISI_PEMBACA for level in PROFIL_LEVEL},
-    komposisi_writer=pilih_komposisi_writer,  # penyedia: dibaca saat dipakai, bukan dibekukan saat impor
+    komposisi_writer=None,
     profil=PROFIL_LEVEL,
     judul_bagian={"A": "Penjumlahan", "B": "Pengurangan", "C": "Bilangan yang hilang",
                   "D": "Nilai tempat", "E": "Membandingkan bilangan"},
     parameter_untuk=_parameter,
     unik_per_lembar=True,
     domain_parameter=domain_parameter,
-    keterangan_level=keterangan_level,
+    keterangan_level=KETERANGAN_LEVEL,
 ))

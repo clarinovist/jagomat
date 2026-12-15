@@ -16,8 +16,8 @@ import cek_gratis  # noqa: E402
 import database  # noqa: E402
 import topik_awam  # noqa: E402
 from cek_gratis_kit import (  # noqa: E402
-    ID_A, ID_B, ID_C, SEKARANG, TABEL_BUKTI_SIKLUS, hitung, jawab, mulai_cek,
-    tambah_anak, tandai_selesai,
+    ID_A, ID_B, ID_C, JUMLAH_CEK, JUMLAH_CEK_LAMA, SEKARANG, TABEL_BUKTI_SIKLUS, hitung, jawab, mulai_cek,
+    mulai_cek_lama, pakai_cek_lama_15, tambah_anak, tandai_selesai,
 )
 
 NAMA_ANAK = "Anak Sintetis Rahasia"
@@ -30,11 +30,6 @@ def kon(tmp_path):
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
         yield koneksi
-
-
-@pytest.fixture(autouse=True)
-def materi_dasar_mati(monkeypatch):
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
 
 
 def _nama(topik_id):
@@ -57,7 +52,7 @@ def test_baca_hasil_belum_mulai_tanpa_skor(kon):
 def test_sesi_belum_selesai_tidak_menghasilkan_skor(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)  # semua benar, tetapi sesi belum ditutup
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)  # semua benar, tetapi sesi belum ditutup
 
     assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is False
 
@@ -70,7 +65,7 @@ def test_sesi_belum_selesai_tidak_menghasilkan_skor(kon):
 def test_sesi_dibatalkan_tidak_menghasilkan_skor(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id)
     kon.execute("UPDATE sesi SET dibatalkan = '2026-11-18 09:30:00' WHERE id = ?", (sesi_id,))
 
@@ -78,11 +73,12 @@ def test_sesi_dibatalkan_tidak_menghasilkan_skor(kon):
     assert cek_gratis.baca_hasil(kon, ID_A)["status"] == "belum_selesai"
 
 
+# Cek 20 soal: tiap ambang kategori (40, 65, 85) tepat di batas dan satu soal di bawahnya.
 @pytest.mark.parametrize("benar,skor,kategori", [
-    (0, 0, "Perlu pendampingan"), (5, 33, "Perlu pendampingan"),
-    (6, 40, "Perlu penguatan"), (9, 60, "Perlu penguatan"),
-    (10, 67, "Cukup baik"), (12, 80, "Cukup baik"),
-    (13, 87, "Sangat baik"), (15, 100, "Sangat baik"),
+    (0, 0, "Perlu pendampingan"), (7, 35, "Perlu pendampingan"),
+    (8, 40, "Perlu penguatan"), (12, 60, "Perlu penguatan"),
+    (13, 65, "Cukup baik"), (16, 80, "Cukup baik"),
+    (17, 85, "Sangat baik"), (20, 100, "Sangat baik"),
 ])
 def test_skor_dan_kategori_dari_jumlah_benar(kon, benar, skor, kategori):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
@@ -94,26 +90,26 @@ def test_skor_dan_kategori_dari_jumlah_benar(kon, benar, skor, kategori):
 
     hasil = cek_gratis.baca_hasil(kon, ID_A)
     assert (hasil["status"], hasil["skor"], hasil["kategori"], hasil["jumlah_soal"]) == (
-        "selesai", skor, kategori, 15)
+        "selesai", skor, kategori, JUMLAH_CEK)
 
 
 def test_soal_tak_dijawab_dihitung_salah(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
     baris = database.isi_sesi(kon, sesi_id)
-    for b in baris[:5]:  # 5 benar, 10 sisanya tanpa baris jawaban sama sekali
+    for b in baris[:5]:  # 5 benar, 15 sisanya tanpa baris jawaban sama sekali
         database.simpan_jawaban(kon, b["sesi_soal_id"], jawaban=b["kunci"])
     tandai_selesai(kon, sesi_id)
 
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
 
-    assert cek_gratis.baca_hasil(kon, ID_A)["skor"] == 33
+    assert cek_gratis.baca_hasil(kon, ID_A)["skor"] == 25  # 5 dari 20
 
 
 def test_selesaikan_idempoten_dan_selesai_pada_dari_waktu_sesi(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id)
 
     assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
@@ -124,42 +120,60 @@ def test_selesaikan_idempoten_dan_selesai_pada_dari_waktu_sesi(kon):
     assert kon.execute("SELECT selesai_pada FROM cek_gratis").fetchone()[0] == "2026-11-18T09:00:00"
 
 
-def test_ringkasan_terstruktur_dengan_nama_topik_awam(kon):
-    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 5)
-    sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, {"aritmetika-dasar": 5, "aritmatika-lanjut": 3, "geometri-datar": 1})
+def _selesai_dinilai(kon, kelas, *, benar_per_materi=None, benar_per_topik=None, lama=False):
+    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", kelas)
+    sesi_id = (mulai_cek_lama if lama else mulai_cek)(kon, ID_A, anak, "guru-a")
+    if benar_per_topik is not None:
+        jawab(kon, sesi_id, benar_per_topik)
+    else:
+        jawab(kon, sesi_id, benar_per_materi=benar_per_materi)
     tandai_selesai(kon, sesi_id)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
+    return cek_gratis.baca_hasil(kon, ID_A)
 
-    hasil = cek_gratis.baca_hasil(kon, ID_A)
 
-    assert hasil["ringkasan"] == {"kuat": [_nama("aritmetika-dasar")], "perlu": [_nama("geometri-datar")]}
-    assert hasil["skor"] == 60
+def test_ringkasan_terstruktur_dengan_nama_materi(kon):
+    hasil = _selesai_dinilai(kon, 5, benar_per_materi={
+        "Bilangan dasar": 4, "Pecahan": 3, "Pengukuran": 3, "Data & diagram": 3, "Geometri": 1})
+
+    assert hasil["ringkasan"] == {"kuat": ["Bilangan dasar"], "perlu": ["Geometri"]}
+    assert hasil["skor"] == 70  # 14 dari 20
 
 
 def test_ringkasan_maksimal_dua_butir_per_jenis(kon):
-    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 5)
-    sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, {"aritmetika-dasar": 5, "aritmatika-lanjut": 5, "geometri-datar": 5})
-    tandai_selesai(kon, sesi_id)
-    cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
+    hasil = _selesai_dinilai(kon, 5, benar_per_materi={
+        "Bilangan dasar": 4, "Pecahan": 4, "Pengukuran": 4, "Data & diagram": 4, "Geometri": 4})
 
-    hasil = cek_gratis.baca_hasil(kon, ID_A)
-
-    assert hasil["ringkasan"] == {
-        "kuat": [_nama("aritmatika-lanjut"), _nama("aritmetika-dasar")], "perlu": []}  # seri: urut id topik
+    assert hasil["ringkasan"] == {"kuat": ["Bilangan dasar", "Data & diagram"], "perlu": []}  # seri: urut nama
 
 
-def test_ringkasan_kelas_1_hanya_satu_topik_dasar(kon, monkeypatch):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+def test_ringkasan_kelas_1_lima_materi_cek_20_soal(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 1)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    for b in database.isi_sesi(kon, sesi_id):
-        database.simpan_jawaban(kon, b["sesi_soal_id"], jawaban=b["kunci"])
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
 
     hasil = cek_gratis.baca_hasil(kon, ID_A)
+
+    assert (hasil["skor"], hasil["jumlah_soal"]) == (100, JUMLAH_CEK)
+    assert hasil["ringkasan"] == {"kuat": ["Bilangan dasar", "Data & diagram"], "perlu": []}
+
+
+# --- cek lama 15 soal yang masih tersimpan: tetap dinilai dan diringkas per topik ----------
+
+def test_ringkasan_cek_lama_dengan_nama_topik_awam(kon, monkeypatch):
+    pakai_cek_lama_15(monkeypatch)
+    hasil = _selesai_dinilai(kon, 5, benar_per_topik={"aritmetika-dasar": 5, "aritmatika-lanjut": 3,
+                                                      "geometri-datar": 1}, lama=True)
+
+    assert hasil["ringkasan"] == {"kuat": [_nama("aritmetika-dasar")], "perlu": [_nama("geometri-datar")]}
+    assert (hasil["skor"], hasil["jumlah_soal"]) == (60, JUMLAH_CEK_LAMA)
+
+
+def test_ringkasan_cek_lama_kelas_1_hanya_satu_topik_dasar(kon, monkeypatch):
+    pakai_cek_lama_15(monkeypatch)
+    hasil = _selesai_dinilai(kon, 1, benar_per_topik={"bilangan-dasar": JUMLAH_CEK_LAMA}, lama=True)
 
     assert (hasil["skor"], hasil["ringkasan"]) == (100, {"kuat": [_nama("bilangan-dasar")], "perlu": []})
 
@@ -167,7 +181,7 @@ def test_ringkasan_kelas_1_hanya_satu_topik_dasar(kon, monkeypatch):
 def test_baca_hasil_hanya_kunci_tetap_tanpa_kunci_jawaban_atau_id(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, {"berhitung-sekolah": 5, "pengukuran": 2, "geometri-datar": 0})
+    jawab(kon, sesi_id, benar_per_materi={"Bilangan dasar": 4, "Pengukuran": 2})
     tandai_selesai(kon, sesi_id)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
 
@@ -186,7 +200,7 @@ def test_baca_hasil_hanya_milik_akun_pemanggil(kon):
     anak_b = tambah_anak(kon, "Anak B", "guru-b", 4)
     sesi_a = mulai_cek(kon, ID_A, anak_a, "guru-a")
     mulai_cek(kon, ID_B, anak_b, "guru-b")
-    jawab(kon, sesi_a, semua_benar=15)
+    jawab(kon, sesi_a, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_a)
     assert cek_gratis.selesaikan_jika_siap(kon, ID_B, SEKARANG) is False  # B belum selesai
     assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
@@ -202,7 +216,7 @@ def test_baca_hasil_hanya_milik_akun_pemanggil(kon):
 def test_selesaikan_hanya_menilai_cek_milik_akun_itu(kon):
     anak_a = tambah_anak(kon, "Anak A", "guru-a", 4)
     sesi_a = mulai_cek(kon, ID_A, anak_a, "guru-a")
-    jawab(kon, sesi_a, semua_benar=15)
+    jawab(kon, sesi_a, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_a)
 
     assert cek_gratis.selesaikan_jika_siap(kon, ID_B, SEKARANG) is False
@@ -214,7 +228,7 @@ def test_baca_hasil_dengan_dua_anak_mengembalikan_cek_terbaru(kon):
     anak_1 = tambah_anak(kon, "Anak Satu", "guru-a", 4)
     anak_2 = tambah_anak(kon, "Anak Dua", "guru-a", 4)
     sesi_1 = mulai_cek(kon, ID_A, anak_1, "guru-a")
-    jawab(kon, sesi_1, semua_benar=15)
+    jawab(kon, sesi_1, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_1)
     mulai_cek(kon, ID_A, anak_2, "guru-a")
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
@@ -227,7 +241,7 @@ def test_hasil_siswa_membaca_cek_anak_itu_bukan_cek_terbaru_akun(kon):
     anak_2 = tambah_anak(kon, "Anak Dua", "guru-a", 4)
     sesi_1 = mulai_cek(kon, ID_A, anak_1, "guru-a")
     sesi_2 = mulai_cek(kon, ID_A, anak_2, "guru-a")
-    jawab(kon, sesi_2, semua_benar=15)
+    jawab(kon, sesi_2, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_2)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
 
@@ -243,7 +257,7 @@ def test_hasil_siswa_membaca_cek_anak_itu_bukan_cek_terbaru_akun(kon):
 def test_hasil_siswa_kunci_akun_dan_anak_keduanya(kon):
     anak_a = tambah_anak(kon, "Anak A", "guru-a", 4)
     sesi_a = mulai_cek(kon, ID_A, anak_a, "guru-a")
-    jawab(kon, sesi_a, semua_benar=15)
+    jawab(kon, sesi_a, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_a)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
 
@@ -275,7 +289,7 @@ def test_baca_dan_selesaikan_menolak_id_akun_tidak_sah(kon, id_akun):
 def test_ringkasan_rusak_di_basis_data_ditolak_bukan_dikembalikan(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id)
     cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG)
     kon.execute("UPDATE cek_gratis SET ringkasan = ?", ('{"kuat": ["x"], "kunci": [7]}',))

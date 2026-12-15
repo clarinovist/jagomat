@@ -27,7 +27,6 @@ import kurikulum_cp
 import kurikulum_katalog
 import kurikulum_kelas
 import kurikulum_kelas_hitung as hitung
-import matematika_awal_versions
 import multiple_choice
 import question_context
 import question_views
@@ -113,7 +112,6 @@ def _soal_domain(tid: str, parameter: dict, level: str):
 def test_dua_puluh_lima_jenis_terdaftar_dengan_level_eksplisit():
     paket = _paket()
     assert set(paket.templates) == set(TEMPLATE_AWAL) and len(TEMPLATE_AWAL) == 25
-    assert matematika_awal_versions.TEMPLATE_BARU == frozenset(TEMPLATE_AWAL)
     assert tuple(paket.komposisi) == LEVEL_AWAL
     assert set(paket.komposisi) == {"P1", "P2", "P3", "P4", "P5", "P6"}
     for tid in TEMPLATE_AWAL:
@@ -245,7 +243,7 @@ print(json.dumps(hasil))
 
 
 def _proses(hash_seed: str):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OSN_MATEMATIKA_AWAL")}
+    env = dict(os.environ)
     env["PYTHONHASHSEED"] = hash_seed
     kode = _KODE % {"akar": str(AKAR_MESIN), "level": LEVEL_AWAL}
     hasil = subprocess.run([sys.executable, "-c", kode], env=env, capture_output=True,
@@ -260,7 +258,7 @@ def test_deterministik_lintas_proses_semua_level_dengan_hashseed_berbeda():
     assert len(a) == len(LEVEL_AWAL) * 15 * LEMBAR_PANJANG
 
 
-# ── palang manual-saja dan sakelar untuk level P3+ ───────────────────────
+# ── palang manual-saja untuk level P3+ (sakelar pensiun) ───────────────────────
 
 def test_topik_tetap_manual_saja_walau_kini_memuat_level_p3_ke_atas():
     paket = _paket()
@@ -271,20 +269,18 @@ def test_topik_tetap_manual_saja_walau_kini_memuat_level_p3_ke_atas():
         assert not set(TEMPLATE_AWAL) & set(campuran.komposisi.get(level, ()))
         assert not set(TEMPLATE_AWAL) & set(campuran.komposisi_untuk(level))
     assert all(topics.template_hanya_manual(tid) for tid in TEMPLATE_AWAL)
-    # Bukan lagi topik dasar: gerbang OSN_MATERI_DASAR tidak menyembunyikannya (P3+ ada).
+    # Bukan topik dasar karena memuat P3+.
     assert question_context.topik_dasar(TOPIK) is False
 
 
 @pytest.mark.parametrize("level", LEVEL_AWAL)
-def test_sakelar_mati_menolak_semua_level(level, monkeypatch):
+def test_env_sakelar_lama_tidak_menutup_level_mana_pun(level, monkeypatch):
+    # OSN_MATEMATIKA_AWAL dan OSN_MATERI_DASAR dipensiunkan 15 Des 2026: env sisa "0" diabaikan.
     monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")
-    for materi_dasar in ("0", "1"):
-        monkeypatch.setenv("OSN_MATERI_DASAR", materi_dasar)
-        with pytest.raises(ValueError, match="belum dibuka"):
-            generator.buat_lembar(0, level=level, topik=TOPIK)
-        with pytest.raises(ValueError, match="belum dibuka"):
-            buat_lembar_pilihan(0, level=level, topik=TOPIK)
-    assert TOPIK not in question_context.daftar_topik_latihan()
+    monkeypatch.setenv("OSN_MATERI_DASAR", "0")
+    assert len(generator.buat_lembar(0, level=level, topik=TOPIK).soal) == LEMBAR_PANJANG
+    assert len(buat_lembar_pilihan(0, level=level, topik=TOPIK).soal) == LEMBAR_PANJANG
+    assert TOPIK in question_context.daftar_topik_latihan()
 
 
 # ── kurikulum: katalog, peta CP, dan bab ─────────────────────────────────

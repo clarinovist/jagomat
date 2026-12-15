@@ -1,11 +1,9 @@
 """Hitungan per kelas untuk halaman admin "Kurikulum Merdeka": ketersediaan soal, jenis, variasi, pemakaian.
 
 Data bab ada di `kurikulum_kelas`; modul ini menghubungkannya dengan registri topik. Ketersediaan sebuah
-grup di kelas K dihitung dari `Topik.komposisi["P<K>"]` (inventaris pembaca), lalu dibatasi palang rilis
-`basic_numbers_versions.template_dibuka` untuk variasi dan pembuatan soal. Variasi (banyak soal berbeda)
-dibangkitkan dari generator dan deterministik, jadi hasil murni per (topik, template, level) di-cache per proses;
-palang rilis dibaca di luar cache supaya perubahan env langsung terlihat. Pemakaian dibaca dari tabel `soal`
-sebagai agregat COUNT saja (tanpa `parameter`, `kunci`, atau data anak).
+grup di kelas K dihitung dari `Topik.komposisi["P<K>"]` (inventaris pembaca). Variasi (banyak soal berbeda)
+dibangkitkan dari generator dan deterministik, jadi hasil murni per (topik, template, level) di-cache per proses.
+Pemakaian dibaca dari tabel `soal` sebagai agregat COUNT saja (tanpa `parameter`, `kunci`, atau data anak).
 
 Cetakan berpola AKTIF (`cetakan_store.aktif_untuk_bab`, C2) ikut dihitung sebagai jenis soal bab: variasinya dianggap
 "banyak" tanpa dijalankan (tidak ada uji kelayakan/sampel saat render tabel), dan bab tanpa soal kode tetapi
@@ -19,7 +17,6 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Dict, Mapping, Optional, Tuple
 
-import basic_numbers_versions
 import cetakan_store
 import database
 import generator
@@ -143,17 +140,9 @@ def template_unik(pelatih: Tuple[PelatihKelas, ...]) -> Tuple[RefTemplate, ...]:
     return tuple(dict.fromkeys((p.topik_id, t) for p in pelatih for t in p.template))
 
 
-def template_dibuka(template_id: str) -> bool:
-    """Palang rilis (sakelar env); nilai env tak sah dianggap tertutup."""
-    try:
-        return basic_numbers_versions.template_dibuka(template_id)
-    except ValueError:
-        return False
-
-
 @lru_cache(maxsize=None)
 def _variasi_murni(topik_id: str, template_id: str, level: str) -> Tuple[int, str, str]:
-    """(jumlah, jenis, catatan) untuk satu template di satu level; tanpa palang rilis (dicek pemanggil)."""
+    """(jumlah, jenis, catatan) untuk satu template di satu level."""
     paket = topics.ambil(topik_id)
     try:
         if paket.domain_parameter is not None:
@@ -181,18 +170,15 @@ def _variasi_sampel(topik_id: str, template_id: str, level: str) -> Tuple[int, s
 
 def variasi_bab(template: Tuple[RefTemplate, ...], level: str) -> VariasiBab:
     total, banyak, kira = 0, False, False
-    tutup, galat = [], []
+    galat = []
     for topik_id, tid in template:
-        if not template_dibuka(tid):
-            tutup.append(tid)
-            continue
         jumlah, jenis, catatan = _variasi_murni(topik_id, tid, level)
         if catatan == CATATAN_GALAT:
             galat.append(tid)
         total += jumlah
         banyak = banyak or jenis == JENIS_BANYAK
         kira = kira or jenis == JENIS_PERKIRAAN
-    return VariasiBab(total, banyak, kira, tuple(tutup), tuple(galat))
+    return VariasiBab(total, banyak, kira, (), tuple(galat))
 
 
 def pemakaian_per_template_level() -> Optional[Mapping[Tuple[str, str], int]]:
@@ -225,15 +211,15 @@ def _variasi_dengan_cetakan(variasi: VariasiBab, cetakan: Tuple[cetakan_store.It
 
 
 def variasi_tutup_saja(template: Tuple[RefTemplate, ...]) -> VariasiBab:
-    """Variasi tanpa menjalankan generator: hanya daftar template yang belum dinyalakan (palang murah).
+    """Variasi tanpa menjalankan generator. Tidak ada template yang tertutup lagi (sakelar pensiun), jadi kosong.
 
     Dipakai untuk kelas yang tidak sedang dibuka: kepala halaman cukup butuh status dan tanda "tertutup"."""
-    return VariasiBab(0, False, False, tuple(tid for _topik, tid in template if not template_dibuka(tid)), ())
+    return VariasiBab(0, False, False, (), ())
 
 
 def ringkasan_bab(bab: kk.Bab, kelas: int, pemakaian: Optional[Mapping[Tuple[str, str], int]],
                   hitung_variasi: bool = True) -> RingkasanBab:
-    """`hitung_variasi` False = lewati enumerasi generator yang mahal (variasi hanya berisi daftar tertutup)."""
+    """`hitung_variasi` False = lewati enumerasi generator yang mahal (variasi kosong)."""
     pelatih = tuple(pelatih_kelas(t, g, c, kelas) for t, g, c in bab.pelatih)
     template = template_unik(pelatih)
     level = level_kelas(kelas)
@@ -251,7 +237,7 @@ def ringkasan_kelas(kelas: kk.Kelas, pemakaian: Optional[Mapping[Tuple[str, str]
 
 
 def panaskan() -> int:
-    """Isi cache variasi semua kelas lewat jalur yang sama dengan permintaan (template tertutup dilewati).
+    """Isi cache variasi semua kelas lewat jalur yang sama dengan permintaan.
 
     Dipanggil sekali di utas latar saat server menyala, supaya admin tidak menanggung enumerasi pertama.
     Hanya hitung di memori: tidak membaca data anak, tidak menulis apa pun. Mengembalikan jumlah bab."""

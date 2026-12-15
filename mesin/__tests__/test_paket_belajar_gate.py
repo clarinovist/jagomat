@@ -34,8 +34,9 @@ def test_baris_db_menang_atas_env(monkeypatch):
     assert gate.aktif() is False
 
 
-def test_terdaftar_urutan_kedelapan_nama_sakelar_dengan_urutan_registri_sama():
-    assert fs.NAMA_SAKELAR.index("PAKET_BELAJAR") == 7 and fs.NAMA_SAKELAR.count("PAKET_BELAJAR") == 1
+def test_terdaftar_sekali_di_posisi_kedelapan_check_db_dengan_urutan_registri_sama():
+    assert fs._NAMA_SKEMA.index("PAKET_BELAJAR") == 7  # urutan CHECK DDL tidak bergeser walau ada sakelar pensiun
+    assert fs.NAMA_SAKELAR.count("PAKET_BELAJAR") == 1
     assert tuple(sakelar_registry._INFO) == fs.NAMA_SAKELAR
     info = sakelar_registry.info("PAKET_BELAJAR")
     assert info.dari_env is gate.dari_env

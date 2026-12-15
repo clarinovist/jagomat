@@ -1,9 +1,8 @@
 """Kompetensi tugas guru: satu kompetensi = satu template_id di komposisi topik.
 
 Daftar per topik adalah gabungan template dari komposisi semua level yang didukung topik (urut pertama muncul, tanpa
-duplikat). Template yang ditolak palang pembuat soal (`generator.pastikan_template_dibuka`) atau materi pemilik-nya
-dibuang, sama dengan palang jalur kirim (`database.buat_sesi_dari_urutan`). Nama tampil memakai
-`template_labels.nama_tipe_soal`; nama kembar dalam satu topik dibedakan dengan akhiran " · varian N".
+duplikat). Template dengan pemilik tak dikenal dibuang. Nama tampil memakai `template_labels.nama_tipe_soal`; nama
+kembar dalam satu topik dibedakan dengan akhiran " · varian N".
 
 Modul ini murni: tanpa DB dan tanpa HTTP. `KOSONG` ("") berarti "Semua kompetensi" = jalur lama tanpa urutan khusus.
 """
@@ -11,8 +10,6 @@ from __future__ import annotations
 
 from typing import Dict, List, Sequence, Tuple
 
-import generator
-import question_context
 import template_labels
 import topics
 
@@ -30,16 +27,8 @@ def _template_unik(paket: topics.Topik) -> List[str]:
 
 
 def _boleh_dibuat(template_id: str) -> bool:
-    """Palang jalur kirim: pembuat template, lalu materi pemilik template. Pemilik tak dikenal = ditolak."""
-    pemilik = topics.pemilik_template(template_id)
-    if pemilik is None:
-        return False
-    try:
-        generator.pastikan_template_dibuka((template_id,))
-        question_context.pastikan_materi_dibuka([pemilik])
-    except ValueError:
-        return False
-    return True
+    """Palang jalur kirim: pemilik template harus dikenal. Pemilik tak dikenal = ditolak."""
+    return topics.pemilik_template(template_id) is not None
 
 
 def _beri_nama(template_ids: Sequence[str]) -> List[Tuple[str, str]]:

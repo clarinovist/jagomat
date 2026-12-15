@@ -99,7 +99,7 @@ def test_alur_penuh_sapaan_simpan_lewati_jeda_peta_kumpulkan_hore(cek):
     assert cek.terjawab() == 4
 
     kode, isi, _t = cek.get(jeda=5)
-    assert kode == 200 and "Wah, sudah 5 soal!" in isi and "Sepertiga jalan" in isi
+    assert kode == 200 and "Wah, sudah 5 soal!" in isi and "Seperempat jalan" in isi
     assert f'href="/mulai/{cek.token}?soal=6"' in isi
 
     for nomor in range(6, 11):
@@ -111,16 +111,23 @@ def test_alur_penuh_sapaan_simpan_lewati_jeda_peta_kumpulkan_hore(cek):
     for nomor in (11, 12, 14, 15):  # 13 sengaja dikosongkan
         kode, _i, tajuk = cek.simpan(nomor)
         assert kode == 303
+    assert lokasi(tajuk).endswith("?jeda=15")
+    kode, isi, _t = cek.get(jeda=15)
+    assert kode == 200 and "Tiga perempat jalan" in isi
+
+    for nomor in range(16, JUMLAH + 1):
+        kode, _i, tajuk = cek.simpan(nomor)
+        assert kode == 303
     assert lokasi(tajuk).endswith("peta=1&ok=simpan")
-    assert cek.terjawab() == 13
+    assert cek.terjawab() == 18
 
     kode, isi, _t = cek.get(peta=1)
     assert kode == 200 and "2 soal yang masih kosong" in isi
     assert isi.count('class="kosong"') == 2 and "Ya, kumpulkan" in isi
 
     kode, isi, _t = cek.kumpul()
-    assert kode == 200 and "Hore" in isi and "13 dari 15 soal dijawab" in isi
-    assert "Pejuang 15 Soal" in isi
+    assert kode == 200 and "Hore" in isi and "18 dari 20 soal dijawab" in isi
+    assert "Pejuang 20 Soal" in isi
     assert "maskot-medali-v4-240.png" in isi and isi.count("/aset/maskot-") == 1
 
     assert cek.get()[0] == 404 and cek.post({"aksi": "mulai"})[0] == 404
@@ -135,7 +142,7 @@ def test_alur_penuh_sapaan_simpan_lewati_jeda_peta_kumpulkan_hore(cek):
 
 def test_kumpulkan_tanpa_satu_pun_jawaban_tetap_menyelesaikan_sesi(cek):
     kode, isi, _t = cek.kumpul()
-    assert kode == 200 and "0 dari 15 soal dijawab" in isi
+    assert kode == 200 and f"0 dari {JUMLAH} soal dijawab" in isi
     with cek.server.buka() as kon:
         assert cek_gratis.baca_hasil(kon, ID_A)["skor"] == 0  # sudah dinilai saat kumpul
         assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is False  # idempoten
@@ -150,8 +157,8 @@ def test_jeda_hanya_sekali_dan_tidak_dari_peta(cek):
     assert kode == 303 and lokasi(tajuk).endswith("peta=1&ok=simpan") and "jeda" not in lokasi(tajuk)
 
 
-def test_jeda_ditolak_di_luar_soal_5_dan_10(cek):
-    for nilai in ("1", "4", "15", "0", "x"):
+def test_jeda_ditolak_di_luar_soal_5_10_dan_15(cek):
+    for nilai in ("1", "4", "20", "0", "x"):
         assert cek.get(jeda=nilai)[0] == 404
 
 
@@ -341,7 +348,7 @@ def test_lewati_dulu_tautan_biasa_bukan_pengiriman_form(cek):
 # --- validasi ---------------------------------------------------------------
 
 @pytest.mark.parametrize("query", [
-    "soal=0", "soal=16", "soal=abc", "soal=-1", "soal=1.5", "soal=", "soal=1&soal=2",
+    "soal=0", "soal=21", "soal=abc", "soal=-1", "soal=1.5", "soal=", "soal=1&soal=2",
     "soal=1&peta=1", "peta=1&keluar=1", "jeda=5&soal=6", "soal=%E0%A4%A", "soal=1000", "soal=0003x",
 ])
 def test_query_get_tidak_sah_ditolak_404_tanpa_efek(cek, query):

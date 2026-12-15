@@ -6,6 +6,7 @@ variasi semu. Malrule adalah hipotesis; review guru tetap diperlukan.
 from __future__ import annotations
 
 from dataclasses import replace
+import html as html_mod
 import json
 import os
 from pathlib import Path
@@ -197,7 +198,9 @@ def test_render_pg_dan_lembar_seed_0_sampai_24():
                 assert len(lembar.soal) == 10
                 html = worksheets.lembar_soal(lembar.soal, "Sintetis", "2026-10-30", topik_paket=paket)
                 guru = worksheets.lembar_penilaian(lembar.soal, "Sintetis", "2026-10-30", seed, topik_paket=paket)
-                assert all(s.teks in html and s.kunci in guru and s.level == level for s in lembar.soal)
+                # Teks soal membandingkan memuat "<, >": di HTML tampil ter-escape.
+                assert all(html_mod.escape(s.teks, quote=False) in html and html_mod.escape(s.kunci, quote=False) in guru
+                           and s.level == level for s in lembar.soal)
 
 
 def test_determinisme_lintas_proses_dan_writer():
@@ -226,9 +229,9 @@ def test_topik_manual_dan_campuran():
     assert paket.nama == "Bilangan Dasar"
     assert paket.judul_lembar == "Latihan Bilangan Dasar"
     assert paket.judul_penilaian == "Penilaian — Bilangan Dasar"
-    # Sakelar mati (bawaan): yang dikunci adalah writer, bukan inventaris pembaca.
-    assert all(paket.komposisi_untuk(level) == (JENIS,) * 10 for level in paket.komposisi)
-    assert all(isi[0] == JENIS and len(isi) == 10 for isi in paket.komposisi.values())
+    # Writer = inventaris pembaca (sakelar dipensiunkan 15 Des 2026): lima jenis, masing-masing dua kali.
+    assert all(paket.komposisi_untuk(level) == paket.komposisi[level] for level in paket.komposisi)
+    assert all(isi[0] == JENIS and len(isi) == 10 and len(set(isi)) == 5 for isi in paket.komposisi.values())
     for level in ("P1", "P2"):
         validasi_pilihan([TOPIK], level)
     for level in ("P3", "P4", "P5", "P6"):

@@ -159,7 +159,6 @@ def _buat_sesi(siswa_id: int, rencana: aturan.Rencana) -> Tuple[int, str]:
                 kon, siswa_id, seed=random.randint(1, SEED_MAKS), level=rencana.level)
             return sesi_id, rencana.level
         level = _level_dipakai(rencana)
-        question_context.pastikan_materi_dibuka([rencana.topik])
         sesi_id = teacher_pages.buat_sesi_seed_baru(
             kon, siswa_id, level=level, topik=rencana.topik, mode=_MODE_LAYANAN[rencana.jenis],
             timer_mode="sesi" if rencana.durasi_menit else "tanpa",

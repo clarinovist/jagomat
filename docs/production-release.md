@@ -3681,6 +3681,9 @@ serta potensi kehilangan data dan rekonsiliasi. Izin push tidak mencakupnya.
 
 ## Syarat sebelum `OSN_BILANGAN_SEKOLAH=1`
 
+> Riwayat. Di kode sejak 15 Des 2026 sakelar ini dan `OSN_MATEMATIKA_AWAL` (bagian berikut) [pensiun](katalog-sakelar.md#sakelar-pensiun):
+> topiknya selalu tersedia dan nilai env-nya diabaikan. Syarat pin recovery yang mengenali template tetap berlaku.
+
 Source topik `bilangan-sekolah` (lima jenis P3–P5, manual-saja) boleh dirilis dengan flag 0:
 perilaku identik dengan sebelumnya (dibuktikan baseline beku di `baseline_bilangan_sekolah.py`).
 Flag 1 di produksi baru boleh setelah: (1) rentang bilangan dan malrule diulas Guru; (2) pin

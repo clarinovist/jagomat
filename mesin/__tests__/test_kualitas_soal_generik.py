@@ -1,6 +1,6 @@
 """G1–G4: cakupan eksplisit dan lantai regresi, bukan skor kualitas pedagogis.
 
-Cek-blueprint (29 Nov 2026, tujuh jenis P4 untuk blueprint cek kelas 4, di balik OSN_CEK_BLUEPRINT): diukur lewat
+Cek-blueprint (29 Nov 2026, tujuh jenis P4 untuk blueprint cek kelas 4): diukur lewat
 _ukur pada kedua versi katalog (sama); semua >= 150 tanda tangan, lembar 7 soal tujuh jenis.
 Revisi isi Pemilik (29 Nov 2026 sore), diukur ulang kedua katalog (sama): satuan_baku_ingat 194 -> 92 tanda tangan
 (batas 10.000, ALASAN_RUANG), pecahan_jumlah_cerita 284 -> 285, rata_rata_nilai_hilang 3 -> 24 kerangka (nama bergilir).
@@ -61,6 +61,8 @@ Awalnya (kerangka): kenali_bentuk P1 18/19 dan P2 26/26 tanda tangan dengan
 tiga bentuk, sama dengan domain enumerator eksplisit 19/26 (P1 18 kerangka karena dua
 kalimat ciri, "punya 3 sisi dan 3 sudut" dan "punya 4 sisi dan 4 sudut", hanya beda angka). Lembar 10 soal satu jenis; konsentrasi kerangka
 terukur 1,34/1,00 (di bawah 2,1), jadi tanpa UTANG_LEMBAR.
+Bilangan-dasar P1/P2 (15 Des 2026, sakelar OSN_DASAR_LENGKAP dipensiunkan): writer bawaan kini campuran lima jenis;
+konsentrasi lembar terukur 2,00/2,00 (di bawah 2,1), UTANG_LEMBAR bilangan-dasar dilunasi dan dihapus, jenis minimum lembar naik 1 -> 5.
 Angka batch diukur lewat ukur_batch_fase3.py (artefak lokal). Tidak membutuhkan
 artefak docs/plan yang di-ignore. Kebenaran kunci/malrule tetap solver domain.
 G1 numerik ada di test_question_position; registry di sini menolak kelompok
@@ -257,8 +259,8 @@ teori-bilangan jumlah_kelipatan P4:1:279:- P5:1:294:-
 
 # topik level panjang_bawaan jenis_minimum. Tidak mengubah komposisi yang disetujui.
 _LEMBAR = """
-bilangan-dasar P1 10 1
-bilangan-dasar P2 10 1
+bilangan-dasar P1 10 5
+bilangan-dasar P2 10 5
 bilangan-sekolah P3 10 5
 bilangan-sekolah P4 10 5
 bilangan-sekolah P5 10 5
@@ -353,10 +355,8 @@ ALASAN_RUANG = {
     "kali_bagi_sekolah": "Fakta P3 kali 2..10 x 2..10 dan bagi padanannya: domain sah 161; seed 0..299 mengukur 144; diuji enumerator.",
 }
 # Utang lama P4 tetap lunas. Matematika-awal P6 (2,25 -> 1,86 setelah perluasan v2) dilunasi dan dihapus.
-UTANG_LEMBAR = {
-    ("bilangan-dasar", "P1"): (10.0, "writer bawaan (OSN_DASAR_LENGKAP=0) hanya tambah_dasar; campuran menyusul"),
-    ("bilangan-dasar", "P2"): (10.0, "writer bawaan (OSN_DASAR_LENGKAP=0) hanya tambah_dasar; campuran menyusul"),
-}
+# Bilangan-dasar P1/P2 (2,00 setelah writer campuran, 15 Des 2026) dilunasi dan dihapus.
+UTANG_LEMBAR = {}
 POLA_ANGKA = re.compile(r"\d+(?:[.,]\d+)?")
 
 
@@ -405,13 +405,6 @@ def _ukur(paket, level, tid):
 
 def _ukur_katalog():
     return {k: _ukur(paket, k[1], k[2]) for k, paket in _pasangan()}
-
-
-@pytest.fixture(autouse=True)
-def _sakelar_bilangan_sekolah_hidup(monkeypatch):
-    """Baseline menyapu semua topik terdaftar; pembuatan lembar bilangan-sekolah di balik sakelar."""
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
 
 
 @pytest.fixture(scope="module", params=("1", "2"))

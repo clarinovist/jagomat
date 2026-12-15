@@ -188,10 +188,7 @@ def baca_sakelar(batas: int) -> Tuple[EntriGabungan, ...]:
         "SELECT nama, baru, actor_id, dibuat FROM audit_sakelar ORDER BY id DESC LIMIT ?", batas)
     hasil = []
     for nama, baru, oleh, dibuat in baris:
-        try:
-            label = sakelar_registry.info(nama).label
-        except (KeyError, RuntimeError):
-            label = nama
+        label = sakelar_registry.label_riwayat(nama)
         keadaan = "dinyalakan" if int(baru) else "dimatikan"
         hasil.append(EntriGabungan(_epoch(dibuat), "Sakelar", '"%s" %s' % (label, keadaan), oleh))
     return tuple(hasil)

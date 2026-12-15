@@ -84,6 +84,26 @@ def test_guru_lain_404_di_halaman_anak_orang(dua_keluarga):
     assert kode == 404
 
 
+@pytest.mark.parametrize("jalur", [
+    "/sesi/{sesi}", "/sesi/{sesi}/tinjauan", "/sesi/{sesi}/cetak", "/lembar/{sesi}", "/lembar/{sesi}/penilaian",
+    "/laporan/{anak}", "/anak/{anak}?section=riwayat",
+])
+def test_jalur_baca_keluarga_lain_404_identik_dengan_id_tak_ada_tanpa_tulis(dua_keluarga, jalur):
+    """Body 404 tidak boleh membedakan "milik orang lain" dari "tidak ada", dan membukanya tidak menulis apa pun."""
+    s, ids = dua_keluarga
+
+    def isi_db():
+        with s.buka() as kon:
+            return tuple(kon.iterdump())
+
+    sebelum = isi_db()
+    asing = s.minta(jalur.format(sesi=ids["sesi_b"], anak=ids["b"]), auth=("ortu-a", SANDI_A))
+    hilang = s.minta(jalur.format(sesi=999999, anak=999999), auth=("ortu-a", SANDI_A))
+    assert asing[0] == hilang[0] == 404
+    assert asing[1] == hilang[1]
+    assert isi_db() == sebelum
+
+
 def test_guru_lain_tidak_bisa_hapus_sesi_orang(dua_keluarga):
     s, ids = dua_keluarga
     kode, _, _ = s.minta(

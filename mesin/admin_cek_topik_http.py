@@ -18,7 +18,6 @@ import admin_http as h
 import admin_security
 import cek_gratis_skor as skor
 import kurikulum_override as override
-import question_context
 
 _LOG = logging.getLogger(__name__)
 RUTE = ui.RUTE
@@ -45,7 +44,7 @@ def _peta_label() -> dict:
 
 
 def _jumlah_per_kelas() -> dict:
-    """Jumlah soal cek per kelas; sakelar blueprint dibaca dari DB, jadi dihitung di handler, bukan di renderer."""
+    """Jumlah soal cek per kelas (`cek_gratis_skor.jumlah_soal_untuk_kelas`), dihitung di handler, bukan di renderer."""
     return {kelas: skor.jumlah_soal_untuk_kelas(kelas) for kelas in ui.KELAS_CEK}
 
 
@@ -79,7 +78,6 @@ def tangani_get(penangan, jalur) -> bool:
     try:
         query = h._query(penangan, diizinkan=KUNCI_QUERY)
         ubah = _ubah_dari_query(query)
-        dasar_aktif = question_context.materi_dasar_aktif()
         jumlah = _jumlah_per_kelas()
         label = _peta_label()
         boleh_ubah = principal.metode == "cookie"
@@ -95,5 +93,5 @@ def tangani_get(penangan, jalur) -> bool:
         _kirim(penangan, principal, ui.galat_halaman())
         return True
     _kirim(penangan, principal, ui.halaman(
-        dasar_aktif, label=label, ubah=ubah, token_label=token_label, boleh_ubah=boleh_ubah, jumlah=jumlah))
+        label=label, ubah=ubah, token_label=token_label, boleh_ubah=boleh_ubah, jumlah=jumlah))
     return True

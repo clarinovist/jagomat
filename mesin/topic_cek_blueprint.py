@@ -12,8 +12,8 @@ delapan jenis baru di `cek_blueprint_p2` (batas 100, pecahan hanya 1/2 dan 1/4);
 (operasi sampai 20, membilang sampai 100; lima jenis berkunci kata).
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
-mastery, atau Pendamping. Pembuatan soal di balik `OSN_CEK_BLUEPRINT`
-(`blueprint_versions`); pembaca histori selalu mengenal topik dan jenisnya.
+mastery, atau Pendamping. Pembuatan soal selalu aktif (sakelar materinya sudah dipensiunkan);
+pembaca histori selalu mengenal topik dan jenisnya.
 Malrule adalah HIPOTESIS kesalahan umum, bukan diagnosis pasti dari satu jawaban.
 Kunci dan malrule dihitung dari parameter; sampler menolak parameter yang membuat
 dua jawaban (kunci atau malrule) bernilai sama, agar PG selalu punya tiga pengecoh.

@@ -36,7 +36,7 @@ from pesanan_transfer_http_kit import (  # noqa: E402
 SAKELAR = "/admin/sakelar"
 AKSI = "ubah_sakelar"
 FUNNEL, TRANSFER = "FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF"
-CETAK, KALIMAT = "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT"
+KALIMAT = "OSN_BANK_KALIMAT"
 POLA_FORM = re.compile(r'<form[^>]*action="/admin/sakelar"[^>]*>(.*?)</form>', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)"')
 AREA_FITUR = len([1 for _i, _j, _a in sak.AREA if any(n in fs.NAMA_SAKELAR for n in _a)])
@@ -262,8 +262,9 @@ def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin
     belajar = utama.split('id="belajar"', 1)[1].split('id="latihan-harian"', 1)[0]
     for nama in (ui_name("FUNNEL_AKTIF"), ui_name("PESANAN_TRANSFER_AKTIF"), ui_name("PAKET_BELAJAR")):
         assert 'id="%s"' % nama in penjualan
-    for nama in ("OSN_LOMBA", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT"):
+    for nama in ("OSN_LOMBA", "OSN_BANK_KALIMAT"):
         assert 'id="s-%s"' % nama.lower() in belajar
+    assert 'id="s-osn_cetak_ringkas"' not in utama  # dipensiunkan 15 Des 2026
     # Area "belajar" tidak memuat sakelar penjualan.
     assert 'id="%s"' % ui_name("FUNNEL_AKTIF") not in belajar
     # Tabel sakelar di panel pertama; Kesiapan layanan di panel kedua (tab). Checklist buka transfer dibuang di S2.

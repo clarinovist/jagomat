@@ -37,8 +37,6 @@ PAYLOAD_TER_ESCAPE = ("Ani &amp; &quot;Budi&quot; &#x27;Cici&#x27;",)
 @pytest.fixture(autouse=True)
 def _lingkungan(tmp_path, monkeypatch):
     monkeypatch.setenv(store.ENV_BERKAS_DB, str(tmp_path / "cetakan.db"))
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "0")
     store.bersihkan_cache()
     yield
     store.bersihkan_cache()

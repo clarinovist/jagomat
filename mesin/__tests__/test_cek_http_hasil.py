@@ -6,6 +6,7 @@ berbayar (diuji pada teks HTML), tautan hanya tampil di respons POST, anak tidak
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
@@ -18,10 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import auth  # noqa: E402
 import cek_http  # noqa: E402
+import cek_materi  # noqa: E402
 import cek_pages  # noqa: E402
 import funnel_style  # noqa: E402
 import topics  # noqa: E402
 import topik_awam  # noqa: E402
+from cek_gratis_kit import JUMLAH_CEK, JUMLAH_CEK_LAMA, pakai_cek_lama_15  # noqa: E402
 from cek_gratis_skor import KATEGORI  # noqa: E402
 from cek_http_kit import (  # noqa: E402
     AKUN_A, AKUN_B, HASIL, MULAI, NAMA_A, POLA_TOKEN, TAUTAN, ambil_token, id_akun, jumlah,
@@ -30,6 +33,9 @@ from cek_http_kit import (  # noqa: E402
 
 KATA_TERLARANG = ("diagnosis lengkap", "pasti akurat", "nilai pasti naik", "Rp200.000", "Rp151.000")
 NAMA_TOPIK = tuple(topik_awam.nama(t) for t in ("berhitung-sekolah", "pengukuran", "geometri-datar"))
+# Lima materi cek 20 soal kelas 4 (nama mentah untuk jawab; versi ter-escape untuk mencari di HTML).
+MATERI_KELAS_4 = tuple(cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(4))
+NAMA_MATERI_HTML = tuple(html.escape(nama) for nama in MATERI_KELAS_4)
 KATA_SKOR_ANAK = ("Skor keseluruhan", "dari 100", "Gambaran awal", "Kategori")
 
 
@@ -56,7 +62,7 @@ def test_belum_selesai_html_tanpa_angka_skor_atau_ringkasan(keluarga):
     assert kode == 200 and "no-store" in tajuk.get("Cache-Control", "")
     assert "belum menyelesaikan" in teks and NAMA_A in teks
     assert not re.search(r"\d", teks)
-    assert not any(k in teks for k in KATA_SKOR_ANAK + KATEGORI + NAMA_TOPIK)
+    assert not any(k in teks for k in KATA_SKOR_ANAK + KATEGORI + NAMA_TOPIK + NAMA_MATERI_HTML)
     badan = isi.rsplit("</style>", 1)[1]
     assert "funnel-skor" not in badan and "kerangka-terkunci" not in badan
     assert cek_pages.COPY_TOMBOL_TAUTAN in isi and f'action="{TAUTAN}"' in isi
@@ -77,27 +83,27 @@ def test_skor_tidak_disimpan_sebelum_sesi_selesai(keluarga):
 # --- hasil: selesai ---------------------------------------------------------
 
 def test_selesai_memuat_skor_kategori_ringkasan_label_dan_batas(keluarga):
-    isi = _hasil_selesai(keluarga, benar_per_topik={"berhitung-sekolah": 5, "pengukuran": 0, "geometri-datar": 5})
+    isi = _hasil_selesai(keluarga, benar_per_materi={"Bilangan dasar": 4, "Pecahan": 4, "Geometri": 4, "Data & diagram": 2})
     teks = teks_tampak(isi)
-    assert "10 dari 100" not in teks  # skor 10/15 = 67
-    assert "67 dari 100" in teks and "Cukup baik" in teks
+    assert "14 dari 100" not in teks  # skor 14/20 = 70
+    assert "70 dari 100" in teks and "Cukup baik" in teks
     assert cek_pages.COPY_LABEL_GAMBARAN in isi
     assert "Sudah kuat" in teks and "Perlu diperkuat" in teks
-    assert topik_awam.nama("berhitung-sekolah") in teks and topik_awam.nama("pengukuran") in teks
+    assert "Bilangan dasar" in teks and "Pengukuran" in teks  # kuat: Bilangan dasar, Geometri; perlu: Pengukuran
     for batas in cek_pages.COPY_BATAS_HASIL:
         assert batas in isi
     assert 'href="/paket-coba"' in isi
     with keluarga.buka() as kon:
-        assert kon.execute("SELECT skor FROM cek_gratis").fetchone()[0] == 67
+        assert kon.execute("SELECT skor FROM cek_gratis").fetchone()[0] == 70
 
 
 def test_selesai_tanpa_angka_per_materi_kunci_jawaban_atau_peringkat(keluarga):
-    isi = _hasil_selesai(keluarga, benar_per_topik={"berhitung-sekolah": 5, "pengukuran": 1, "geometri-datar": 3})
+    isi = _hasil_selesai(keluarga, benar_per_materi={"Bilangan dasar": 4, "Pecahan": 4, "Geometri": 2, "Pengukuran": 2})
     teks = teks_tampak(isi)
-    # urutan render: cincin skor (60 dari 100), kelas anak, lalu "9 dari 15 soal benar"; tanpa angka per materi
-    assert re.findall(r"\d+", teks) == ["60", "100", "4", "9", "15"]
+    # urutan render: cincin skor (60 dari 100), kelas anak, lalu "12 dari 20 soal benar"; tanpa angka per materi
+    assert re.findall(r"\d+", teks) == ["60", "100", "4", "12", "20"]
     assert "%" not in teks
-    assert "9 dari 15 soal benar" in teks
+    assert "12 dari 20 soal benar" in teks
     for kata in ("peringkat", "ranking", "Peringkat", "jawaban benar", "Rp"):
         assert kata not in teks
     assert not re.search(r"\bkunci\b", teks)
@@ -105,9 +111,12 @@ def test_selesai_tanpa_angka_per_materi_kunci_jawaban_atau_peringkat(keluarga):
     assert not any(k in isi.lower() for k in KATA_TERLARANG)
 
 
-def test_ringkasan_lama_tersimpan_tampil_dengan_nama_baru(keluarga):
-    """Baris lama menyimpan nama resmi; halaman hasil wajib menampilkan nama awam."""
+def test_ringkasan_lama_tersimpan_tampil_dengan_nama_baru(keluarga, monkeypatch):
+    """Baris cek lama (15 soal per topik) menyimpan nama resmi; halaman hasil wajib menampilkan nama awam."""
+    pakai_cek_lama_15(monkeypatch)
     _hasil_selesai(keluarga, benar_per_topik={"berhitung-sekolah": 5, "pengukuran": 0, "geometri-datar": 5})
+    with keluarga.buka() as kon:
+        assert kon.execute("SELECT jumlah_soal FROM cek_gratis").fetchone()[0] == JUMLAH_CEK_LAMA
     lama = {
         "kuat": [topics.ambil("berhitung-sekolah").nama],
         "perlu": [topics.ambil("geometri-datar").nama],
@@ -123,28 +132,29 @@ def test_ringkasan_lama_tersimpan_tampil_dengan_nama_baru(keluarga):
 
 
 def test_selesai_tanpa_butir_ringkasan_pesan_netral(keluarga):
-    isi = _hasil_selesai(keluarga, benar_per_topik={"berhitung-sekolah": 3, "pengukuran": 3, "geometri-datar": 3})
+    # 3/4 tiap materi: bukan kuat, bukan perlu
+    isi = _hasil_selesai(keluarga, benar_per_materi={nama: 3 for nama in MATERI_KELAS_4})
     assert cek_pages.COPY_RINGKASAN_KOSONG in isi
 
 
 def test_kerangka_terkunci_identik_untuk_hasil_berbeda_dan_tanpa_data(server):
     kerangka = []
-    for akun, pemilik, nama, per_topik in (
-        (AKUN_A, "guru", "Anak Sintetis Alfa", {"berhitung-sekolah": 5, "pengukuran": 5, "geometri-datar": 5}),
-        (AKUN_B, "guru-b", "Anak Sintetis Beta", {"berhitung-sekolah": 0, "pengukuran": 0, "geometri-datar": 1}),
+    for akun, pemilik, nama, per_materi in (
+        (AKUN_A, "guru", "Anak Sintetis Alfa", {nama: 4 for nama in MATERI_KELAS_4}),
+        (AKUN_B, "guru-b", "Anak Sintetis Beta", {"Geometri": 1}),
     ):
         tambah_anak(server, nama, pemilik, 4)
         sesi = mulai_cek(server, akun)
-        selesaikan(server, sesi, benar_per_topik=per_topik)
+        selesaikan(server, sesi, benar_per_materi=per_materi)
         kerangka.append(_kerangka(minta_mentah(server, HASIL, akun)[1]))
     assert kerangka[0] == kerangka[1]
     teks = teks_tampak("</style>" + kerangka[0])
     assert not re.search(r"\d", teks)
-    assert not any(k in teks for k in NAMA_TOPIK + KATEGORI + ("Anak Sintetis",))
+    assert not any(k in teks for k in NAMA_TOPIK + NAMA_MATERI_HTML + KATEGORI + ("Anak Sintetis",))
 
 
 def test_hasil_selesai_mengalihkan_tombol_tautan_hilang(keluarga):
-    isi = _hasil_selesai(keluarga, semua_benar=15)
+    isi = _hasil_selesai(keluarga, semua_benar=JUMLAH_CEK)
     assert f'action="{TAUTAN}"' not in isi and "100" in teks_tampak(isi)
 
 
@@ -185,7 +195,7 @@ def test_tautan_tanpa_cek_dialihkan_ke_mulai_tanpa_efek(keluarga):
 def test_tautan_sesudah_selesai_dialihkan_ke_hasil_tanpa_tautan_baru(keluarga):
     sesi = mulai_cek(keluarga)
     token = ambil_token(keluarga, AKUN_A, HASIL)
-    selesaikan(keluarga, sesi, semua_benar=15)
+    selesaikan(keluarga, sesi, semua_benar=JUMLAH_CEK)
     kode, isi, tajuk = minta_mentah(keluarga, TAUTAN, AKUN_A, {"token": token})
     assert (kode, tajuk["Location"], isi) == (303, HASIL, "")
     assert jumlah(keluarga, "tautan_sesi") == 0
@@ -230,7 +240,7 @@ def test_halaman_anak_lewat_tautan_tidak_menampilkan_skor_atau_kategori(keluarga
 
 def test_murid_tidak_melihat_skor_atau_kategori_cek(keluarga):
     sesi = mulai_cek(keluarga)
-    selesaikan(keluarga, sesi, semua_benar=15)
+    selesaikan(keluarga, sesi, semua_benar=JUMLAH_CEK)
     minta_mentah(keluarga, HASIL, AKUN_A)  # skor tersimpan
     auth.tambah_akun("anak-alfa", "sandi-anak-alfa-123", "murid", siswa_id=keluarga.anak_a)
     for jalur in ("/murid", f"/murid/sesi/{sesi}"):
@@ -262,7 +272,7 @@ def test_pengiriman_dari_hp_anak_tidak_menampilkan_skor_atau_kategori(keluarga):
 def test_markup_tanpa_hex_script_style_inline_dan_kelas_funnel_terdefinisi(keluarga):
     sesi = mulai_cek(keluarga)
     halaman = [minta_mentah(keluarga, HASIL, AKUN_A)[1], _buat_tautan(keluarga)[1]]
-    selesaikan(keluarga, sesi, semua_benar=15)
+    selesaikan(keluarga, sesi, semua_benar=JUMLAH_CEK)
     halaman.append(minta_mentah(keluarga, HASIL, AKUN_A)[1])
     for isi in halaman:
         badan = isi.rsplit("</style>", 1)[1]

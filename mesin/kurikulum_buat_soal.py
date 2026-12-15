@@ -1,8 +1,7 @@
 """Pembuat contoh soal untuk halaman admin "Buat soal" per bab Kurikulum Merdeka.
 
 Murni dan deterministik dari `seed` (RNG berbasis string, bukan `hash()`), tanpa DB: soal TIDAK disimpan.
-Soal dibagi bergiliran antar template bab di level kelasnya, tanpa tanda tangan kembar. Template yang
-palang rilisnya tertutup dikeluarkan (generator `buat_soal` sendiri tidak memeriksa palang itu).
+Soal dibagi bergiliran antar semua template bab di level kelasnya, tanpa tanda tangan kembar.
 
 Cetakan berpola AKTIF bab itu (`cetakan_store.aktif_untuk_bab`, C2) ikut sebagai sumber tambahan, bergiliran dengan
 template kode. Seed per cetakan deterministik dari seed halaman; sampel yang gagal (`ValueError`, termasuk
@@ -135,18 +134,16 @@ def _sumber_kode(ref: hitung.RefTemplate, nama: Dict[hitung.RefTemplate, str], l
 
 
 def buat_soal_bab(kelas: int, bab: kk.Bab, jumlah: int, seed: int) -> HasilBuat:
-    """Hingga `jumlah` soal unik, bergiliran antar template bab yang tersedia dan dibuka di level kelas,
+    """Hingga `jumlah` soal unik, bergiliran antar template bab yang tersedia di level kelas,
     lalu cetakan aktif bab itu."""
     level = hitung.level_kelas(kelas)
     pelatih = tuple(hitung.pelatih_kelas(t, g, c, kelas) for t, g, c in bab.pelatih)
     semua = hitung.template_unik(pelatih)
-    dibuka = tuple(r for r in semua if hitung.template_dibuka(r[1]))
-    tertutup = tuple(tid for _t, tid in semua if not hitung.template_dibuka(tid))
     nama_grup = _nama_grup_per_template(bab, kelas)
     aktif = cetakan_store.aktif_untuk_bab(kelas, bab.nomor)
-    sumber = [_sumber_kode(r, nama_grup, level, seed) for r in dibuka]
+    sumber = [_sumber_kode(r, nama_grup, level, seed) for r in semua]
     sumber += [(_sumber_cetakan(c, seed), _pembungkus_cetakan(c)) for c in aktif]
-    return HasilBuat(_giliran(sumber, jumlah), jumlah, tertutup, any(p.tersedia for p in pelatih) or bool(aktif))
+    return HasilBuat(_giliran(sumber, jumlah), jumlah, (), any(p.tersedia for p in pelatih) or bool(aktif))
 
 
 def _pembungkus_cetakan(item: cetakan_store.ItemCetakan):

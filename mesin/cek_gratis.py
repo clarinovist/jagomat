@@ -69,10 +69,8 @@ def _kelas_siswa(kon, siswa_id):
 
 
 def _periksa_tersedia(level: str, kelas: int) -> None:
-    """Palang sebelum menulis apa pun: kelas 1-2 butuh materi dasar aktif."""
+    """Palang sebelum menulis apa pun: kelas 3-6 butuh topik cek yang sah di level ini; kelas 1-2 selalu tersedia."""
     if kelas <= 2:
-        if not question_context.materi_dasar_aktif():
-            raise CekBelumTersedia("Cek belum tersedia untuk kelas ini.")
         return
     try:
         question_context.validasi_pilihan(list(topik_untuk_kelas(kelas)), level)
@@ -147,7 +145,7 @@ def mulai(kon, id_akun, siswa_id, pemilik, setuju, sekarang, *, seed=None) -> di
     anak (`CekTidakDitemukan` tanpa efek, sebelum apa pun soal keberadaan cek),
     baru cek yang sudah ada. Bila anak sudah punya cek, baris itu dikembalikan
     (`baru=False`) dan TIDAK ada sesi kedua. Kelas dibaca dari `profil_belajar`;
-    kelas kosong/di luar 1-6 -> ValueError, kelas 1-2 tanpa materi dasar aktif ->
+    kelas kosong/di luar 1-6 -> ValueError, kelas 3-6 tanpa topik cek sah ->
     `CekBelumTersedia`. Sesi dan baris cek dibuat dalam satu SAVEPOINT: gagal
     berarti tidak ada keduanya. Mengembalikan `{"sesi_id", "baru"}`.
     """

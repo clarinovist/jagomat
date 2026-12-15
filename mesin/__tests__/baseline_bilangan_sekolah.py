@@ -1,10 +1,13 @@
 """Baseline perilaku SEBELUM topik bilangan-sekolah ada (fa03734, flag tak ada).
 
 Nilai beku di bawah direkam dari pohon yang belum diubah dengan skrip yang
-mengukur hal yang sama lewat jalur kode yang sama (komposisi Campuran, daftar
-Latihan manual, pemilih siklus, katalog Pendamping, katalog target mastery).
-Kalau salah satu berubah saat sakelar mati, perilaku aplikasi berubah: cari
-penyebabnya, jangan perbarui angkanya.
+mengukur hal yang sama lewat jalur kode yang sama (komposisi Campuran, pemilih
+siklus, katalog Pendamping, katalog target mastery).
+Sejak 15 Des 2026 bilangan-dasar lengkap, bilangan-sekolah, dan matematika-awal
+selalu tersedia (sakelarnya pensiun). Semua kunci tetap harus sama persis: topik
+baru hanya boleh menambah daftar Latihan manual, dan lima jenis bilangan-dasar
+di penawaran Pendamping. Kalau salah satu berubah: cari penyebabnya, jangan
+perbarui angkanya.
 
 Cara menurunkan sidik: JSON kanonik (urut kunci, separator rapat, tanpa escape
 non-ASCII) lalu 20 hex pertama SHA-256.
@@ -15,15 +18,11 @@ import hashlib
 import json
 from types import SimpleNamespace
 
-TOPIK = "bilangan-sekolah"
-TEMPLATE = "nilai_tempat_besar"
-
 SIDIK_BASELINE = {
     "campuran_komposisi": "c23df069c56127270ca6",
     "campuran_writer": "c23df069c56127270ca6",
     "campuran_templates": "af2e0863f001b153b99a",
-    "daftar_topik_latihan": "32b5a5761cb26441d466",
-    "katalog_penawaran": "af2e0863f001b153b99a",
+    "katalog_penawaran_tanpa_dasar": "af2e0863f001b153b99a",  # direkam saat bilangan-dasar belum ditawarkan
     "katalog_target": "ff0d46793b3634a8a29e",
     "lintas_topik": "daa3ca1701bcbeb6abdc",
     "lintas_topik_40": "f1837d6c7e62c8384cfd",
@@ -32,12 +31,14 @@ SIDIK_BASELINE = {
     "override_html": "6f99e5cb43be2b84942c",
     "pemilih_pemetaan_html": "96c934284b47c4d5c3c0",
 }
-# Topik yang sah bertambah di daftar Latihan manual hanya saat sakelar hidup.
+# Daftar Latihan manual sebelum topik dasar, bilangan-sekolah, matematika-awal, dan cek-blueprint ditawarkan.
 DAFTAR_LATIHAN_BASELINE = [
     "aritmatika-lanjut", "aritmetika-dasar", "berhitung-sekolah", "campuran",
     "geometri-datar", "geometri-ruang", "kombinatorik", "logika", "pengukuran",
     "pola-bilangan", "statistika", "teori-bilangan",
 ]
+# Registri pembaca tanpa bilangan-sekolah dan semua topik sesudahnya.
+SIDIK_REGISTRI_SEBELUM_BILANGAN_SEKOLAH = "84403c14c5da72645600"
 
 
 def sidik(nilai) -> str:
@@ -51,19 +52,18 @@ def ukur() -> dict:
     import learning_cycle_ui
     import learning_sessions
     import mastery_catalog
-    import question_context
     import question_variants_ui
     import topics
     from templates import LEVEL, LEVEL_TINGKAT
 
     campuran = topics.ambil("campuran")
+    dasar = topics.ambil("bilangan-dasar").templates
     return {
         "campuran_komposisi": {l: list(v) for l, v in campuran.komposisi.items()},
         "campuran_writer": {l: list(v) for l, v in (campuran.komposisi_writer or {}).items()},
         "campuran_templates": sorted(campuran.templates),
-        "daftar_topik_latihan": question_context.daftar_topik_latihan(),
-        "katalog_penawaran": [
-            t.id for t in assistant_catalog.buat_katalog(untuk_penawaran=True).template],
+        "katalog_penawaran_tanpa_dasar": [
+            t.id for t in assistant_catalog.buat_katalog(untuk_penawaran=True).template if t.id not in dasar],
         "katalog_target": {
             l: [t.id for t in mastery_catalog.katalog_target(l)] for l in LEVEL},
         "lintas_topik": {

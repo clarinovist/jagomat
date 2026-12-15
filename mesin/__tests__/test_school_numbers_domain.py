@@ -29,11 +29,6 @@ VARIAN = ("nilai_angka", "lengkapi_panjang", "susun_panjang")
 AKAR_MESIN = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture(autouse=True)
-def sakelar_hidup(monkeypatch):
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-
-
 def _angka(teks: str) -> int:
     return int(teks.replace(".", ""))
 
@@ -319,9 +314,8 @@ def test_seed_sama_soal_sama_dan_seed_beda_bervariasi():
 
 
 _PROSES = (
-    "import os,sys,random\n"
+    "import sys\n"
     "sys.path.insert(0, %r)\n"
-    "os.environ['OSN_BILANGAN_SEKOLAH']='1'\n"
     "import pasang_inti\n"
     "import generator\n"
     "for lv in ('P3','P4','P5'):\n"
@@ -331,7 +325,7 @@ _PROSES = (
 
 
 def _jalankan(hashseed: str) -> str:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OSN_BILANGAN")}
+    env = dict(os.environ)
     env["PYTHONHASHSEED"] = hashseed
     hasil = subprocess.run([sys.executable, "-c", _PROSES % str(AKAR_MESIN)], env=env,
                            capture_output=True, text=True, timeout=120)
@@ -346,7 +340,7 @@ def test_lembar_identik_lintas_pythonhashseed():
 
 
 def test_sumber_tidak_memakai_hash_bawaan():
-    for nama in ("topic_school_numbers.py", "school_numbers_versions.py", "school_numbers_common.py",
+    for nama in ("topic_school_numbers.py", "school_numbers_common.py",
                  "school_numbers_order.py", "school_numbers_column.py", "school_numbers_muldiv.py",
                  "school_numbers_equation.py"):
         sumber = (AKAR_MESIN / nama).read_text(encoding="utf-8")

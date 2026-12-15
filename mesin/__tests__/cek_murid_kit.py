@@ -23,7 +23,7 @@ KOORDINATOR = "koordinator-jagomat"
 WA = "0812-3456-7890"
 SANDI_ANAK = "sandi-anak-sintetis"
 KELUARGA_VISUAL = "statistika,geometri-datar,pola-bilangan"
-JUMLAH_SOAL = 15
+JUMLAH_SOAL = 20  # cek baru kelas 1-6 (sama dengan cek_gratis_kit.JUMLAH_CEK)
 KATA_TERLARANG_KARTU = ("kunci", "malrule", "diagnos", "skor", "kategori", "benar", "salah", "persentil", "peringkat")
 POLA_REVISI = re.compile(r'name="revisi_pekerjaan" value="([0-9]+)"')
 
@@ -60,7 +60,6 @@ def server(tmp_path, monkeypatch):
     uji = ServerUji(tmp_path, monkeypatch)
     monkeypatch.setenv("SAKELAR_BERKAS_DB", str(tmp_path / "tidak-ada-sakelar.db"))
     monkeypatch.setenv("OSN_VISUAL_KELUARGA", KELUARGA_VISUAL)
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
     monkeypatch.delenv("DAFTAR_AKUN_ANAK", raising=False)
     monkeypatch.delenv("OSN_LEMBAGA_ANTREAN", raising=False)
     monkeypatch.delenv("FUNNEL_AKTIF", raising=False)

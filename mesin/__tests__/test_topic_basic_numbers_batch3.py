@@ -17,7 +17,6 @@ import sys
 
 import pytest
 
-import basic_numbers_versions as versi
 import database
 import generator
 import topics
@@ -349,12 +348,11 @@ def test_urutan_opsi_simbol_deterministik_dan_bervariasi_antar_seed():
 
 
 @pytest.mark.parametrize("level", LEVEL)
-def test_pg_lembar_campuran_tidak_mengganti_slot_dan_tanpa_kembar(level, monkeypatch):
-    """Dengan sakelar hidup (writer campuran), lembar PG = lembar isian untuk kedua jenis baru."""
+def test_pg_lembar_campuran_tidak_mengganti_slot_dan_tanpa_kembar(level):
+    """Writer campuran (permanen sejak sakelar dipensiunkan 15 Des 2026): lembar PG = lembar isian untuk kedua jenis baru."""
     from choice_generation import buat_lembar_pilihan
-    monkeypatch.setattr(versi, "dasar_lengkap_aktif", lambda: True)
-    paket = replace(_paket(), komposisi_writer=None)
-    monkeypatch.setitem(topics.PAKET, TOPIK, paket)
+    paket = _paket()
+    assert paket.komposisi_writer is None
     for seed in range(60):
         isian = generator.buat_lembar(seed, level=level, topik=paket, jumlah_soal=30)
         pg = buat_lembar_pilihan(seed, level=level, topik=paket, jumlah_soal=30)
@@ -387,15 +385,11 @@ def test_kebijakan_pg_per_template_dasar():
         assert kebijakan_soal(_paket().templates[tid](**parameter)) == harapan, tid
 
 
-# ── render dan escape (sakelar dibuka hanya untuk membuat riwayat sintetis) ──
+# ── render dan escape ──
 
-def _buat_sesi_sintetis(kon, siswa, monkeypatch, format_jawaban):
-    """Sesi campuran dibuat dengan sakelar hidup (writer campuran) hanya selama pembuatan."""
-    with monkeypatch.context() as m:
-        m.setenv("OSN_MATERI_DASAR", "1")
-        m.setattr(versi, "dasar_lengkap_aktif", lambda: True)
-        m.setitem(topics.PAKET, TOPIK, replace(_paket(), komposisi_writer=None))
-        sesi = database.buat_sesi(kon, siswa, 5, topik=TOPIK, level="P2", format_jawaban=format_jawaban)
+def _buat_sesi_sintetis(kon, siswa, format_jawaban):
+    """Sesi campuran bilangan dasar P2; kedua jenis tahap 2 wajib ikut terbuat."""
+    sesi = database.buat_sesi(kon, siswa, 5, topik=TOPIK, level="P2", format_jawaban=format_jawaban)
     jenis = {r[0] for r in kon.execute(
         "SELECT so.template_id FROM sesi_soal ss JOIN soal so ON so.id = ss.soal_id WHERE ss.sesi_id = ?", (sesi,))}
     assert BANDING in jenis and TEMPAT in jenis
@@ -410,11 +404,11 @@ def db(tmp_path):
         yield kon, database.tambah_siswa(kon, "Sintetis", pemilik="guru")
 
 
-def test_render_isian_murid_guru_dan_cetak_meng_escape_simbol(db, monkeypatch):
+def test_render_isian_murid_guru_dan_cetak_meng_escape_simbol(db):
     import student_pages
     import worksheets
     kon, siswa = db
-    sesi = _buat_sesi_sintetis(kon, siswa, monkeypatch, "isian")
+    sesi = _buat_sesi_sintetis(kon, siswa, "isian")
     halaman = student_pages.halaman_kerja_baru(kon, siswa, sesi).decode()
     assert "Isi dengan &lt;, &gt;, atau =" in halaman and "Isi dengan <" not in halaman
     assert 'type="text"' in halaman
@@ -434,12 +428,11 @@ def test_render_isian_murid_guru_dan_cetak_meng_escape_simbol(db, monkeypatch):
         assert s.pembahasan.endswith(s.kunci + " " + str(s.parameter["b"]) + ".")
 
 
-def test_render_pg_murid_cetak_dan_guru_meng_escape_opsi(db, monkeypatch):
+def test_render_pg_murid_cetak_dan_guru_meng_escape_opsi(db):
     import choice_pages
     import student_pages
     kon, siswa = db
-    sesi = _buat_sesi_sintetis(kon, siswa, monkeypatch, "pilihan_ganda")
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+    sesi = _buat_sesi_sintetis(kon, siswa, "pilihan_ganda")
     halaman = student_pages.halaman_kerja_baru(kon, siswa, sesi).decode()
     # Markup opsi murid kini huruf dan teks terpisah (pg-huruf / pg-teks); tanda tetap di-escape.
     assert re.search(r'class="pg-teks">&lt;<', halaman) and re.search(r'class="pg-teks">&gt;<', halaman)
@@ -453,15 +446,16 @@ def test_render_pg_murid_cetak_dan_guru_meng_escape_opsi(db, monkeypatch):
         assert ("Kunci:" in cetak) is untuk_guru
 
 
-# ── sakelar, determinisme ───────────────────────────────────────────────
+# ── jenis tahap 2 selalu dibuat, determinisme ────────────────────────────
 
-def test_sakelar_mati_tidak_membuat_jenis_tahap_2():
-    with pytest.raises(ValueError, match="belum dibuka"):
-        generator.buat_lembar(0, urutan=(TEMPAT, BANDING), level="P2", topik=TOPIK)
+def test_jenis_tahap_2_selalu_dibuat_tanpa_sakelar():
+    """Sakelar OSN_DASAR_LENGKAP dipensiunkan 15 Des 2026: urutan eksplisit dan lembar bawaan memuat jenis tahap 2."""
+    lembar = generator.buat_lembar(0, urutan=(TEMPAT, BANDING), level="P2", topik=TOPIK)
+    assert [s.template_id for s in lembar.soal] == [TEMPAT, BANDING]
     for level in LEVEL:
         for seed in range(30):
             ids = {s.template_id for s in generator.buat_lembar(seed, level=level, topik=TOPIK).soal}
-            assert ids == {"tambah_dasar"}
+            assert {TEMPAT, BANDING} <= ids, (level, seed)
 
 
 def test_determinisme_lintas_hashseed_tahap_2():
@@ -479,10 +473,10 @@ def test_determinisme_lintas_hashseed_tahap_2():
     assert keluaran[0] == keluaran[1] and len(json.loads(keluaran[0])) == 200
 
 
-def test_jawaban_isian_simbol_tersimpan_utuh_dan_tidak_di_escape(db, monkeypatch):
+def test_jawaban_isian_simbol_tersimpan_utuh_dan_tidak_di_escape(db):
     import students
     kon, siswa = db
-    sesi = _buat_sesi_sintetis(kon, siswa, monkeypatch, "isian")
+    sesi = _buat_sesi_sintetis(kon, siswa, "isian")
     butir = [b for b in database.isi_sesi(kon, sesi) if b["template_id"] == BANDING]
     sid = butir[0]["sesi_soal_id"]
     data = {f"jwb_{b['sesi_soal_id']}": s for b, s in zip(butir, ("<", ">"))}

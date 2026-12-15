@@ -18,13 +18,6 @@ import kurikulum_panas  # noqa: E402
 from test_admin_http_c import SANDI_ADMIN, _login, _minta, server  # noqa: E402,F401
 
 
-@pytest.fixture(autouse=True)
-def _sakelar_mati(monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "0")
-    monkeypatch.delenv("OSN_MATEMATIKA_AWAL", raising=False)
-
-
 @pytest.fixture
 def catat_variasi(monkeypatch):
     """Ganti `_variasi_murni` dengan pencatat level; hasil asli tetap dipakai supaya halaman utuh."""
@@ -46,8 +39,7 @@ def test_halaman_hanya_menghitung_variasi_kelas_yang_dibuka(server, catat_varias
     assert set(catat_variasi) == {hitung.level_kelas(3)}
 
 
-def test_kepala_dan_keterangan_identik_dengan_hitung_penuh(monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")  # ada template tertutup, jadi catatan "belum dinyalakan" teruji
+def test_kepala_dan_keterangan_identik_dengan_hitung_penuh():
     penuh = [b for k in kk.KELAS for b in hitung.ringkasan_kelas(k, {})]
     ringan = [b for k in kk.KELAS for b in hitung.ringkasan_kelas(k, {}, hitung_variasi=k.kelas == 1)]
     assert ui._kepala(ringan, True, 0, 3) == ui._kepala(penuh, True, 0, 3)

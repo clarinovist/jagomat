@@ -19,20 +19,16 @@ import feature_switch as fs  # noqa: E402
 SEED = {
     "FUNNEL_AKTIF": False,
     "PESANAN_TRANSFER_AKTIF": False,
-    "OSN_CETAK_RINGKAS": True,
     "OSN_BANK_KALIMAT": False,
     "OSN_LOMBA": False,
     "DAFTAR_AKUN_ANAK": False,
     "LATIHAN_HARIAN": False,
     "PAKET_BELAJAR": False,
-    "DAFTAR_GURU": False,
-    "OSN_CEK_BLUEPRINT": False,
-    "OSN_DASAR_LENGKAP": False,
-    "OSN_BILANGAN_SEKOLAH": False,
-    "OSN_MATEMATIKA_AWAL": False,
-    "OSN_MATERI_DASAR": False,
+    "DAFTAR_GURU": True,  # satu seed True: seeding wajib menghormati nilai True
     "OSN_LOMBA_SASMO": False,
 }
+PENSIUN = {"OSN_CETAK_RINGKAS", "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH",
+           "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR"}
 URUTAN = list(fs.NAMA_SAKELAR)
 
 
@@ -87,13 +83,14 @@ def _jumlah_baris_sakelar(path):
 
 # --- konstanta dan validasi nama ---
 
-def test_nama_sakelar_tepat_lima_belas_tanpa_pendamping():
+def test_nama_sakelar_sembilan_aktif_tanpa_pendamping_dan_tanpa_yang_dipensiunkan():
     assert fs.NAMA_SAKELAR == ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF",
-                              "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA",
+                              "OSN_BANK_KALIMAT", "OSN_LOMBA",
                               "DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR",
-                              "DAFTAR_GURU", "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR",
-                              "OSN_LOMBA_SASMO")
+                              "DAFTAR_GURU", "OSN_LOMBA_SASMO")
     assert "PENDAMPING_AKTIF" not in fs.NAMA_SAKELAR
+    assert set(fs.NAMA_PENSIUN) == PENSIUN and not PENSIUN & set(fs.NAMA_SAKELAR)
+    assert set(fs._NAMA_SKEMA) == set(fs.NAMA_SAKELAR) | PENSIUN  # CHECK skema tetap mengenal baris lama
 
 
 def test_nama_tak_dikenal_valueerror(tmp_path):
@@ -207,18 +204,12 @@ def test_daftar_dengan_db_sumber_db(tmp_path):
     assert [(s.nama, s.aktif, s.revisi) for s in hasil] == [
         ("FUNNEL_AKTIF", SEED["FUNNEL_AKTIF"], 1),
         ("PESANAN_TRANSFER_AKTIF", True, 2),
-        ("OSN_CETAK_RINGKAS", SEED["OSN_CETAK_RINGKAS"], 1),
         ("OSN_BANK_KALIMAT", SEED["OSN_BANK_KALIMAT"], 1),
         ("OSN_LOMBA", SEED["OSN_LOMBA"], 1),
         ("DAFTAR_AKUN_ANAK", SEED["DAFTAR_AKUN_ANAK"], 1),
         ("LATIHAN_HARIAN", SEED["LATIHAN_HARIAN"], 1),
         ("PAKET_BELAJAR", SEED["PAKET_BELAJAR"], 1),
         ("DAFTAR_GURU", SEED["DAFTAR_GURU"], 1),
-        ("OSN_CEK_BLUEPRINT", SEED["OSN_CEK_BLUEPRINT"], 1),
-        ("OSN_DASAR_LENGKAP", SEED["OSN_DASAR_LENGKAP"], 1),
-        ("OSN_BILANGAN_SEKOLAH", SEED["OSN_BILANGAN_SEKOLAH"], 1),
-        ("OSN_MATEMATIKA_AWAL", SEED["OSN_MATEMATIKA_AWAL"], 1),
-        ("OSN_MATERI_DASAR", SEED["OSN_MATERI_DASAR"], 1),
         ("OSN_LOMBA_SASMO", SEED["OSN_LOMBA_SASMO"], 1),
     ]
 
@@ -246,18 +237,12 @@ def test_ubah_menyeed_semua_nama_lalu_menerapkan(tmp_path):
         assert baris == {
             "FUNNEL_AKTIF": (1, 2),
             "PESANAN_TRANSFER_AKTIF": (0, 1),
-            "OSN_CETAK_RINGKAS": (1, 1),
             "OSN_BANK_KALIMAT": (0, 1),
             "OSN_LOMBA": (0, 1),
             "DAFTAR_AKUN_ANAK": (0, 1),
             "LATIHAN_HARIAN": (0, 1),
             "PAKET_BELAJAR": (0, 1),
-            "DAFTAR_GURU": (0, 1),
-            "OSN_CEK_BLUEPRINT": (0, 1),
-            "OSN_DASAR_LENGKAP": (0, 1),
-            "OSN_BILANGAN_SEKOLAH": (0, 1),
-            "OSN_MATEMATIKA_AWAL": (0, 1),
-            "OSN_MATERI_DASAR": (0, 1),
+            "DAFTAR_GURU": (1, 1),
             "OSN_LOMBA_SASMO": (0, 1),
         }
         assert kon.execute("SELECT nama, lama, baru, revisi, actor_id"
@@ -276,14 +261,14 @@ def test_konflik_revisi_db_baru_tak_ada_seed(tmp_path):
 
 def test_konflik_revisi_db_ada_tak_berubah(tmp_path):
     path = tmp_path / "sakelar.db"
-    _ubah(path, "OSN_CETAK_RINGKAS", False)
+    _ubah(path, "DAFTAR_GURU", False)
 
     with pytest.raises(fs.KonflikRevisi):
-        _ubah(path, "OSN_CETAK_RINGKAS", True)   # revisi 1 basi, sekarang 2
+        _ubah(path, "DAFTAR_GURU", True)   # revisi 1 basi, sekarang 2
 
     with sqlite3.connect(path) as kon:
         assert kon.execute("SELECT aktif, revisi FROM sakelar"
-                           " WHERE nama='OSN_CETAK_RINGKAS'").fetchone() == (0, 2)
+                           " WHERE nama='DAFTAR_GURU'").fetchone() == (0, 2)
         assert kon.execute(
             "SELECT COUNT(*) FROM audit_sakelar").fetchone()[0] == 1
 

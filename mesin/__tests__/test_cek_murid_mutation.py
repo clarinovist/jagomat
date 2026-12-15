@@ -66,6 +66,8 @@ def test_mutasi_guard_cek_murid_merah_lalu_pulih(tmp_path, nama, berkas, ganti, 
         shutil.copy2(f, sumber / f.name)
     for nama_tes in BERKAS_TES:
         shutil.copy2(Path(__file__).with_name(nama_tes), tmp_path / nama_tes)
+    # Cek baru selalu 20 soal, jadi topik cek-blueprint harus terpasang seperti di server dan conftest utama.
+    (tmp_path / "conftest.py").write_text("import pasang_inti  # noqa: F401\n")
     if (AKAR / "mesin" / "aset").exists():
         os.symlink(AKAR / "mesin" / "aset", sumber / "aset")
     target = sumber / berkas

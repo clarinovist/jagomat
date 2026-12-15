@@ -52,7 +52,7 @@ def test_belum_dibuat_shell_v2_jejak_murid_chip_status_bar_dan_tombol_buat(lunas
     assert "Peta Kemampuan · " in teks and "Belum dibuat" in teks
     assert "Peta sudah dibayar orang tua. Satu laporan per anak." in teks
     assert "Buat draf laporan" in teks and f'action="{_url(server, "/buat")}"' in isi
-    assert isi.count('class="v2-bar-m"') == 3 and "Skor 67 dari 100" in teks
+    assert isi.count('class="v2-bar-m"') == 5 and "Skor 50 dari 100" in teks  # lima materi cek 20 soal
     assert "Draf membekukan ringkasan cek ini" in teks and "<textarea" not in isi
 
 

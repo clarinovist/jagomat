@@ -37,8 +37,8 @@ def test_titik_masuk_memasang_pembaca_sakelar(modul):
 
 
 def test_gerbang_tanpa_pembaca_menolak_dengan_galat_jelas():
-    kode = ("import basic_numbers_versions as b\n"
-            "b.dasar_lengkap_aktif()\n")
+    kode = ("import sakelar_port\n"
+            "sakelar_port.aktif('OSN_X', lambda: True)\n")
     hasil = _jalankan_python(kode)
     assert hasil.returncode != 0
     assert "pasang_inti" in hasil.stderr

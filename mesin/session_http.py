@@ -12,7 +12,7 @@ import urllib.parse
 
 import database
 import sessions
-from question_context import daftar_topik_latihan, pastikan_materi_dibuka
+from question_context import daftar_topik_latihan
 from support_pages import halaman_pesan as _halaman
 
 
@@ -96,7 +96,6 @@ def tangani_pembuatan_biasa(
 
         from question_context import profil_otomatis, topik_dasar, validasi_pilihan
         try:
-            pastikan_materi_dibuka([pilihan_topik])
             profil_lama = data.get("profil_parameter", [])
             if topik_dasar(pilihan_topik) and "variasi_dasar" in data:
                 variasi = data["variasi_dasar"]

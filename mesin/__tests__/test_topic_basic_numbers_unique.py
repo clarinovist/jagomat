@@ -17,6 +17,16 @@ def _tanda(soal):
     return [s.tanda_tangan for s in soal]
 
 
+def _paket_tambah():
+    """Bilangan Dasar dengan writer satu jenis (tambah_dasar): domain pasti 45 (P1) dan 145 (P2).
+
+    Writer bawaan kini campuran lima jenis (sakelar materi dipensiunkan 15 Des 2026); mesin keunikan
+    generator diuji pada domain satu jenis yang ukurannya diketahui.
+    """
+    paket = topics.ambil(TOPIK)
+    return replace(paket, komposisi_writer={lv: (JENIS,) * 10 for lv in paket.komposisi})
+
+
 @pytest.mark.parametrize("level", ("P1", "P2"))
 @pytest.mark.parametrize("jumlah", (10, 15, 20, 25, 30))
 def test_lembar_tanpa_kembar(level, jumlah):
@@ -37,16 +47,16 @@ def test_lembar_tanpa_kembar(level, jumlah):
 def test_domain_habis_boleh_ulang_setelah_seluruh_domain_terpakai(level, kapasitas, tambahan):
     for seed in (0, 7, 42):
         jumlah = kapasitas + tambahan
-        lembar = generator.buat_lembar(seed, level=level, topik=TOPIK, jumlah_soal=jumlah)
+        lembar = generator.buat_lembar(seed, level=level, topik=_paket_tambah(), jumlah_soal=jumlah)
         assert len(lembar.soal) == jumlah
         tanda = _tanda(lembar.soal)
         assert len(set(tanda[:kapasitas])) == kapasitas
         assert set(tanda[kapasitas:]) <= set(tanda[:kapasitas])
-        assert lembar == generator.buat_lembar(seed, level=level, topik=TOPIK, jumlah_soal=jumlah)
+        assert lembar == generator.buat_lembar(seed, level=level, topik=_paket_tambah(), jumlah_soal=jumlah)
 
 
 def test_retry_terbatas_tidak_mengira_domain_habis(monkeypatch):
-    paket = topics.ambil(TOPIK)
+    paket = _paket_tambah()
     hitungan = []
 
     def macet(tid, rng, level):
@@ -64,13 +74,13 @@ def test_retry_terbatas_tidak_mengira_domain_habis(monkeypatch):
 
 
 def test_sampler_keluar_domain_tidak_disamarkan():
-    paket = replace(topics.ambil(TOPIK), parameter_untuk=lambda *a: {"a": 6, "b": 5})
+    paket = replace(_paket_tambah(), parameter_untuk=lambda *a: {"a": 6, "b": 5})
     with pytest.raises(ValueError, match="sampler keluar domain"):
         generator.buat_lembar(0, level="P1", topik=paket)
 
 
 def test_opt_in_memerlukan_domain_dan_tetap_menolak_soal_tanpa_malrule():
-    paket = topics.ambil(TOPIK)
+    paket = _paket_tambah()
     with pytest.raises(ValueError, match="domain"):
         generator.buat_lembar(0, level="P1", topik=replace(paket, domain_parameter=None))
     with pytest.raises(ValueError, match="domain"):
@@ -96,9 +106,7 @@ def test_urutan_eksplisit_writer_dan_paket_tunggal(level):
 UNIK_PER_LEMBAR = frozenset({TOPIK, 'matematika-awal'})
 
 
-def test_flag_mati_mempertahankan_pemakaian_rng_lama(monkeypatch):
-    monkeypatch.setenv('OSN_BILANGAN_SEKOLAH', '1')  # sapu semua topik terdaftar
-    monkeypatch.setenv('OSN_CEK_BLUEPRINT', '1')
+def test_topik_jalur_historis_memakai_rng_lama():
     for nama in topics.daftar_topik():
         paket = topics.ambil(nama)
         # Domain kecil dan eksplisit memakai undian tanpa soal kembar; topik lain tetap jalur historis.
@@ -131,24 +139,32 @@ def _cek_bank(kon, sesi, jumlah, kapasitas):
     return ids
 
 
-@pytest.mark.parametrize("level,kapasitas", (("P1", 45), ("P2", 145)))
+@pytest.mark.parametrize("level", ("P1", "P2"))
 @pytest.mark.parametrize("jumlah", tuple(range(10, 51, 5)))
 @pytest.mark.parametrize("format_jawaban", ("isian", "pilihan_ganda"))
-def test_sesi_manual_dan_bank_deterministik(db, level, kapasitas, jumlah, format_jawaban, monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
+def test_sesi_manual_dan_bank_deterministik(db, level, jumlah, format_jawaban):
+    # Writer campuran lima jenis: domainnya jauh di atas 50, jadi sesi manual selalu tanpa kembar.
     siswa = database.tambah_siswa(db, "Sintetis", tingkat="P3", pemilik="guru")
     kwargs = dict(topik=TOPIK, level=level, jumlah_soal=jumlah, format_jawaban=format_jawaban)
     sesi = database.buat_sesi(db, siswa, 7, **kwargs)
-    ids = _cek_bank(db, sesi, jumlah, kapasitas)
+    ids = _cek_bank(db, sesi, jumlah, jumlah)
     ulang = database.buat_sesi(db, siswa, 7, **kwargs)
-    assert _cek_bank(db, ulang, jumlah, kapasitas) == ids
-    assert db.execute("SELECT COUNT(*) FROM soal").fetchone()[0] == min(jumlah, kapasitas)
+    assert _cek_bank(db, ulang, jumlah, jumlah) == ids
+    assert db.execute("SELECT COUNT(*) FROM soal").fetchone()[0] == jumlah
+
+
+def test_sesi_urutan_satu_jenis_memakai_ulang_bank_setelah_domain_habis(db):
+    siswa = database.tambah_siswa(db, "Sintetis", tingkat="P3", pemilik="guru")
+    sesi = database.buat_sesi_dari_urutan(db, siswa, 7, (JENIS,) * 50, topik=TOPIK, level="P1")
+    ids = _cek_bank(db, sesi, 50, 45)
+    ulang = database.buat_sesi_dari_urutan(db, siswa, 7, (JENIS,) * 50, topik=TOPIK, level="P1")
+    assert _cek_bank(db, ulang, 50, 45) == ids
+    assert db.execute("SELECT COUNT(*) FROM soal").fetchone()[0] == 45
 
 
 @pytest.mark.parametrize("level", ("P1", "P2"))
 @pytest.mark.parametrize("format_jawaban", ("isian", "pilihan_ganda"))
 def test_seed_baru_dan_gabungan_tunggal(db, monkeypatch, level, format_jawaban):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     import teacher_pages
     siswa = database.tambah_siswa(db, "Sintetis", tingkat="P3", pemilik="guru")
     monkeypatch.setattr(teacher_pages.random, "randint", lambda *a: 77)
@@ -161,8 +177,7 @@ def test_seed_baru_dan_gabungan_tunggal(db, monkeypatch, level, format_jawaban):
 
 
 @pytest.mark.parametrize("level", ("P1", "P2"))
-def test_sesi_urutan_remedial_dan_snapshot_terpilih(db, level, monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
+def test_sesi_urutan_remedial_dan_snapshot_terpilih(db, level):
     siswa = database.tambah_siswa(db, "Sintetis", tingkat="P3", pemilik="guru")
     sumber = database.buat_sesi_dari_urutan(db, siswa, 7, (JENIS,) * 30, topik=TOPIK, level=level)
     _cek_bank(db, sumber, 30, 45)
@@ -178,7 +193,7 @@ def test_sesi_urutan_remedial_dan_snapshot_terpilih(db, level, monkeypatch):
     # Jalur ini menyimpan soal otoritatif, bukan mengundi ulang: pastikan
     # lembar unik yang sudah dipilih tidak diganti walau seed berbeda.
     dipilih = generator.buat_lembar(42, level=level, topik=TOPIK).soal
-    sesi = database.buat_sesi_dari_urutan(db, siswa, 99, (JENIS,) * 10, topik=TOPIK,
+    sesi = database.buat_sesi_dari_urutan(db, siswa, 99, tuple(s.template_id for s in dipilih), topik=TOPIK,
                                         level=level, soal_terpilih=dipilih)
     isi = database.isi_sesi(db, sesi)
     assert [b["teks_soal"] for b in isi] == [s.teks for s in dipilih]

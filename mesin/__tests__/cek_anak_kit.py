@@ -20,10 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database  # noqa: E402
 import share_links  # noqa: E402
 import student_submissions as kiriman  # noqa: E402
-from cek_gratis_kit import ID_A, mulai_cek, tambah_anak  # noqa: E402
+from cek_gratis_kit import ID_A, JUMLAH_CEK, mulai_cek, tambah_anak  # noqa: E402
 from http_test_kit import ServerUji  # noqa: E402
 
-JUMLAH = 15
+JUMLAH = JUMLAH_CEK  # cek baru kelas 1-6: 20 soal
 KELUARGA_VISUAL = "statistika,geometri-datar,pola-bilangan"
 KOLOM_TERLARANG = {"kunci", "kode_final", "kode_usulan", "malrule_id", "alasan"}
 
@@ -58,7 +58,6 @@ def minta(server, jalur, data=None):
 def server(tmp_path, monkeypatch):
     monkeypatch.setenv("FUNNEL_AKTIF", "1")
     monkeypatch.setenv("OSN_VISUAL_KELUARGA", KELUARGA_VISUAL)
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
     uji = ServerUji(tmp_path, monkeypatch)
     try:
         yield uji
@@ -67,7 +66,7 @@ def server(tmp_path, monkeypatch):
 
 
 class Cek:
-    """Satu anak sintetis dengan sesi cek 15 soal dan token tautan aktif."""
+    """Satu anak sintetis dengan sesi cek 20 soal dan token tautan aktif."""
 
     def __init__(self, server, nama="Anak Sintetis", kelas=4, akun=ID_A):
         self.server = server

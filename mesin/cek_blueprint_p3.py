@@ -5,7 +5,7 @@ data_jumlah_selisih_p3 (T3), pecahan_bandingkan_cerita (T4), ukur_campuran_cerit
 keliling_sisi_hilang (T4). Batas bilangan kelas 3 = 1.000 (keputusan Pemilik P5): kunci dan semua pengecoh <= 1.000.
 PG 4 opsi: tiap jenis punya tiga malrule B/K/H yang selalu berbeda nilai dari kunci dan satu sama lain (sampler
 menolak parameter yang membuat dua jawaban sama). Malrule adalah HIPOTESIS kesalahan umum, bukan diagnosis pasti.
-Didaftarkan ke topik `cek-blueprint` oleh `topic_cek_blueprint` (palang hanya_manual dan OSN_CEK_BLUEPRINT sama).
+Didaftarkan ke topik `cek-blueprint` oleh `topic_cek_blueprint` (palang hanya_manual).
 """
 from __future__ import annotations
 

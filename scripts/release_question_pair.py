@@ -5,6 +5,9 @@ BERSAMA = r'''
 import hashlib,json,os
 from pathlib import Path
 os.environ['OSN_PBKDF2_ITERASI']='1000'
+# Cetak PG ringkas permanen sejak 15 Des 2026. Image pemulihan lama masih membaca sakelarnya; di sandbox ini tanpa
+# sakelar.db, jadi env menyamakannya dengan produksi (barisnya hidup). Hash cetak tetap dibandingkan persis.
+os.environ['OSN_CETAK_RINGKAS']='1'
 import database,teacher_print_pages,teacher_review_service,question_views
 from generator import buat_soal,buat_lembar
 from templates import REGISTRI

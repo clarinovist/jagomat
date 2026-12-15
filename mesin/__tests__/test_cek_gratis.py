@@ -13,11 +13,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cek_gratis  # noqa: E402
+import cek_materi  # noqa: E402
+import cek_sesi_blueprint  # noqa: E402
 import database  # noqa: E402
 import topics  # noqa: E402
 from cek_gratis_skor import TOPIK_LAMA, topik_untuk_kelas  # noqa: E402
 from cek_gratis_kit import (  # noqa: E402
-    ID_A, ID_B, ID_C, SEKARANG, TABEL_BUKTI_SIKLUS, hitung, jawab, mulai_cek,
+    ID_A, ID_B, ID_C, JUMLAH_CEK, SEKARANG, TABEL_BUKTI_SIKLUS, hitung, jawab, mulai_cek,
     tambah_anak, tandai_selesai,
 )
 
@@ -31,11 +33,6 @@ def kon(tmp_path):
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
         yield koneksi
-
-
-@pytest.fixture(autouse=True)
-def materi_dasar_mati(monkeypatch):
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
 
 
 def _nama(topik_id):
@@ -132,52 +129,39 @@ def test_mulai_waktu_tidak_sah_ditolak_tanpa_menulis(kon, waktu):
 
 # --- mulai: bentuk sesi -----------------------------------------------------
 
-@pytest.mark.parametrize("kelas", [3, 4, 5, 6])
-def test_mulai_kelas_3_sampai_6_membuat_sesi_pg_15_soal_tiga_topik(kon, kelas):
+@pytest.mark.parametrize("kelas", [1, 2, 3, 4, 5, 6])
+def test_mulai_kelas_1_sampai_6_membuat_sesi_pg_20_soal_lima_materi(kon, kelas):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", kelas)
 
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
 
     assert hasil["baru"] is True
     sesi = kon.execute("SELECT * FROM sesi WHERE id = ?", (hasil["sesi_id"],)).fetchone()
-    topik_kelas = topik_untuk_kelas(kelas)
-    assert sesi["topik"] == "gabungan:" + ",".join(topik_kelas)
+    assert sesi["topik"] == cek_materi.id_topik_sesi(kelas)
     assert (sesi["level"], sesi["tujuan"], sesi["jenis"], sesi["mode"]) == ("P%d" % kelas, "bebas", "biasa", "drill")
     assert (sesi["format_jawaban"], sesi["timer_mode"], sesi["putaran_id"]) == ("pilihan_ganda", "tanpa", None)
-    peta = cek_gratis._peta_template_ke_topik()
-    per_topik = {}
+    peta = cek_materi.peta_materi_untuk_sesi(kon, hasil["sesi_id"])
+    per_materi = {}
     for baris in database.isi_sesi(kon, hasil["sesi_id"]):
-        per_topik[peta[baris["template_id"]]] = per_topik.get(peta[baris["template_id"]], 0) + 1
-    assert per_topik == {t: 5 for t in topik_kelas}
+        per_materi[peta[baris["template_id"]]] = per_materi.get(peta[baris["template_id"]], 0) + 1
+    assert per_materi == {cek_materi.NAMA_MATERI[m]: 4 for m in cek_materi.urutan_materi(kelas)}
     cek = kon.execute("SELECT * FROM cek_gratis").fetchone()
     assert (cek["siswa_id"], cek["id_akun"], cek["sesi_id"]) == (anak, ID_A, hasil["sesi_id"])
-    assert (cek["versi_notice"], cek["jumlah_soal"], cek["setuju_pada"], cek["dibuat"]) == ("v1", 15, SEKARANG, SEKARANG)
+    assert (cek["versi_notice"], cek["jumlah_soal"], cek["setuju_pada"], cek["dibuat"]) == ("v1", JUMLAH_CEK, SEKARANG, SEKARANG)
     assert (cek["selesai_pada"], cek["skor"], cek["kategori"], cek["ringkasan"], cek["bahan_dihapus_pada"]) == (None,) * 5
 
 
-TABEL_TOPIK = {
-    3: ("berhitung-sekolah", "geometri-datar", "statistika"),
-    4: ("berhitung-sekolah", "pengukuran", "geometri-datar"),
-    5: ("aritmetika-dasar", "aritmatika-lanjut", "geometri-datar"),
-    6: ("aritmetika-dasar", "aritmatika-lanjut", "geometri-datar"),
-}
-
-
-@pytest.mark.parametrize("kelas", [3, 4, 5, 6])
+@pytest.mark.parametrize("kelas", [1, 2, 3, 4, 5, 6])
 @pytest.mark.parametrize("seed", [1, 2, 3, 11, 29])
-def test_topik_sesi_mengikuti_tabel_kelas_dan_komposisi_5_5_5(kon, kelas, seed):
+def test_urutan_soal_cek_mengikuti_blueprint_kelas_untuk_semua_seed(kon, kelas, seed):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", kelas)
 
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a", seed=seed)
 
     sesi = kon.execute("SELECT topik FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
-    assert sesi["topik"] == "gabungan:" + ",".join(TABEL_TOPIK[kelas])
-    peta = cek_gratis._peta_template_ke_topik()
-    per_topik = {}
-    for baris in database.isi_sesi(kon, sesi_id):
-        topik_id = peta[baris["template_id"]]
-        per_topik[topik_id] = per_topik.get(topik_id, 0) + 1
-    assert per_topik == {t: 5 for t in TABEL_TOPIK[kelas]}
+    assert sesi["topik"] == cek_materi.id_topik_sesi(kelas)
+    urutan = tuple(b["template_id"] for b in database.isi_sesi(kon, sesi_id))
+    assert urutan == cek_materi.urutan_template(kelas)
 
 
 def test_sesi_gabungan_lama_tiga_topik_lama_tetap_dinilai(kon):
@@ -212,29 +196,6 @@ def test_peta_template_gagal_keras_bila_template_dimiliki_dua_topik_cek(monkeypa
         cek_gratis._peta_template_ke_topik()
 
 
-@pytest.mark.parametrize("kelas", [1, 2])
-def test_mulai_kelas_1_2_satu_topik_dasar_bila_materi_dasar_aktif(kon, monkeypatch, kelas):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", kelas)
-
-    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
-
-    sesi = kon.execute("SELECT * FROM sesi WHERE id = ?", (hasil["sesi_id"],)).fetchone()
-    assert (sesi["topik"], sesi["level"], sesi["tujuan"], sesi["format_jawaban"]) == (
-        "bilangan-dasar", "P%d" % kelas, "bebas", "pilihan_ganda")
-    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
-
-
-@pytest.mark.parametrize("kelas", [1, 2])
-def test_mulai_kelas_1_2_tanpa_sakelar_materi_dasar_ditolak_jujur(kon, kelas):
-    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", kelas)
-
-    with pytest.raises(cek_gratis.CekBelumTersedia, match="belum tersedia untuk kelas ini"):
-        cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
-
-    assert _keadaan(kon) == (0, 0, 0, 0)
-
-
 def test_mulai_kelas_kosong_ditolak_tanpa_menulis(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", None)
 
@@ -259,7 +220,7 @@ def test_mulai_kelas_di_luar_enam_ditolak_tanpa_menulis(kon):
 def test_mulai_tanpa_seed_memakai_seed_acak_dan_tetap_berhasil(kon):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
-    assert hasil["baru"] is True and hitung(kon, "sesi_soal") == 15
+    assert hasil["baru"] is True and hitung(kon, "sesi_soal") == JUMLAH_CEK
 
 
 # --- mulai: satu cek per anak ----------------------------------------------
@@ -272,7 +233,7 @@ def test_mulai_dua_kali_idempoten_tanpa_sesi_kedua(kon):
     kedua = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, "2026-11-19T10:00:00")
 
     assert kedua == {"sesi_id": pertama["sesi_id"], "baru": False}
-    assert _keadaan(kon) == awal == (1, 1, 15, 0)
+    assert _keadaan(kon) == awal == (1, 1, JUMLAH_CEK, 0)
     assert kon.execute("SELECT dibuat FROM cek_gratis").fetchone()[0] == SEKARANG
 
 
@@ -304,7 +265,7 @@ def test_balapan_unique_membatalkan_sesi_baru_dan_mengembalikan_cek_yang_ada(kon
 
     assert hasil == {"sesi_id": pertama["sesi_id"], "baru": False}
     assert len(panggilan) == 2
-    assert _keadaan(kon) == (1, 1, 15, 0)
+    assert _keadaan(kon) == (1, 1, JUMLAH_CEK, 0)
 
 
 # --- mulai: jalur gagal -----------------------------------------------------
@@ -315,7 +276,7 @@ def test_galat_saat_buat_sesi_tidak_meninggalkan_baris(kon, monkeypatch):
     def gagal(*args, **kwargs):
         raise RuntimeError("generator rusak")
 
-    monkeypatch.setattr(database, "buat_sesi_gabungan", gagal)
+    monkeypatch.setattr(cek_sesi_blueprint, "buat_sesi", gagal)
 
     with pytest.raises(RuntimeError):
         cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
@@ -325,13 +286,13 @@ def test_galat_saat_buat_sesi_tidak_meninggalkan_baris(kon, monkeypatch):
 
 def test_galat_setelah_sesi_terbentuk_membatalkan_sesinya(kon, monkeypatch):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
-    asli = database.buat_sesi_gabungan
+    asli = cek_sesi_blueprint.buat_sesi
 
     def terbentuk_lalu_gagal(*args, **kwargs):
         asli(*args, **kwargs)
         raise RuntimeError("putus setelah sesi dibuat")
 
-    monkeypatch.setattr(database, "buat_sesi_gabungan", terbentuk_lalu_gagal)
+    monkeypatch.setattr(cek_sesi_blueprint, "buat_sesi", terbentuk_lalu_gagal)
 
     with pytest.raises(RuntimeError):
         cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
@@ -352,12 +313,13 @@ def test_gagal_menulis_baris_cek_membatalkan_sesi_yang_baru_dibuat(kon):
 
 def test_komposisi_tidak_lengkap_gagal_tanpa_baris(kon, monkeypatch):
     anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
-    asli = database.buat_sesi_gabungan
+    def kurang_soal(koneksi, siswa_id, kelas, seed):
+        # Sesi PG sah tapi hanya 9 soal: post-kondisi jumlah (20) harus menolak dan membatalkan.
+        return database.buat_sesi_gabungan(
+            koneksi, siswa_id, seed=seed, topik_ids=list(topik_untuk_kelas(kelas)), level="P%d" % kelas,
+            mode="drill", jumlah_soal=9, format_jawaban="pilihan_ganda")
 
-    def kurang_soal(koneksi, siswa_id, **kwargs):
-        return asli(koneksi, siswa_id, **{**kwargs, "jumlah_soal": 9})
-
-    monkeypatch.setattr(database, "buat_sesi_gabungan", kurang_soal)
+    monkeypatch.setattr(cek_sesi_blueprint, "buat_sesi", kurang_soal)
 
     with pytest.raises(ValueError, match="gagal disusun"):
         cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG)
@@ -373,7 +335,7 @@ def test_cek_tidak_mengubah_tingkat_dan_tidak_menulis_bukti_siklus(kon):
     bukti_awal = {t: hitung(kon, t) for t in TABEL_BUKTI_SIKLUS}
 
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id)
     assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
 

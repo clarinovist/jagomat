@@ -23,7 +23,7 @@ import daftar_cek_pages  # noqa: E402
 import database  # noqa: E402
 import funnel_style  # noqa: E402
 import funnel_style_alur  # noqa: E402
-from cek_gratis_kit import jawab  # noqa: E402
+from cek_gratis_kit import JUMLAH_CEK, jawab  # noqa: E402
 from cek_http_kit import (  # noqa: E402
     AKUN_A, AKUN_ADMIN, AKUN_B, AKUN_MURID, HASIL, MULAI, NAMA_A, POLA_TOKEN, TAUTAN, ambil_token,
     jumlah, keadaan, keluarga, kirim_mulai, minta_mentah, mulai_cek, selesaikan, server,
@@ -131,7 +131,7 @@ def test_hp_ini_menghapus_sesi_server_dan_cookie_lama_tidak_lagi_membuka_guru(ke
     # Tautan anak terbit dan valid, dengan penanda `di`.
     token_anak = re.fullmatch(POLA_TAUTAN_ANAK, tajuk["Location"]).group(1)
     assert minta_mentah(keluarga, f"/mulai/{token_anak}")[0] == 200
-    assert keadaan(keluarga) == (1, 1, 15, 1)
+    assert keadaan(keluarga) == (1, 1, JUMLAH_CEK, 1)
 
 
 def test_hp_ini_tidak_mengeluarkan_akun_lain(keluarga):
@@ -153,7 +153,7 @@ def test_hp_anak_tetap_masuk_dan_menampilkan_qr(keluarga):
 def test_hp_ini_tidak_keluar_bila_tautan_tidak_terbit_karena_cek_sudah_selesai(keluarga):
     cookie = _cookie_login(keluarga, AKUN_A)
     token = _siap_kirim(keluarga, cookie)
-    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=15)
+    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=JUMLAH_CEK)
     kode, _i, tajuk = _dengan_cookie(keluarga, MULAI, cookie,
                                      {"token": token, "setuju": "1", "cara": "hp_ini"})
     assert (kode, tajuk["Location"]) == (303, HASIL) and "Set-Cookie" not in tajuk
@@ -205,8 +205,7 @@ def test_perkiraan_menit_mengikuti_jumlah_soal():
     assert cek_pages_mulai.perkiraan_menit(20) == 30
 
 
-def test_belum_mulai_kelas_4_blueprint_hidup_dua_puluh_soal_tiga_puluh_menit(keluarga, monkeypatch):
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+def test_belum_mulai_kelas_4_dua_puluh_soal_tiga_puluh_menit(keluarga):
     isi = _baca_mulai(keluarga)
     assert "20 soal" in isi and "±30 menit" in isi
     assert "15 soal" not in isi and "±25 menit" not in isi
@@ -215,7 +214,7 @@ def test_belum_mulai_kelas_4_blueprint_hidup_dua_puluh_soal_tiga_puluh_menit(kel
 def test_belum_mulai_menampilkan_kartu_info_tips_centang_lipatan_dan_dua_tombol(keluarga):
     isi = _baca_mulai(keluarga)
     assert f"{NAMA_A} · kelas 4" in isi and "Belum mulai" in isi
-    for butir in ("15 soal", "±25 menit", "Boleh jeda", "Gratis"):
+    for butir in ("20 soal", "±30 menit", "Boleh jeda", "Gratis"):
         assert butir in isi
     assert isi.count('class="funnel-tips-st"') == 1 and isi.count("<li><span class=\"funnel-ubin-st") == 3
     assert "<details" in isi and "30 hari" in isi and "7 hari" not in isi
@@ -226,7 +225,7 @@ def test_belum_mulai_menampilkan_kartu_info_tips_centang_lipatan_dan_dua_tombol(
     assert "<progress" not in isi
 
 
-@pytest.mark.parametrize("benar,salah_terisi,harap", [(0, 0, 0), (6, 0, 6), (3, 2, 5), (15, 0, 15)])
+@pytest.mark.parametrize("benar,salah_terisi,harap", [(0, 0, 0), (6, 0, 6), (3, 2, 5), (20, 0, 20)])
 def test_status_berjalan_menghitung_soal_terjawab_tanpa_benar_salah(keluarga, benar, salah_terisi, harap):
     sesi = mulai_cek(keluarga)
     with keluarga.buka() as kon:
@@ -241,8 +240,8 @@ def test_status_berjalan_menghitung_soal_terjawab_tanpa_benar_salah(keluarga, be
     if harap == 0:
         assert "Belum mulai" in teks and "<progress" not in isi
     else:
-        assert f"Sedang berjalan · {harap} dari 15 soal" in teks
-        assert f'max="15" value="{harap}"' in isi
+        assert f"Sedang berjalan · {harap} dari {JUMLAH_CEK} soal" in teks
+        assert f'max="{JUMLAH_CEK}" value="{harap}"' in isi
     assert f'action="{TAUTAN}"' in isi and f'action="{MULAI}"' not in isi and 'name="setuju"' not in isi
     assert re.findall(r'<button type="submit" name="cara" value="(\w+)"', isi) == ["hp_ini", "hp_anak"]
     for kata in ("benar", "salah", "skor", "Skor"):
@@ -255,19 +254,19 @@ def test_status_berjalan_tidak_membocorkan_kunci_atau_skor(keluarga):
         jawab(kon, sesi, semua_benar=7)
         kunci = [b["kunci"] for b in database.isi_sesi(kon, sesi)][:7]
     isi = _baca_mulai(keluarga)
-    assert "7 dari 15" in isi and not any(f'value="{k}"' in isi for k in kunci if len(k) > 3)
+    assert f"7 dari {JUMLAH_CEK}" in isi and not any(f'value="{k}"' in isi for k in kunci if len(k) > 3)
     assert "Kategori" not in isi and "dari 100" not in isi
 
 
 def test_selesai_diarahkan_ke_hasil_dan_bukan_berjalan_15_dari_15(keluarga):
-    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=15)
+    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=JUMLAH_CEK)
     kode, isi, tajuk = minta_mentah(keluarga, MULAI, AKUN_A)
     assert (kode, isi, tajuk["Location"]) == (303, "", HASIL)
 
 
 def test_get_siap_mulai_tidak_menilai_cek_yang_sudah_dikumpulkan(keluarga):
     """GET hanya membaca: penilaian terjadi di halaman hasil, bukan di siap mulai."""
-    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=15)
+    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=JUMLAH_CEK)
     kode, _isi, tajuk = minta_mentah(keluarga, MULAI, AKUN_A)
     assert (kode, tajuk["Location"]) == (303, HASIL)
     with keluarga.buka() as kon:
@@ -308,11 +307,11 @@ def test_ringkasan_maksimal_dua_butir_per_bagian_di_halaman():
     assert "P1" in isi and "P2" in isi and "P3" not in isi
 
 
-def test_hasil_selesai_memuat_x_dari_15_benar_cincin_dan_pil(keluarga):
+def test_hasil_selesai_memuat_x_dari_20_benar_cincin_dan_pil(keluarga):
     sesi = mulai_cek(keluarga)
-    selesaikan(keluarga, sesi, semua_benar=9)
+    selesaikan(keluarga, sesi, semua_benar=12)
     kode, isi, _t = minta_mentah(keluarga, HASIL, AKUN_A)
-    assert kode == 200 and "9 dari 15 soal benar" in isi
+    assert kode == 200 and "12 dari 20 soal benar" in isi  # skor 60
     assert 'stroke-dasharray="60 100"' in isi and cek_pages.COPY_LABEL_GAMBARAN in isi
     assert f"Hasil {NAMA_A} · kelas 4" in isi
 
@@ -334,7 +333,7 @@ def test_belum_selesai_tanpa_skor_dengan_tautan_ke_halaman_siap_mulai(keluarga):
         jawab(kon, sesi, semua_benar=5)
     _k, isi, _t = minta_mentah(keluarga, HASIL, AKUN_A)
     badan = isi.rsplit("</style>", 1)[1]
-    assert f'href="{MULAI}"' in badan and "funnel-cincin" not in badan and "dari 15" not in badan
+    assert f'href="{MULAI}"' in badan and "funnel-cincin" not in badan and f"dari {JUMLAH_CEK}" not in badan
     assert "stroke-dasharray" not in badan and "Cukup" not in badan
 
 

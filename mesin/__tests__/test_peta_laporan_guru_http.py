@@ -108,8 +108,8 @@ def test_guru_pemilik_melihat_halaman_awal_dengan_ringkasan_per_materi_dan_tombo
     teks = _teks(isi)
     assert kode == 200 and kepala["Cache-Control"] == "no-store"
     assert "Buat draf laporan" in teks and "Janji laporan terbit" in teks
-    assert "Skor 67 dari 100" in teks and "Data per materi dihapus otomatis dalam 29 hari" in teks
-    assert len(re.findall(r'<th scope="row">', isi)) == 3 and "<meter" in isi
+    assert "Skor 50 dari 100" in teks and "Data per materi dihapus otomatis dalam 29 hari" in teks
+    assert len(re.findall(r'<th scope="row">', isi)) == 5 and "<meter" in isi  # lima materi cek 20 soal
     assert f'action="{_url(server, "/buat")}"' in isi and "<script" not in isi.split("<main", 1)[1]
 
 
@@ -258,7 +258,7 @@ def test_draf_tetap_terbaca_sesudah_bahan_dihapus_karena_snapshot_dibekukan(luna
     with server.buka() as kon:
         cek_gratis_sapu.sapu_cek_gratis(kon, SAPUAN_LEWAT_RETENSI, frozenset({id_akun(AKUN_A)}))
     kode, isi, _t = _get(server)
-    assert kode == 200 and "Skor 67 dari 100" in _teks(isi) and _terbitkan(server)[0] == 303
+    assert kode == 200 and "Skor 50 dari 100" in _teks(isi) and _terbitkan(server)[0] == 303
 
 
 def test_terbit_tanpa_centang_ditolak_400_tanpa_efek_lalu_dengan_centang_berhasil(lunas):

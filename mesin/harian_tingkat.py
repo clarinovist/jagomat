@@ -1,8 +1,7 @@
 """Tingkat Latihan Harian: Kelas 1-6 (bab Kurikulum Merdeka per kelas) dan dua Tantangan OSN.
 
 Data murni, tanpa DB. Tiap tingkat dipetakan ke kumpulan *sumber* (bab, atau grup pengayaan untuk OSN) yang
-masing-masing berisi `(topik_id, template_id, level)` yang tersedia di level tingkat itu dan palang rilisnya
-terbuka (`kurikulum_kelas_hitung.template_dibuka`, dibaca di luar cache supaya sakelar langsung terlihat).
+masing-masing berisi `(topik_id, template_id, level)` yang tersedia di level tingkat itu.
 Kecocokan bab 'ada' dan 'sebagian' sama-sama boleh. Jenis soal yang tak bisa jadi PG 4 opsi sah dikeluarkan
 (`harian_pg.audit_template`); `audit_tingkat` melaporkan daftar yang tersisih per tingkat.
 
@@ -149,12 +148,11 @@ def _sumber_mentah(kode: str) -> Tuple[Sumber, ...]:
 
 
 def sumber_dibuka(kode: str) -> Tuple[Sumber, ...]:
-    """Sumber tingkat dengan template yang palang rilisnya terbuka (tanpa audit PG); sumber kosong dibuang."""
+    """Sumber tingkat yang punya template (tanpa audit PG); sumber kosong dibuang."""
     hasil = []
     for s in _sumber_mentah(kode):
-        refs = tuple(r for r in s.refs if hitung.template_dibuka(r[1]))
-        if refs:
-            hasil.append(Sumber(s.label, refs))
+        if s.refs:
+            hasil.append(Sumber(s.label, s.refs))
     return tuple(hasil)
 
 
@@ -174,7 +172,7 @@ class Tersisih:
     topik_id: str
     template_id: str
     level: str
-    alasan: str  # "tertutup" (palang rilis) atau alasan dominan dari harian_pg.audit_template
+    alasan: str  # alasan dominan dari harian_pg.audit_template
 
 
 @dataclass(frozen=True)
@@ -200,9 +198,7 @@ def audit_tingkat(kode: str) -> LaporanTingkat:
     tersisih = []
     for s in _sumber_mentah(kode):
         for topik, tid, level in s.refs:
-            if not hitung.template_dibuka(tid):
-                tersisih.append(Tersisih(s.label, topik, tid, level, "tertutup"))
-            elif not harian_pg.audit_template(topik, tid, level).layak:
+            if not harian_pg.audit_template(topik, tid, level).layak:
                 tersisih.append(Tersisih(s.label, topik, tid, level, _alasan_dominan(topik, tid, level)))
     layak = sumber_layak(kode)
     nama_layak = {s.label for s in layak}

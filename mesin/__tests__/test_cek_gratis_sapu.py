@@ -17,7 +17,7 @@ import cek_gratis_sapu  # noqa: E402
 import database  # noqa: E402
 import kontak_akun  # noqa: E402
 from cek_gratis_kit import (  # noqa: E402
-    ID_A, ID_B, ID_C, SEKARANG, hitung, jawab, mulai_cek, tambah_anak, tandai_selesai,
+    ID_A, ID_B, ID_C, JUMLAH_CEK, SEKARANG, hitung, jawab, mulai_cek, tambah_anak, tandai_selesai,
 )
 
 HIDUP = frozenset({ID_A, ID_B, ID_C})
@@ -35,8 +35,8 @@ def kon(tmp_path):
         yield koneksi
 
 
-def _selesai(kon, id_akun, pemilik, selesai_sesi, nama=None, benar=9):
-    """Cek yang selesai pada `selesai_sesi` dan sudah dinilai (`benar`/15 benar)."""
+def _selesai(kon, id_akun, pemilik, selesai_sesi, nama=None, benar=12):
+    """Cek 20 soal yang selesai pada `selesai_sesi` dan sudah dinilai (`benar`/20 benar; bawaan 12 = skor 60)."""
     anak = tambah_anak(kon, nama or "Anak " + id_akun[-4:], pemilik, 4)
     sesi_id = mulai_cek(kon, id_akun, anak, pemilik)
     jawab(kon, sesi_id, semua_benar=benar)
@@ -110,7 +110,7 @@ def test_sapuan_menolak_waktu_tidak_sah(kon, sekarang):
 def test_selesai_lebih_30_hari_menghapus_bahan_tetapi_turunan_tetap(kon):
     anak, sesi_id = _selesai(kon, ID_A, "guru-a", TIGA_PULUH_SATU_HARI)
     turunan = tuple(kon.execute("SELECT skor, kategori, ringkasan, selesai_pada FROM cek_gratis").fetchone())
-    assert _bahan(kon, sesi_id) == (1, 15, 15, 15)
+    assert _bahan(kon, sesi_id) == (1, JUMLAH_CEK, JUMLAH_CEK, JUMLAH_CEK)
 
     hasil = _sapu(kon)
 
@@ -169,7 +169,7 @@ def test_belum_selesai_7_hari_tepat_dan_kurang_dibiarkan(kon):
 def test_anak_sudah_selesai_tetapi_skor_belum_dihitung_tidak_dianggap_belum_selesai(kon):
     anak = tambah_anak(kon, "Anak Selesai", "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id, DUA_BELAS_HARI)
     kon.execute("UPDATE cek_gratis SET dibuat = '2026-11-01T00:00:00'")
 
@@ -182,7 +182,7 @@ def test_anak_sudah_selesai_tetapi_skor_belum_dihitung_tidak_dianggap_belum_sele
 def test_selesai_tak_pernah_dinilai_lebih_30_hari_dihapus_tanpa_membaca_jawaban(kon):
     anak = tambah_anak(kon, "Anak Lupa", "guru-a", 4)
     sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-    jawab(kon, sesi_id, semua_benar=15)
+    jawab(kon, sesi_id, semua_benar=JUMLAH_CEK)
     tandai_selesai(kon, sesi_id, TIGA_PULUH_SATU_HARI)
 
     hasil = _sapu(kon)
@@ -278,7 +278,7 @@ def test_hasil_hanya_agregat_jumlah(kon):
 # --- bukti belajar & atomik -------------------------------------------------
 
 def test_sesi_cek_yang_dikonfirmasi_guru_tidak_dihapus_dan_tidak_menggagalkan_sapuan(kon):
-    _, sesi_bukti = _selesai(kon, ID_A, "guru-a", TIGA_PULUH_SATU_HARI, benar=15)
+    _, sesi_bukti = _selesai(kon, ID_A, "guru-a", TIGA_PULUH_SATU_HARI, benar=JUMLAH_CEK)
     _, sesi_biasa = _selesai(kon, ID_B, "guru-b", TIGA_PULUH_SATU_HARI)
     # Pengesahan guru (bukti belajar) ditulis langsung: jalur PG penuh butuh arsip pilihan.
     kon.execute("INSERT INTO konfirmasi_hasil(sesi_id, nomor_urut, guru, fingerprint) VALUES (?, 1, 'guru-a', ?)",

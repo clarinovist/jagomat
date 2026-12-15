@@ -31,10 +31,7 @@ from choice_store import daftar_pilihan
 from templates import REGISTRI
 
 MESIN = Path(__file__).resolve().parent.parent
-HIDUP = {
-    "OSN_CEK_BLUEPRINT": "1", "OSN_BILANGAN_SEKOLAH": "1", "OSN_MATERI_DASAR": "1",
-    "OSN_DASAR_LENGKAP": "1", "OSN_BANK_KALIMAT": "1",
-}
+HIDUP = {"OSN_BANK_KALIMAT": "1"}
 SEED_SAMPEL = range(150)
 SEED_PRAKTIK = range(400)
 NAMA_SEMUA = tuple(sorted(set(vk.NAMA_ANAK + vk.NAMA_IBU + vk.NAMA_BAPAK + vk.NAMA_ASAL)))

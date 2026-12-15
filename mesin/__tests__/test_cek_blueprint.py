@@ -1,7 +1,7 @@
-"""Blueprint cek kelas 4 dan 5 (20 soal, 5 materi x 4 tingkat) dan template topik `cek-blueprint`.
+"""Blueprint cek kelas 1-6 (20 soal, 5 materi x 4 tingkat) dan template topik `cek-blueprint`.
 
-Data sintetis di basis sementara. Sakelar `OSN_CEK_BLUEPRINT` mati = perilaku lama (15 soal);
-hidup = kelas 4 dan 5 memakai susunan tetap `cek_materi.BLUEPRINT[kelas]`, kelas lain tetap 15 soal.
+Data sintetis di basis sementara. Cek baru selalu memakai susunan tetap `cek_materi.BLUEPRINT[kelas]` (sakelarnya
+pensiun, lihat test_sakelar_pensiun); cek lama 15 soal hanya masih ada sebagai data tersimpan.
 """
 from __future__ import annotations
 
@@ -14,16 +14,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import blueprint_versions  # noqa: E402
 import cek_gratis  # noqa: E402
 import cek_materi  # noqa: E402
 import cek_ringkasan_proses  # noqa: E402
 import database  # noqa: E402
 import peta_aspek  # noqa: E402
-import question_context  # noqa: E402
 import topics  # noqa: E402
 import topic_cek_blueprint  # noqa: E402
-from cek_gratis_kit import ID_A, SEKARANG, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_kit import ID_A, SEKARANG, mulai_cek_lama, pakai_cek_lama_15, tambah_anak, tandai_selesai  # noqa: E402
 from choice_contract import JUMLAH_OPSI  # noqa: E402
 from choice_generation import buat_lembar_pilihan, kandidat, kebijakan_soal  # noqa: E402
 from choice_store import daftar_pilihan  # noqa: E402
@@ -38,22 +36,6 @@ def kon(tmp_path):
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
         yield koneksi
-
-
-@pytest.fixture()
-def hidup(monkeypatch):
-    monkeypatch.setenv(blueprint_versions.NAMA_SAKELAR, "1")
-    # Kelas 5 memakai template bilangan-sekolah (sakelar sendiri, hidup di produksi sejak 23 Nov 2026).
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    # Kelas 2 memakai bilangan-dasar dan matematika-awal: cek kelas 1-2 hanya ada bila materi dasar aktif
-    # (produksi: OSN_MATERI_DASAR=1, OSN_DASAR_LENGKAP=1).
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-
-
-@pytest.fixture()
-def mati(monkeypatch):
-    monkeypatch.delenv(blueprint_versions.NAMA_SAKELAR, raising=False)
 
 
 def _jawab_semua(kon, sesi_id, benar_nomor=None):
@@ -94,22 +76,19 @@ def test_tingkat_blueprint_sama_dengan_peta_aspek(kelas):
 
 def test_jenis_lama_kelas_1_2_tanpa_tingkat_global_sesi_15_soal_lama_tetap():
     # Cek 15 soal kelas 1-2 lama (topik dasar) tidak boleh berubah: jenis lama tetap tanpa tingkat global.
-    lama_1 = [tid for _, _, tid in cek_materi.BLUEPRINT[1] if tid not in blueprint_versions.TEMPLATE_BARU]
-    lama_2 = [tid for _, _, tid in cek_materi.BLUEPRINT[2] if tid not in blueprint_versions.TEMPLATE_BARU]
+    baru = topics.ambil(TOPIK).templates
+    lama_1 = [tid for _, _, tid in cek_materi.BLUEPRINT[1] if tid not in baru]
+    lama_2 = [tid for _, _, tid in cek_materi.BLUEPRINT[2] if tid not in baru]
     assert len(lama_1) == 11 and all(peta_aspek.tingkat_untuk(tid) is None for tid in lama_1)
     assert len(lama_2) == 12 and all(peta_aspek.tingkat_untuk(tid) is None for tid in lama_2)
 
 
 @pytest.mark.parametrize("kelas", [1, 2])
-def test_sesi_15_soal_kelas_1_2_lama_tingkat_kosong(kon, mati, monkeypatch, kelas):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")  # lembar lama berisi semua jenis bilangan-dasar
-    import basic_numbers_versions
-    import dataclasses
-    lengkap = dataclasses.replace(topics.PAKET["bilangan-dasar"], komposisi_writer=basic_numbers_versions.pilih_komposisi_writer())
-    monkeypatch.setitem(topics.PAKET, "bilangan-dasar", lengkap)  # writer dipilih saat impor
+def test_sesi_15_soal_kelas_1_2_lama_tingkat_kosong(kon, monkeypatch, kelas):
+    # Data tersimpan dari masa cek 15 soal: lembar berisi semua jenis bilangan-dasar.
+    pakai_cek_lama_15(monkeypatch)
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
-    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=5)["sesi_id"]
+    sesi_id = mulai_cek_lama(kon, ID_A, anak, "guru-a", seed=5)
     _jawab_semua(kon, sesi_id)
     assert cek_materi.kelas_untuk_sesi(kon, sesi_id) is None
     soal = cek_ringkasan_proses._soal(kon, sesi_id)
@@ -125,7 +104,7 @@ def test_urutan_tampil_tingkat_naik(kelas):
 
 
 def test_faq_publik_menyebut_kelas_blueprint():
-    # Sakelar hidup di produksi: FAQ landing wajib ikut daftar kelas blueprint (teks disetujui Pemilik 29 Nov 2026).
+    # FAQ landing wajib ikut daftar kelas blueprint (teks disetujui Pemilik 29 Nov 2026).
     import funnel_landing_pages
 
     teks = " ".join(str(bagian) for butir in funnel_landing_pages.COPY_FAQ for bagian in butir)
@@ -188,7 +167,7 @@ def test_blueprint_kelas_6_sesuai_tabel_disetujui():
                     (4, "geometri"): ("luas_arsiran", "perbandingan_ukuran")}
 
 
-def test_sesi_cek_kelas_6_susunan_lama_tetap_dikenali(kon, hidup):
+def test_sesi_cek_kelas_6_susunan_lama_tetap_dikenali(kon):
     # Cek kelas 6 yang dibuat sebelum 15 Des 2026 memakai id gabungan dan jenis soal lama; harus tetap terbaca.
     (lama,) = cek_materi.BLUEPRINT_LAMA[6]
     id_lama = topics.gabungan(list(cek_materi._pemilik(t for _, _, t in lama))).id
@@ -204,7 +183,7 @@ def test_sesi_cek_kelas_6_susunan_lama_tetap_dikenali(kon, hidup):
     assert cek_materi.kelas_untuk_sesi(kon, sesi_id) == 6
 
 
-def test_p6_slot_baru_selalu_punya_tiga_pengecoh(hidup):
+def test_p6_slot_baru_selalu_punya_tiga_pengecoh():
     # Pembuat lembar mengundi ulang bila pengecoh kurang; delapan slot baru kelas 6 harus selalu jadi.
     import cek_sesi_blueprint
 
@@ -216,7 +195,7 @@ def test_p6_slot_baru_selalu_punya_tiga_pengecoh(hidup):
                 assert len(kandidat(soal)[2]) == 3, (seed, soal.template_id)
 
 
-def test_kelas_5_dan_6_id_topik_sama_dibedakan_level(kon, hidup):
+def test_kelas_5_dan_6_id_topik_sama_dibedakan_level(kon):
     # Regresi: id gabungan kelas 5 sama dengan id kelas 6 susunan lama; tanpa level, sesi kelas 6 lama terbaca
     # sebagai kelas 5 (lingkaran tanpa materi).
     assert cek_materi.id_topik_sesi(5) in cek_materi._id_topik_dikenal(6)
@@ -228,7 +207,7 @@ def test_kelas_5_dan_6_id_topik_sama_dibedakan_level(kon, hidup):
     assert cek_materi.peta_materi_untuk_sesi(kon, sesi_id) == cek_materi.peta_template_materi(6)
 
 
-def test_p6_lembar_blueprint_kelas_6_tersusun_lingkaran_bulat(hidup):
+def test_p6_lembar_blueprint_kelas_6_tersusun_lingkaran_bulat():
     import cek_sesi_blueprint
 
     paket, _id, level = cek_sesi_blueprint.paket_blueprint(6)
@@ -252,7 +231,7 @@ def test_syarat_lingkaran_hanya_di_paket_cek():
 
 
 @pytest.mark.parametrize("kelas", [5, 6])
-def test_pg_konversi_dan_kecepatan_tanpa_pengecoh_nol(hidup, kelas):
+def test_pg_konversi_dan_kecepatan_tanpa_pengecoh_nol(kelas):
     # Keputusan Pemilik 29 Nov 2026: pengecoh 0 (pembagian bulat salah arah) dibuang, diganti faktor salah x100.
     import cek_sesi_blueprint
     from choice_generation import kandidat
@@ -277,7 +256,7 @@ def test_pengecoh_nol_diganti_faktor_salah_dan_salah_operasi():
     assert set(kandidat(soal)[2]) == {"2268", "27", "243"}  # 243 = salah operasi 252 - 9
 
 
-def test_pg_tanpa_petunjuk_isian_eksak(hidup, monkeypatch):
+def test_pg_tanpa_petunjuk_isian_eksak(monkeypatch):
     monkeypatch.setenv("OSN_KATALOG_VERSI", "2")  # katalog v2 menambah petunjuk isian eksak ke teks soal
     import cek_sesi_blueprint
     import question_views
@@ -296,24 +275,8 @@ def test_pg_tanpa_petunjuk_isian_eksak(hidup, monkeypatch):
     assert PETUNJUK_EKSAK.strip() in pertanyaan(penyajian, None, soal.template_id)
 
 
-# --- sakelar ----------------------------------------------------------------
-
-def test_sakelar_mati_topik_dan_template_baru_ditolak(mati):
-    with pytest.raises(ValueError):
-        question_context.pastikan_materi_dibuka([TOPIK])
-    assert TOPIK not in question_context.daftar_topik_latihan()
-    import basic_numbers_versions
-    assert not any(basic_numbers_versions.template_dibuka(t) for t in blueprint_versions.TEMPLATE_BARU)
-
-
-def test_sakelar_nilai_aneh_ditolak_keras(monkeypatch):
-    monkeypatch.setenv(blueprint_versions.NAMA_SAKELAR, "ya")
-    with pytest.raises(ValueError):
-        blueprint_versions.blueprint_aktif()
-
-
-def test_topik_baru_tidak_ikut_campuran(hidup):
-    assert not set(topics.ambil("campuran").templates) & blueprint_versions.TEMPLATE_BARU
+def test_topik_baru_tidak_ikut_campuran():
+    assert not set(topics.ambil("campuran").templates) & set(topics.ambil(TOPIK).templates)
     assert topics.ambil(TOPIK).hanya_manual is True
 
 
@@ -328,7 +291,7 @@ def _soal(tid, seed, level="P4"):
 
 
 def test_template_baru_tercakup_sampler_level():
-    assert {tid for tid, _ in PASANGAN_LEVEL} == set(blueprint_versions.TEMPLATE_BARU) == set(topics.ambil(TOPIK).templates)
+    assert {tid for tid, _ in PASANGAN_LEVEL} == set(topics.ambil(TOPIK).templates)
     with pytest.raises(ValueError):
         _soal("desimal_persen_ingat", 0, "P4")
     with pytest.raises(ValueError):
@@ -506,7 +469,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
 
 
 @pytest.mark.parametrize("level,jumlah", [("P1", 9), ("P2", 8), ("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
-def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
+def test_pg_empat_opsi_tanpa_gagal(level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):
         lembar = buat_lembar_pilihan(seed, level=level, topik=paket)
@@ -515,7 +478,7 @@ def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
 
 # --- isi kelas 5 (disetujui Pemilik 29 Nov 2026) -----------------------------
 
-def test_p5_lembar_blueprint_kelas_5_selalu_tersusun(hidup):
+def test_p5_lembar_blueprint_kelas_5_selalu_tersusun():
     # buat_sesi menolak cek ("Cek gagal disusun") bila PG atau urutan gagal: anak tidak bisa mulai.
     import cek_sesi_blueprint
 
@@ -596,45 +559,9 @@ def test_p5_dua_langkah_perkalian_dua_angka():
 
 # --- sesi cek 20 soal -------------------------------------------------------
 
-def test_sakelar_mati_kelas_4_tetap_15_soal(kon, mati):
-    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 4)
-    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
-    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
-
-
-@pytest.mark.parametrize("kelas", [1, 2])
-def test_kelas_1_2_materi_dasar_mati_ditolak_tanpa_menulis_sesi(kon, hidup, monkeypatch, kelas):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "0")
-    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
-    sebelum = kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0]
-    with pytest.raises(cek_gratis.CekBelumTersedia):
-        cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
-    assert kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0] == sebelum
-
-
-@pytest.mark.parametrize("kelas", [1, 2])
-def test_sakelar_mati_kelas_1_2_tetap_15_soal(kon, mati, monkeypatch, kelas):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
-    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
-    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
-
-
-def test_sakelar_mati_kelas_3_tetap_15_soal(kon, mati):
-    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 3)
-    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
-    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
-
-
-def test_sakelar_mati_kelas_5_tetap_15_soal(kon, mati):
-    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 5)
-    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
-    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
-
-
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
 @pytest.mark.parametrize("seed", [1, 7, 42, 999])
-def test_sakelar_hidup_kelas_blueprint_dua_puluh_soal_berurutan(kon, hidup, seed, kelas):
+def test_cek_kelas_1_sampai_6_dua_puluh_soal_berurutan(kon, seed, kelas):
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=seed)
     isi = database.isi_sesi(kon, hasil["sesi_id"])
@@ -664,7 +591,7 @@ def _harapan_jumlah_opsi(baris, kelas):
 
 @pytest.mark.parametrize("kelas", (1, 3, 4, 5, 6))
 @pytest.mark.parametrize("seed", [1, 7, 42])
-def test_jumlah_opsi_cek_blueprint_per_kelas(kon, hidup, kelas, seed):
+def test_jumlah_opsi_cek_blueprint_per_kelas(kon, kelas, seed):
     # Keputusan Pemilik 2 Des 2026: kelas 1-3 memakai kebijakan dasar, kelas 4-6 naik
     # ke empat opsi bila pengecoh ketiga sah (tanpa angka rekaan).
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
@@ -678,7 +605,7 @@ def test_jumlah_opsi_cek_blueprint_per_kelas(kon, hidup, kelas, seed):
         assert any(len(p.opsi) == 4 for p in pilihan.values())
 
 
-def test_kelas_4_dinilai_per_materi_dan_tingkat(kon, hidup):
+def test_kelas_4_dinilai_per_materi_dan_tingkat(kon):
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 4)
     sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=5)["sesi_id"]
     _jawab_semua(kon, sesi_id, benar_nomor=set(range(1, 11)))  # tingkat 1 dan 2 benar
@@ -694,7 +621,7 @@ def test_kelas_4_dinilai_per_materi_dan_tingkat(kon, hidup):
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
-def test_pembaca_proses_kelas_blueprint_materi_dan_tingkat(kon, hidup, kelas):
+def test_pembaca_proses_kelas_blueprint_materi_dan_tingkat(kon, kelas):
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
     sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=3)["sesi_id"]
     _jawab_semua(kon, sesi_id)

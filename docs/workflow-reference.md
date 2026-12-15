@@ -177,7 +177,7 @@ dilonggarkan dan angka tidak diperlebar demi hitungan. Status bab dihitung `kuri
 kecocokan pelatih dan komposisi level; tes `test_matematika_awal_integrasi` mengunci 40 ada, 0 sebagian, 0
 belum (K3 B5 dan K4 B6 "ada" selama tiap template pelatihnya `wajib_visual` dan terproyeksi statistika; tes juga
 mengunci bahwa tanpa `OSN_VISUAL_KELUARGA` soalnya teks). Flag visual menyala di produksi per `/opt/osn/visual.conf` (dibaca read-only 21 Nov 2026, berkas bertanggal 19 Nov): `OSN_VISUAL_KELUARGA=statistika,geometri-datar,geometri-ruang,pengukuran,kombinatorik,pola-bilangan`. Topik `hanya_manual` dengan level P3+ juga bukan "topik dasar"
-(`question_context.topik_dasar`), jadi gerbang `OSN_MATERI_DASAR` tidak lagi menyembunyikannya.
+(`question_context.topik_dasar`).
 
 **Scope verifikasi wajib bila modul topik berubah:**
 
@@ -192,9 +192,8 @@ mengunci bahwa tanpa `OSN_VISUAL_KELUARGA` soalnya teks). Flag visual menyala di
   `bilangan-dasar` P1/P2 wajib ≥90% domain enumerator eksplisit dan semua sampel
   tetap di domain; domain >200 cukup ≥200 unik (tambah 45/145, kurang 55/100, hilang
   180/580, nilai tempat 20/237, bandingkan 218/695 untuk P1/P2). Tidak memperlebar
-  angka/nama demi hitungan. Writer bawaan kode (`OSN_DASAR_LENGKAP=0`) tetap sepuluh soal
-  satu jenis, dicatat di `UTANG_LEMBAR`; produksi 1 sejak 6 Nov 2026 sehingga lembar berisi
-  dua soal per jenis. Malrule masih hipotesis untuk review guru.
+  angka/nama demi hitungan. Lembar P1/P2 selalu berisi dua soal per jenis
+  (sakelar writer `OSN_DASAR_LENGKAP` dipensiunkan 15 Des 2026). Malrule masih hipotesis untuk review guru.
 - `test_rumus.py::test_semua_template_punya_kartu` dan
   `test_pembahasan_semua.py::test_pembahasan_tidak_generik` menyapu semua template.
   Template baru harus dilengkapi kartu rumus/pembahasan, bukan melonggarkan guard.

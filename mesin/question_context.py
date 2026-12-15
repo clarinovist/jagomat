@@ -6,10 +6,6 @@ urutan kesulitan atau kesetaraan bukti; penetapan tuntutan memerlukan rubrik ter
 from dataclasses import dataclass
 from typing import Tuple
 
-import blueprint_versions
-import matematika_awal_versions
-import materi_dasar_gate
-import school_numbers_versions
 import topics
 from templates import LEVEL, LEVEL_BAWAAN, LEVEL_TINGKAT, tingkat_valid
 
@@ -62,29 +58,9 @@ def topik_dasar(topik_id: str) -> bool:
     return bool(komposisi) and not set(komposisi).intersection(LEVEL_TINGKAT)
 
 
-def materi_dasar_aktif() -> bool:
-    """Aktivasi bukan pengesahan isi; sakelar admin `OSN_MATERI_DASAR` (env hanya fallback), bawaan 0."""
-    return materi_dasar_gate.aktif()
-
-
 def daftar_topik_latihan():
     """Topik yang boleh ditawarkan; registri pembaca histori tidak disaring."""
-    aktif = materi_dasar_aktif()
-    return [t for t in topics.daftar_topik()
-            if (aktif or not topik_dasar(t))
-            and school_numbers_versions.topik_dibuka(t)
-            and matematika_awal_versions.topik_dibuka(t)
-            and blueprint_versions.topik_dibuka(t)]
-
-
-def pastikan_materi_dibuka(topik_ids) -> None:
-    """Palang pembuat sebelum generator/writer, bukan validasi pembaca konteks."""
-    if not materi_dasar_aktif() and any(topik_dasar(t) for t in topik_ids):
-        raise ValueError('Materi ini belum dibuka.')
-    if not all(school_numbers_versions.topik_dibuka(t)
-               and matematika_awal_versions.topik_dibuka(t)
-               and blueprint_versions.topik_dibuka(t) for t in topik_ids):
-        raise ValueError('Materi ini belum dibuka.')
+    return list(topics.daftar_topik())
 
 
 def profil_otomatis(topik_ids, profil_acuan: str = 'P3') -> str:

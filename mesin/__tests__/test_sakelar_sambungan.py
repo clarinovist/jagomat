@@ -1,7 +1,8 @@
-"""Sambungan empat pembaca ke feature_switch (F2): DB menang, env hanya fallback.
+"""Sambungan tiga pembaca ke feature_switch (F2): DB menang, env hanya fallback.
 
 Perilaku live tidak berubah: tanpa berkas DB/baris, hasil identik dengan parsing
-env lama, termasuk ValueError nilai asing untuk cetak ringkas dan bank kalimat.
+env lama, termasuk ValueError nilai asing untuk bank kalimat. (Pembaca cetak ringkas
+ikut dihapus saat sakelarnya dipensiunkan 15 Des 2026.)
 Baris DB (admin) menang atas env; DB rusak fail-closed tanpa memakai env.
 Semua DB uji berada di tmp_path lewat SAKELAR_BERKAS_DB.
 """
@@ -15,7 +16,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import choice_pages  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import funnel_flag  # noqa: E402
 import pesanan_transfer_gerbang as gerbang  # noqa: E402
@@ -25,10 +25,9 @@ import story_frames  # noqa: E402
 PEMBACA = (
     pytest.param("FUNNEL_AKTIF", funnel_flag.funnel_aktif, id="funnel"),
     pytest.param("PESANAN_TRANSFER_AKTIF", gerbang.transfer_aktif, id="transfer"),
-    pytest.param("OSN_CETAK_RINGKAS", choice_pages.cetak_ringkas_aktif, id="cetak-ringkas"),
     pytest.param("OSN_BANK_KALIMAT", story_frames.aktif, id="bank-kalimat"),
 )
-# Dua pembaca yang menolak nilai env asing dengan ValueError.
+# Pembaca yang menolak nilai env asing dengan ValueError (kini hanya bank kalimat).
 VALIDATOR = PEMBACA[2:]
 
 SEED = {nama: False for nama in fs.NAMA_SAKELAR}
@@ -36,8 +35,8 @@ SEED = {nama: False for nama in fs.NAMA_SAKELAR}
 
 @pytest.fixture(autouse=True)
 def _db_sakelar_terisolasi(tmp_path, monkeypatch):
-    """Arahkan DB sakelar ke tmp_path (berkas belum ada), hapus keempat env
-    sakelar, dan kosongkan cache sebelum serta sesudah tiap tes."""
+    """Arahkan DB sakelar ke tmp_path (berkas belum ada), hapus env semua
+    sakelar aktif, dan kosongkan cache sebelum serta sesudah tiap tes."""
     monkeypatch.setenv(fs.ENV_BERKAS_DB, str(tmp_path / "sakelar.db"))
     for nama in fs.NAMA_SAKELAR:
         monkeypatch.delenv(nama, raising=False)
@@ -106,7 +105,7 @@ def test_db_sampah_fail_closed_tanpa_env(nama, pembaca, monkeypatch):
     assert pembaca() is False
 
 
-# --- e/f. khusus cetak ringkas & bank kalimat: ValueError hanya jalur env ----
+# --- e/f. khusus bank kalimat: ValueError hanya jalur env ----------------------
 
 @pytest.mark.parametrize("nama,pembaca", VALIDATOR)
 def test_tanpa_db_env_tak_sah_valueerror(nama, pembaca, monkeypatch):

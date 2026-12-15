@@ -26,7 +26,6 @@ import awal_kenali_bentuk as jenis_lama
 import bentuk_katalog as katalog
 import diagnosis
 import generator
-import matematika_awal_versions as versi
 import render
 import rumus
 import template_labels
@@ -457,7 +456,6 @@ def test_pancingan_dan_template_baru_terdaftar():
     berkas = AKAR_MESIN / "konten" / "pancingan" / "matematika-awal.json"
     isi = json.loads(berkas.read_text(encoding="utf-8"))["template"][TID]
     assert len(isi["pertanyaan"]) == 3 and isi["tindak_lanjut"].strip()
-    assert TID in versi.TEMPLATE_BARU
     assert TID in topics.ambil(TOPIK).templates and TID in REGISTRI
     assert topics.pemilik_template(TID) == TOPIK
 

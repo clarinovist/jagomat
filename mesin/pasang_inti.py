@@ -1,6 +1,6 @@
 """Pemasang inti soal di titik masuk: pembaca sakelar dan topik di luar inti.
 
-Inti soal (`topics`, `basic_numbers_versions`, dst.) tidak mengimpor modul di luar inti. Modul ini memasang
+Inti soal (`topics` dan modul topik soal) tidak mengimpor modul di luar inti. Modul ini memasang
 keduanya. Impor `pasang_inti` sekali di setiap titik masuk (server `serve.py`, setelan tes, skrip yang memakai
 inti) sebelum inti dipakai.
 """

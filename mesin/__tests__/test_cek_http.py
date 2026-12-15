@@ -24,9 +24,10 @@ from cek_http_kit import (  # noqa: E402
     ambil_token, id_akun, jumlah, keadaan, keluarga, kirim_mulai, minta_mentah, mulai_cek,
     selesaikan, server, tambah_anak, token_form,
 )
+from cek_gratis_kit import JUMLAH_CEK  # noqa: E402
 
 KOSONG = (0, 0, 0, 0)
-SATU_CEK_SATU_TAUTAN = (1, 1, 15, 1)  # cek, sesi, soal sesi, tautan anak
+SATU_CEK_SATU_TAUTAN = (1, 1, JUMLAH_CEK, 1)  # cek, sesi, soal sesi, tautan anak
 
 
 # --- sakelar ---------------------------------------------------------------
@@ -83,7 +84,7 @@ def test_get_mulai_tanpa_anak_pesan_jujur_tanpa_form(keluarga):
 
 
 def test_get_mulai_sesudah_selesai_dialihkan_ke_hasil(keluarga):
-    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=15)
+    selesaikan(keluarga, mulai_cek(keluarga), semua_benar=JUMLAH_CEK)
     kode, isi, tajuk = minta_mentah(keluarga, MULAI, AKUN_A)
     assert (kode, tajuk["Location"], isi) == (303, HASIL, "")
 
@@ -302,11 +303,12 @@ def test_jendela_laju_geser_lewat_sehari(keluarga, monkeypatch):
 
 # --- kelas ------------------------------------------------------------------
 
-def test_kelas_1_tanpa_materi_dasar_pesan_jujur_tanpa_baris(server):
+def test_kelas_1_selalu_bisa_memulai_cek_20_soal(server):
+    """Sakelar materi dasar dipensiunkan 15 Des 2026: kelas 1 tidak lagi ditolak "belum tersedia"."""
     tambah_anak(server, NAMA_A, "guru", 1)
     kode, isi, _t = kirim_mulai(server, AKUN_A)
-    assert kode == 409 and cek_pages.COPY_BELUM_TERSEDIA in isi
-    assert keadaan(server) == KOSONG and NAMA_A not in isi
+    assert kode == 200 and cek_pages.COPY_BELUM_TERSEDIA not in isi
+    assert keadaan(server) == SATU_CEK_SATU_TAUTAN
 
 
 def test_kelas_belum_diisi_pesan_jujur_tanpa_baris(server):

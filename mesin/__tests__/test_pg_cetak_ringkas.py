@@ -8,8 +8,7 @@ import database
 
 
 @pytest.fixture
-def lembar(tmp_path, monkeypatch):
-    monkeypatch.setenv('OSN_CETAK_RINGKAS', '1')
+def lembar(tmp_path):
     path = tmp_path / 'pg.db'
     database.siapkan(path)
     with database.buka(path) as kon:
@@ -49,34 +48,19 @@ def test_font_dan_jarak_lembar_pg_diatur_untuk_kertas(lembar):
     assert '@page' in re.search(r'<style>(.*?)</style>', lembar[0], re.S).group(1)
 
 
-def _lembar_dengan(tmp_path, monkeypatch, nilai):
+@pytest.mark.parametrize('nilai', (None, '0', '1', '2', 'true', ''))
+def test_gaya_ringkas_selalu_dipasang_sekali_dan_env_lama_diabaikan(tmp_path, monkeypatch, nilai):
+    """Sakelar OSN_CETAK_RINGKAS dipensiunkan 15 Des 2026: gaya ringkas permanen; env sisa apa pun tidak
+    mematikannya dan tidak lagi memicu ValueError."""
     if nilai is None:
         monkeypatch.delenv('OSN_CETAK_RINGKAS', raising=False)
     else:
         monkeypatch.setenv('OSN_CETAK_RINGKAS', nilai)
-    path = tmp_path / ('pg-' + str(nilai) + '.db')
+    path = tmp_path / 'pg-ringkas.db'
     database.siapkan(path)
     with database.buka(path) as kon:
         siswa = database.tambah_siswa(kon, 'Sintetis', pemilik='guru')
         sesi = database.buat_sesi(kon, siswa, 11, jumlah_soal=8, format_jawaban='pilihan_ganda')
-        return choice_pages.lembar_pilihan(kon, sesi).decode()
-
-
-@pytest.mark.parametrize('nilai', (None, '0'))
-def test_bawaan_nonaktif_keluaran_cetak_tidak_berubah(tmp_path, monkeypatch, nilai):
-    """Pasangan rilis meng-hash halaman ini; tanpa flag keluaran harus seperti sebelum perubahan."""
-    isi = _lembar_dengan(tmp_path, monkeypatch, nilai)
-    assert choice_pages.gaya_cetak_pilihan() not in isi
-
-
-def test_flag_menyala_hanya_menambah_gaya_ringkas(tmp_path, monkeypatch):
-    mati = _lembar_dengan(tmp_path, monkeypatch, '0')
-    hidup = _lembar_dengan(tmp_path, monkeypatch, '1')
-    assert choice_pages.gaya_cetak_pilihan() in hidup
-    assert hidup.replace(choice_pages.gaya_cetak_pilihan(), '') == mati
-
-
-@pytest.mark.parametrize('nilai', ('2', 'true', ''))
-def test_nilai_flag_tidak_sah_ditolak(tmp_path, monkeypatch, nilai):
-    with pytest.raises(ValueError, match='OSN_CETAK_RINGKAS'):
-        _lembar_dengan(tmp_path, monkeypatch, nilai)
+        for untuk_guru in (False, True):
+            isi = choice_pages.lembar_pilihan(kon, sesi, untuk_guru=untuk_guru).decode()
+            assert isi.count(choice_pages.gaya_cetak_pilihan()) == 1, untuk_guru

@@ -122,7 +122,7 @@ def topik_untuk_tingkat(id_topik: str, tingkat: Optional[str]) -> bool:
 
 
 def opsi_topik(tingkat: Optional[str]) -> Optional[list]:
-    """Pilihan topik tugas untuk tingkat anak. None bila tingkat tak terbaca atau env materi tak sah."""
+    """Pilihan topik tugas untuk tingkat anak. None bila tingkat atau daftar topik tak terbaca."""
     if tingkat is None:
         return None
     try:

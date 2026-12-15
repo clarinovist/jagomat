@@ -6,18 +6,11 @@ import pytest
 
 import guru_pertemuan_aturan as pertemuan
 import guru_tugas_aturan as A
-import school_numbers_versions
 
 HARI_INI = date(2026, 12, 1)
 TOPIK_BIASA = "pola-bilangan"
 TOPIK_DASAR = "bilangan-dasar"
 TOPIK_MANUAL = "matematika-awal"
-
-
-@pytest.fixture(autouse=True)
-def env_materi_bawaan(monkeypatch):
-    """Nilai bawaan: materi dasar tertutup. Tes yang butuh keadaan lain menyetelnya sendiri."""
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
 
 
 # --- gerbang rilis ----------------------------------------------------------------------
@@ -133,46 +126,26 @@ def test_daftar_topik_tugas_tanpa_paket_sintetis_campuran():
     assert "campuran" not in ids
 
 
-def test_materi_dasar_tertutup_saat_env_bawaan():
+def test_materi_dasar_selalu_boleh_ditugaskan():
     # Act
     ids = [id_topik for id_topik, _ in A.daftar_topik_tugas()]
 
     # Assert
-    assert TOPIK_DASAR not in ids
+    assert TOPIK_DASAR in ids and A.topik_tugas_sah(TOPIK_DASAR) is True
 
 
-def test_materi_dasar_masuk_saat_env_menyalakan_materi(monkeypatch):
+@pytest.mark.parametrize("nilai", ["0", "1", "2"])
+def test_env_materi_lama_apa_pun_diabaikan(monkeypatch, nilai):
+    """OSN_MATERI_DASAR dipensiunkan 15 Des 2026: env sisa (termasuk nilai tak sah) tidak menyaring dan tidak melempar."""
     # Arrange
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-
-    # Act
-    ids = [id_topik for id_topik, _ in A.daftar_topik_tugas()]
-
-    # Assert
-    assert TOPIK_DASAR in ids
-
-
-def test_env_materi_tidak_sah_melempar_galat_bukan_daftar_kosong(monkeypatch):
-    """Sama seperti daftar_topik_latihan: env salah harus terlihat, tidak menyembunyikan semua topik diam-diam."""
-    # Arrange
-    monkeypatch.setenv("OSN_MATERI_DASAR", "2")
-
-    # Act / Assert
-    with pytest.raises(ValueError):
-        A.daftar_topik_tugas()
-    with pytest.raises(ValueError):
-        A.topik_tugas_sah(TOPIK_BIASA)
-
-
-def test_topik_yang_ditolak_palang_buka_tidak_masuk_daftar(monkeypatch):
-    # Arrange
-    monkeypatch.setattr(school_numbers_versions, "topik_dibuka", lambda id_topik: id_topik != TOPIK_BIASA)
+    monkeypatch.setenv("OSN_MATERI_DASAR", nilai)
 
     # Act
     ids = [id_topik for id_topik, _ in A.daftar_topik_tugas()]
 
     # Assert
-    assert TOPIK_BIASA not in ids
+    assert TOPIK_DASAR in ids and TOPIK_BIASA in ids
+    assert A.topik_tugas_sah(TOPIK_BIASA) is True
 
 
 def test_topik_manual_saja_tetap_boleh_ditugaskan():
@@ -201,7 +174,7 @@ def test_daftar_topik_tugas_selalu_salinan_baru():
         pytest.param(TOPIK_BIASA, True, id="topik-biasa"),
         pytest.param(TOPIK_MANUAL, True, id="topik-manual-saja"),
         pytest.param("campuran", False, id="paket-sintetis"),
-        pytest.param(TOPIK_DASAR, False, id="materi-dasar-tertutup"),
+        pytest.param(TOPIK_DASAR, True, id="materi-dasar-selalu-boleh"),
         pytest.param("topik-acak-xyz", False, id="id-tidak-dikenal"),
         pytest.param("", False, id="kosong"),
         pytest.param(None, False, id="none"),

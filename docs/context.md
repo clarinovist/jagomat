@@ -56,7 +56,9 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
 - Variasi kalimat/nama cek (`variasi_kalimat.py`) dikaitkan di `cek_sesi_blueprint.buat_sesi`, bukan di `question_views.py`: berkas bersidik kontrak pemulihan (`PROBE_KONTRAK` di `scripts/deploy.py`) tidak berubah, jadi rilisnya tetap rutin. Nama/benda yang menjadi indeks `parameter` tidak diperpanjang di modul topik (menggeser angka dan tanda tangan bank).
 - Gambar soal cek kelas 1–2 milik topik `cek-blueprint` (dan cabang pola `pola_posisi`) diproyeksikan di `topic_cek_awal_visual.py` dan ikut keluarga visual `matematika-awal` (env `OSN_VISUAL_KELUARGA`); tanpa flag soal tetap teks lama. Sub-adegannya divalidasi di `adegan_awal_tabel_data.py` dan `adegan_awal_cek_data.py`, digambar di `adegan_awal_tabel_svg.py` dan `adegan_awal_cek_*_svg.py`; ikon benda di `mesin/aset/ikon-*-v1.webp` (daftar `IKON_DIDUKUNG`).
 - Fitur baru di balik sakelar: `feature_switch` (Pengaturan layanan) atau `pengaturan_les`
-  (Aturan les), kadang ditambah konstanta kode; lihat [katalog sakelar](katalog-sakelar.md).
+  (Aturan les), kadang ditambah konstanta kode; lihat [katalog sakelar](katalog-sakelar.md). Sakelar yang
+  fiturnya sudah permanen dipensiunkan (contoh 15 Des 2026): nama keluar dari `NAMA_SAKELAR` tetapi tetap di CHECK
+  `sakelar.db` (`_NAMA_SKEMA`), dan barisnya tidak dihapus supaya image pemulihan lama membaca nilai yang sama.
 - Stdlib runtime; dev dependency hanya pytest/pytest-xdist. Python lokal 3.9.6 dan
   CI/container 3.12. Nama modul Inggris; fungsi/docstring/UI/commit Bahasa Indonesia.
 - JS boleh dipakai bebas sejak keputusan Pemilik 2 Des 2026 (lihat CLAUDE.md); validasi

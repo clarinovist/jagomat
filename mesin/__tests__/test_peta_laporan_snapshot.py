@@ -150,14 +150,13 @@ def test_bangun_deterministik_dan_tidak_mengubah_masukan():
     assert ringkasan == asli and snap.bangun(ringkasan) == kedua
 
 
-def test_isi_dari_pembaca_nyata_tanpa_nama_anak_dan_kata_terlarang(tmp_path, monkeypatch):
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
+def test_isi_dari_pembaca_nyata_tanpa_nama_anak_dan_kata_terlarang(tmp_path):
     jalur = tmp_path / "snap.db"
     database.siapkan(jalur)
     with database.buka(jalur) as kon:
         anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
         sesi_id = mulai_cek(kon, ID_A, anak, "guru-a")
-        jawab(kon, sesi_id, {"berhitung-sekolah": 5, "pengukuran": 2, "geometri-datar": 0})
+        jawab(kon, sesi_id, benar_per_materi={"Bilangan dasar": 4, "Pengukuran": 3})  # cek 20 soal: 7 benar
         tandai_selesai(kon, sesi_id, SELESAI_SESI)
         assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
         cek_id = kon.execute("SELECT id FROM cek_gratis WHERE siswa_id = ?", (anak,)).fetchone()[0]
@@ -169,7 +168,7 @@ def test_isi_dari_pembaca_nyata_tanpa_nama_anak_dan_kata_terlarang(tmp_path, mon
     for kata in KATA_TERLARANG:
         assert kata not in teks, kata
     assert snap.periksa_isi(isi) == isi
-    assert isi["skor"] == 47 and isi["tanggal_cek"] == "2026-11-18"
+    assert isi["skor"] == 35 and isi["tanggal_cek"] == "2026-11-18"
 
 
 # --- periksa_isi -------------------------------------------------------------------------

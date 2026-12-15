@@ -27,11 +27,6 @@ URUTKAN, SUSUN, KALIBAGI, KALIMAT = (
 KURANG, KALI, BAGI = "−", "×", "÷"
 
 
-@pytest.fixture(autouse=True)
-def sakelar_hidup(monkeypatch):
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-
-
 def _angka(teks: str) -> int:
     return int(teks.replace(".", ""))
 
@@ -131,8 +126,6 @@ def test_topik_memuat_lima_jenis_dan_komposisi_penuh():
         assert set(paket.komposisi[level]) == lima
         assert len(paket.komposisi[level]) == 10
     assert paket.hanya_manual is True
-    from school_numbers_versions import TEMPLATE_BARU
-    assert TEMPLATE_BARU == lima
 
 
 # ═══ urutkan_bilangan ════════════════════════════════════════════════════

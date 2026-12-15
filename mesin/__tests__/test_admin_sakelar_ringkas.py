@@ -95,7 +95,7 @@ def _ringkas():
 
 def test_setiap_sakelar_yang_boleh_tetap_dicentang_di_form_walau_area_tertutup():
     # Arrange
-    daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db"))
+    daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db"))
     les = _nilai_les(panel_guru_aktif=True)
 
     # Act
@@ -105,10 +105,10 @@ def test_setiap_sakelar_yang_boleh_tetap_dicentang_di_form_walau_area_tertutup()
     centang = _centang_form(isi)
     assert sorted(nama for nama, _ada in centang) == sorted(SEMUA_BOLEH)  # tepat satu per nama
     status = dict(centang)
-    assert status["OSN_CETAK_RINGKAS"] is True and status["panel_guru_aktif"] is True
+    assert status["OSN_BANK_KALIMAT"] is True and status["panel_guru_aktif"] is True
     assert status["FUNNEL_AKTIF"] is False
     assert "belajar" not in _area_terbuka(isi)  # area tertutup, tetapi centangnya tetap di dalam form
-    assert 'name="OSN_CETAK_RINGKAS"' in _area(isi, "belajar")
+    assert 'name="OSN_BANK_KALIMAT"' in _area(isi, "belajar")
 
 
 def test_area_terbuka_bawaan_hanya_penjualan_dan_pendaftaran():
@@ -157,10 +157,10 @@ def test_lencana_n_m_hidup_benar_per_area_dan_hijau_saat_semua_hidup():
 
 
 def test_tombol_i_punya_aria_label_dan_isi_lipatan_lengkap():
-    daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 3, "db"))
+    daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 3, "db"))
     isi = _bagian(daftar).tabel
-    info = reg.info("OSN_CETAK_RINGKAS")
-    baris = _baris(isi, ui.id_kartu("OSN_CETAK_RINGKAS"))
+    info = reg.info("OSN_BANK_KALIMAT")
+    baris = _baris(isi, ui.id_kartu("OSN_BANK_KALIMAT"))
     label_info = html.escape("Apa yang terjadi saat mati? (%s)" % info.label, quote=True)
     assert 'class="admin-sakelar-info" data-info' in baris
     assert 'aria-label="%s"' % label_info in baris
@@ -195,14 +195,14 @@ def test_induk_yang_tampil_setelah_anak_ditolak_saat_validasi(monkeypatch):
         ui._periksa_induk(ui.URUTAN)
 
 
-def test_penanda_rilis_materi_hanya_lima_sakelar_dan_catatan_sekali_di_area_belajar():
+def test_sakelar_pensiun_tanpa_kartu_dan_tanpa_penanda_rilis_materi():
+    # Lima gerbang materi + cetak ringkas dipensiunkan 15 Des 2026: tidak tampil, tidak bisa dikirim lewat form.
     isi = _bagian().tabel
-    for nama in ui.URUTAN:
-        ada = 'admin-sakelar-rilis' in _baris(isi, _id(nama))
-        assert ada == (nama in ui.RILIS_MATERI), nama
-    catatan = html.escape(ui.COPY_RILIS_MATERI, quote=True)
-    assert isi.count(catatan) == 1
-    assert catatan in _area(isi, "belajar")
+    assert "admin-sakelar-rilis" not in isi and "admin-sakelar-catatan" not in isi
+    for nama in fs.NAMA_PENSIUN:
+        assert 'id="%s"' % ui.id_kartu(nama) not in isi, nama
+        assert 'name="%s"' % nama not in isi, nama
+        assert nama not in ui.URUTAN, nama
 
 
 def test_data_label_dan_data_akibat_ter_escape_untuk_sakelar_les(monkeypatch):
@@ -222,15 +222,15 @@ def test_data_label_dan_data_akibat_ter_escape_untuk_sakelar_fitur(monkeypatch):
 
     def info_palsu(nama):
         info = info_asli(nama)
-        label = XSS if nama == "OSN_CETAK_RINGKAS" else info.label
+        label = XSS if nama == "OSN_BANK_KALIMAT" else info.label
         return types.SimpleNamespace(label=label, dampak=info.dampak, akibat_mati=info.akibat_mati)
 
     monkeypatch.setattr(reg, "info", info_palsu)
-    daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 1, "db"))
+    daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 1, "db"))
     isi = _bagian(daftar).tabel
     escaped = html.escape(XSS, quote=True)
     assert XSS not in isi
-    akibat = html.escape(info_asli("OSN_CETAK_RINGKAS").akibat_mati, quote=True)
+    akibat = html.escape(info_asli("OSN_BANK_KALIMAT").akibat_mati, quote=True)
     assert 'data-akibat="%s: %s"' % (escaped, akibat) in isi
     assert 'data-label="%s"' % escaped in isi
 

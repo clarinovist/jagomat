@@ -376,8 +376,6 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-daftar .admin-sakelar-aksi {{ flex: none; }}
 @media (max-width: 32rem) {{ .admin-sakelar-daftar .admin-saklar-label input ~ .admin-sakelar-teks {{ display: none; }} .admin-sakelar-daftar > .admin-sakelar-anak {{ padding-left: {T.SP_6}; }} }}
 .admin-sakelar-anak-tanda {{ margin-right: {T.SP_2}; color: var(--admin-redup); }}
-.admin-sakelar-rilis {{ margin-left: {T.SP_2}; font-size: {T.UKURAN_TEKS_META}; }}
-.admin-sakelar-catatan {{ margin: 0; padding: {T.SP_3} {T.SP_5}; border-top: 1px solid var(--admin-pemisah); color: var(--admin-redup); }}
 .admin-sakelar-berubah {{ background: var(--admin-hover); }}
 .admin-sakelar-filter {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
 .admin-sakelar-pil {{ min-height: {T.ADMIN_TINGGI_CHIP}; padding: {T.ADMIN_PADDING_CHIP}; border: 1px solid var(--admin-border-kuat); border-radius: {T.ADMIN_SUDUT_CHIP}; background: var(--admin-permukaan); color: var(--admin-teks); font: inherit; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; cursor: pointer; }}

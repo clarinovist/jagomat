@@ -95,8 +95,7 @@ AREA = (
     ("ruang-anak", "Ruang Anak & laporan",
      ("guru_tugas_aktif", "cek_ulang_aktif", "laporan_lengkap_aktif", "honor_guru_aktif")),
     ("belajar", "Fitur belajar",
-     ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL",
-      "OSN_MATERI_DASAR", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_unggah_aktif",
+     ("OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_unggah_aktif",
       "lomba_fokus_aktif", "ortu_bantu_ai_aktif", "OSN_LOMBA_SASMO")),
     ("latihan-harian", "Latihan Harian",
      ("LATIHAN_HARIAN", "ulangi_soal_aktif", "xp_level_aktif")),
@@ -110,10 +109,6 @@ KODE_PENDAFTARAN = "pendaftaran_tersimpan"
 AREA_TERBUKA = frozenset(("penjualan", "pendaftaran-layanan"))
 COPY_INFO = "Apa yang terjadi saat mati?"
 COPY_AKIBAT_LES = "Fiturnya disembunyikan; datanya tidak dihapus."
-COPY_RILIS_MATERI = ("Sakelar bertanda Rilis materi: nyalakan hanya setelah isi materinya disetujui dan cadangan "
-                     "pemulihan sudah mengenali jenis soal barunya.")
-RILIS_MATERI = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL",
-                "OSN_MATERI_DASAR")
 # Baris turunan (anak -> induk): hanya tampilan menjorok; server tidak bergantung pada urutan ini.
 INDUK = {
     "PESANAN_TRANSFER_AKTIF": "FUNNEL_AKTIF",
@@ -255,21 +250,17 @@ def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
 
 
 def _baris(id_: str, label: str, penjelasan: str, kontrol: str, *, anak: bool = False, hidup: bool = False,
-           lencana: str = "", tambahan: str = "") -> str:
-    """Satu sakelar = satu baris daftar. Nama tebal, lencana, dan panel "i" di kiri; tombol "i" dan saklar di kanan.
+           tambahan: str = "") -> str:
+    """Satu sakelar = satu baris daftar. Nama tebal dan panel "i" di kiri; tombol "i" dan saklar di kanan.
 
     `data-cari` dan `data-hidup` dibaca skrip filter; `anak` menjorokkan baris turunan."""
     kelas = "admin-sakelar-baris admin-sakelar-anak" if anak else "admin-sakelar-baris"
     tanda = '<span class="admin-sakelar-anak-tanda" aria-hidden="true">↳</span>' if anak else ""
     tombol, panel = _info(id_, label, penjelasan)
-    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s%s</div>'
+    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s</div>'
             '<div class="admin-sakelar-aksi">%s%s</div></li>'
-            % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), lencana, tambahan, panel,
+            % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), tambahan, panel,
                tombol, kontrol))
-
-
-def _lencana_rilis(nama: str) -> str:
-    return '<span class="admin-badge admin-sakelar-rilis">Rilis materi</span>' if nama in RILIS_MATERI else ""
 
 
 def _belum_bisa_dinyalakan(sakelar: feature_switch.Sakelar, boleh: AbstractSet[str],
@@ -295,8 +286,7 @@ def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: Abstra
         kontrol = _status_statis(sakelar.aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
     tambahan = _chip_ubah() if bisa_ubah and sakelar.nama in boleh else ""
     return _baris(id_kartu(sakelar.nama), info.label, _penjelasan_fitur(sakelar), kontrol,
-                  anak=sakelar.nama in INDUK, hidup=sakelar.aktif, lencana=_lencana_rilis(sakelar.nama),
-                  tambahan=tambahan)
+                  anak=sakelar.nama in INDUK, hidup=sakelar.aktif, tambahan=tambahan)
 
 
 def _penjelasan_les() -> str:
@@ -306,10 +296,9 @@ def _penjelasan_les() -> str:
 
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
     _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
-    lencana = _lencana_rilis(kunci)
     if les is None:
         return _baris(id_baris(kunci), label, _penjelasan_les(),
-                      '<span class="admin-badge">Tidak bisa dibaca</span>', anak=kunci in INDUK, lencana=lencana)
+                      '<span class="admin-badge">Tidak bisa dibaca</span>', anak=kunci in INDUK)
     aktif = bool(les[kunci])
     if not bisa_ubah:
         kontrol = _status_statis(aktif)
@@ -319,7 +308,7 @@ def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool,
         kontrol = _status_statis(aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
     tambahan = _chip_ubah() if bisa_ubah and kunci in boleh else ""
     return _baris(id_baris(kunci), label, _penjelasan_les(), kontrol, anak=kunci in INDUK, hidup=aktif,
-                  lencana=lencana, tambahan=tambahan)
+                  tambahan=tambahan)
 
 
 def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
@@ -355,13 +344,6 @@ def _area_terbuka(id_area: str, anggota: Sequence[str], peta_fitur: Mapping[str,
     return False
 
 
-def _catatan_rilis(anggota: Sequence[str]) -> str:
-    """Satu catatan per area yang memuat sakelar materi; dipasang sekali di atas daftar."""
-    if not any(nama in RILIS_MATERI for nama in anggota):
-        return ""
-    return '<p class="admin-meta admin-sakelar-catatan">%s</p>' % e(COPY_RILIS_MATERI)
-
-
 def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les, bisa_ubah, boleh,
                prasyarat) -> str:
     baris = []
@@ -377,10 +359,10 @@ def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les
     lencana = " bien" if hidup_area == len(anggota) else ""
     return ('<details class="admin-kartu admin-sakelar-area" id="%s"%s>'
             '<summary class="admin-sakelar-kepala"><h2>%s</h2><span class="admin-badge%s">%d/%d hidup</span>'
-            '<span class="admin-sakelar-ubah" data-ubah hidden></span></summary>%s'
+            '<span class="admin-sakelar-ubah" data-ubah hidden></span></summary>'
             '<ul class="admin-sakelar-daftar" aria-label="Sakelar %s">%s</ul></details>'
             % (e(id_area), " open" if terbuka else "", e(judul), lencana, hidup_area, len(anggota),
-               _catatan_rilis(anggota), e(judul), "".join(baris)))
+               e(judul), "".join(baris)))
 
 
 def _filter_sakelar(hidup: int, dengan_berubah: bool) -> str:

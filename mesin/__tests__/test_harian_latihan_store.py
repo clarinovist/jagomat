@@ -20,8 +20,6 @@ AKAR = Path(__file__).resolve().parent.parent
 
 @pytest.fixture(autouse=True)
 def lingkungan(monkeypatch, tmp_path):
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
     monkeypatch.setenv("SAKELAR_BERKAS_DB", str(tmp_path / "tidak-ada.db"))
     monkeypatch.delenv("OSN_LEMBAGA_ANTREAN", raising=False)
     benih = itertools.count(100)

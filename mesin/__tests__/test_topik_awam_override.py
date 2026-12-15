@@ -18,7 +18,9 @@ import database  # noqa: E402
 import kurikulum_override as ko  # noqa: E402
 import topics  # noqa: E402
 import topik_awam  # noqa: E402
-from cek_gratis_kit import ID_A, ID_B, SEKARANG, jawab, mulai_cek, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_kit import (  # noqa: E402
+    ID_A, ID_B, SEKARANG, jawab, mulai_cek_lama, pakai_cek_lama_15, tambah_anak, tandai_selesai,
+)
 
 PENGUKURAN = "pengukuran"          # label bawaan = nama resmi ("Pengukuran")
 ARITMETIKA = "aritmetika-dasar"    # label bawaan "Aritmetika dasar", nama resmi "Aritmetika Dasar"
@@ -34,13 +36,10 @@ def _db_kurikulum_tmp(tmp_path, monkeypatch):
     ko.bersihkan_cache()
 
 
-@pytest.fixture(autouse=True)
-def materi_dasar_mati(monkeypatch):
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
-
-
 @pytest.fixture()
-def kon(tmp_path):
+def kon(tmp_path, monkeypatch):
+    # Label topik hanya dipakai ringkasan cek lama 15 soal (per topik); cek 20 soal memakai nama materi.
+    pakai_cek_lama_15(monkeypatch)
     jalur = tmp_path / "cek.db"
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
@@ -53,7 +52,7 @@ def _ubah(topik_id=ARITMETIKA, label=LABEL_BARU, revisi=0):
 
 def _nilai(kon, id_akun):
     anak = tambah_anak(kon, "Anak Sintetis", "guru-" + id_akun[-2:], 5)
-    sesi_id = mulai_cek(kon, id_akun, anak, "guru-" + id_akun[-2:])
+    sesi_id = mulai_cek_lama(kon, id_akun, anak, "guru-" + id_akun[-2:])
     jawab(kon, sesi_id, {ARITMETIKA: 5, "aritmatika-lanjut": 3, GEOMETRI: 1})
     tandai_selesai(kon, sesi_id)
     assert cek_gratis.selesaikan_jika_siap(kon, id_akun, SEKARANG) is True

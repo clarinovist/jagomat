@@ -34,7 +34,7 @@ AMBANG_PERLU_PENGUATAN = 40
 KATEGORI = ("Sangat baik", "Cukup baik", "Perlu penguatan", "Perlu pendampingan")
 
 MIN_SOAL_PER_TOPIK = 3
-# Blueprint 20 soal (5 materi x 4 tingkat) untuk kelas di `cek_materi.BLUEPRINT`, hanya bila OSN_CEK_BLUEPRINT=1.
+# Blueprint 20 soal (5 materi x 4 tingkat) untuk kelas di `cek_materi.BLUEPRINT`.
 JUMLAH_SOAL_BLUEPRINT = 20
 AMBANG_KUAT = Fraction(8, 10)
 AMBANG_PERLU = Fraction(1, 2)
@@ -46,11 +46,10 @@ def _bilangan_bulat(nilai) -> bool:
 
 
 def blueprint_dipakai(kelas) -> bool:
-    """True bila cek baru untuk kelas ini memakai blueprint 20 soal (kelas terdaftar dan sakelar hidup)."""
-    import blueprint_versions
+    """True bila cek baru untuk kelas ini memakai blueprint 20 soal (kelas terdaftar di `cek_materi.BLUEPRINT`)."""
     import cek_materi
 
-    return _bilangan_bulat(kelas) and kelas in cek_materi.BLUEPRINT and blueprint_versions.blueprint_aktif()
+    return _bilangan_bulat(kelas) and kelas in cek_materi.BLUEPRINT
 
 
 def jumlah_soal_untuk_kelas(kelas) -> int:

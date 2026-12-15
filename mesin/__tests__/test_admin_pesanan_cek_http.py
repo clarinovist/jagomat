@@ -6,6 +6,7 @@ menjadi sasaran mutation di `test_admin_pesanan_cek_mutation.py`.
 from __future__ import annotations
 
 import hashlib
+import html
 import re
 import sqlite3
 import sys
@@ -18,8 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_pesanan_http as ap  # noqa: E402
 import admin_store  # noqa: E402
 import cek_gratis_sapu  # noqa: E402
-import topik_awam  # noqa: E402
+import cek_materi  # noqa: E402
 from admin_pesanan_kit import TAK_ADA, alamat_detail, login_admin, minta_admin, order_bayar  # noqa: E402
+from cek_gratis_kit import JUMLAH_CEK  # noqa: E402
 from cek_http_kit import AKUN_A, AKUN_B, NAMA_A, id_akun, minta_mentah  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID  # noqa: E402
 from pesanan_http_kit import WA_SINTETIS, bayar, jam, keluarga, ledger, server, tertutup  # noqa: E402,F401
@@ -71,12 +73,13 @@ def test_kartu_tampil_untuk_order_lunas_dengan_data_cek_sintetis(lunas):
     server, admin, oid = lunas
     kartu = _kartu(_isi(server, admin, oid))
     teks = _teks(kartu)
-    assert "Kelas 4" in teks and "Skor 67 dari 100" in teks and "Cukup baik" in teks and "15 soal" in teks
+    # cek_selesai menjawab 10 benar dari cek 20 soal kelas 4: skor 50, lima baris materi.
+    assert "Kelas 4" in teks and "Skor 50 dari 100" in teks and "Perlu penguatan" in teks
+    assert f"{JUMLAH_CEK} soal" in teks
     baris = re.findall(r'<th scope="row">(.*?)</th>\s*<td>(\d+)</td>\s*<td>(\d+)</td>', kartu)
-    assert len(baris) == 3
-    assert sum(int(b) for _n, b, _t in baris) == 10 and sum(int(t) for _n, _b, t in baris) == 15
-    assert {n for n, _b, _t in baris} == {topik_awam.nama(t) for t in (
-        "berhitung-sekolah", "pengukuran", "geometri-datar")}
+    assert len(baris) == 5
+    assert sum(int(b) for _n, b, _t in baris) == 10 and sum(int(t) for _n, _b, t in baris) == JUMLAH_CEK
+    assert {n for n, _b, _t in baris} == {html.escape(cek_materi.NAMA_MATERI[m]) for m in cek_materi.urutan_materi(4)}
     # jam sintetis = 1 jam sesudah sesi selesai (09:00 -> 10:00): 30 hari dikurangi 1 jam, dibulatkan ke bawah.
     assert "Data per materi dihapus otomatis dalam 29 hari (retensi 30 hari). Buat draf laporan sebelum itu." in teks
 
@@ -188,7 +191,7 @@ def test_bahan_sudah_dihapus_retensi_menampilkan_pesan_dan_skor_tetap(lunas):
             "bahan_dihapus"] == 1
     kartu = _kartu(_isi(server, admin, oid))
     teks = _teks(kartu)
-    assert "Data per materi sudah dihapus (retensi 30 hari)" in teks and "Skor 67 dari 100" in teks
+    assert "Data per materi sudah dihapus (retensi 30 hari)" in teks and "Skor 50 dari 100" in teks
     assert "<table" not in kartu
 
 

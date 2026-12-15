@@ -16,6 +16,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import admin_kurikulum_buat_pages as halaman_buat  # noqa: E402
+import admin_kurikulum_merdeka_pages as halaman_merdeka  # noqa: E402
 import kurikulum_kelas as kk  # noqa: E402
 import kurikulum_kelas_hitung as hitung  # noqa: E402
 from test_admin_http_c import (  # noqa: E402
@@ -34,14 +36,6 @@ def _dipakai(sel) -> str:
     """Nilai kolom "Dipakai" (indeks 3 di baris penuh; kolom sendiri sejak keputusan Pemilik 6 Des)."""
     return sel[3]
 BATAS_RENDER_DETIK = 2.0
-
-
-@pytest.fixture(autouse=True)
-def _sakelar_mati(monkeypatch):
-    """Hasil tak bergantung env mesin: sakelar jenis baru mati kecuali tes yang menyalakannya."""
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "0")
-    monkeypatch.delenv("OSN_MATEMATIKA_AWAL", raising=False)  # bawaan 1 (menyala)
 
 
 @pytest.fixture
@@ -160,26 +154,23 @@ def test_pelatih_yang_belum_ada_di_kelas_itu_diberi_catatan(server):
     assert "Sudah ada soal" in sel[2] and "Perlu disempurnakan" not in sel[2] and "Belum ada soal" not in sel[2]
 
 
-def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_pelatih, monkeypatch):
-    monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")  # K1 bab 1: jenis lama dan baru sama-sama tertutup
+def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_pelatih):
     isi = _tabel(server, 3)
     assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[3]
     assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[3]
-    # K1 bab 1 hanya punya jenis yang sakelarnya mati: tidak ada tautan, variasi jujur 0 + catatan.
-    sel = _baris_penuh(_tabel(server), 1, 1)
-    assert "Pratinjau soal" not in sel[5] and "belum dinyalakan" in sel[2]  # catatan di kolom Variasi
 
 
-def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(server):
-    # Sakelar matematika-awal bawaan 1: bilang_benda_awal terbuka walau bilangan-dasar masih tertutup.
+def test_bab_k1_b1_bisa_dibuat(server):
     sel = _baris(_tabel(server), 1, 1)
     assert "Pratinjau soal" in sel[3] and "<strong>Sudah ada soal</strong>" in sel[2]
 
 
-def test_sakelar_menyala_membuka_variasi_dan_tautan(server, monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    sel = _baris_penuh(_tabel(server), 1, 1)
-    assert "Pratinjau soal" in sel[5] and "belum dinyalakan" not in sel[2]
+def test_sakelar_materi_pensiun_variasi_dan_tautan_k1_b1_tanpa_catatan_belum_dinyalakan(server):
+    # Sakelar materi dipensiunkan 15 Des 2026: tidak ada jenis tertutup, jadi catatan "belum dinyalakan" tidak muncul.
+    isi = _tabel(server)
+    sel = _baris_penuh(isi, 1, 1)
+    assert "Pratinjau soal" in sel[5] and hitung.CATATAN_TUTUP not in sel[2]
+    assert halaman_merdeka.CATATAN_TUTUP not in isi
 
 
 def test_sudah_dipakai_menghitung_template_dan_level_yang_tepat(server):
@@ -360,20 +351,13 @@ def test_bab_tanpa_pelatih_pesan_jujur(server, bab_tanpa_pelatih):
     assert kode == 200 and "Bab ini belum punya jenis soal di kelas 1." in isi and "Kunci jawaban" not in isi
 
 
-def test_bab_dengan_jenis_belum_dinyalakan_pesan_jujur(server, monkeypatch):
-    monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")
-    isi = _minta(server, RUTE_BUAT + "?kelas=1&bab=1", cookie=_admin(server))[1]
-    assert "belum dinyalakan" in isi and "Kunci jawaban" not in isi
-
-
-def test_sakelar_menyala_bab_dasar_bisa_dibuat(server, monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
+def test_bab_dasar_k1_b1_bisa_dibuat_sepuluh_soal_tanpa_pesan_belum_dinyalakan(server):
     isi = _minta(server, RUTE_BUAT + "?kelas=1&bab=1&seed=4", cookie=_admin(server))[1]
     assert len(_item(isi)) == 10
+    assert halaman_buat.PESAN_TERTUTUP not in isi and "Belum dinyalakan" not in isi
 
 
-def test_jumlah_terbesar_tercapai_bila_variasi_cukup(server, monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
+def test_jumlah_terbesar_tercapai_bila_variasi_cukup(server):
     isi = _minta(server, RUTE_BUAT + "?kelas=1&bab=5&jumlah=30&seed=4", cookie=_admin(server))[1]
     assert len(_item(isi)) == 30  # nilai_tempat 20 + bandingkan 218: cukup
     isi = _minta(server, RUTE_BUAT + "?kelas=4&bab=3&jumlah=30&seed=4", cookie=_admin(server))[1]

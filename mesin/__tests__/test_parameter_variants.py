@@ -42,7 +42,6 @@ import sys
 from math import ceil
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -82,13 +81,6 @@ FRAKSI_AWAL_KHUSUS = {
     # jenuh lebih cepat (153 kombinasi unik pada 500 seed).
     ("matematika-awal", "baca_jam_awal", "P2"): 0.6,
 }
-
-
-@pytest.fixture(autouse=True)
-def _sakelar_bilangan_sekolah_hidup(monkeypatch):
-    """Kontrak variasi menyapu semua topik terdaftar, termasuk yang pembuatannya di balik sakelar."""
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
 
 
 BATAS_UNIK_BARU = 200

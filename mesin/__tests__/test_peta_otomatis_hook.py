@@ -116,7 +116,7 @@ def _anak_selesai_belum_dinilai(kon):
     """Anak dengan sesi selesai tetapi skor belum tersimpan: penilaian terjadi saat halaman dibuka."""
     anak = tambah_anak(kon, NAMA_SINTETIS, PEMILIK, 4)
     sesi = mulai_cek(kon, ID_A, anak, PEMILIK)
-    jawab(kon, sesi, BENAR_CAMPURAN)
+    jawab(kon, sesi, benar_per_materi=BENAR_CAMPURAN)
     tandai_selesai(kon, sesi, SELESAI_SESI)
     cek_id = kon.execute("SELECT id FROM cek_gratis WHERE siswa_id = ?", (anak,)).fetchone()[0]
     kon.commit()

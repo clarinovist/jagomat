@@ -60,7 +60,7 @@ def _centang(isi):
 
 
 def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
-    daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 3, "db"))
+    daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 3, "db"))
     isi = _semua(daftar, None)
     for nama in fs.NAMA_SAKELAR:
         assert reg.info(nama).label in isi and reg.info(nama).dampak in isi
@@ -69,7 +69,7 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
     assert isi.count('<span class="admin-sakelar-status">Hidup</span>') == 1 + len(hidup_bawaan)
     assert isi.count('<span class="admin-sakelar-status">Mati</span>') == len(ui.URUTAN) - 1 - len(hidup_bawaan)
     # Sumber dan revisi hanya di lipatan "Apa yang terjadi saat mati?", bukan di baris status.
-    assert "diatur admin di halaman ini. Revisi 3." in _baris(isi, ui.id_kartu("OSN_CETAK_RINGKAS"))
+    assert "diatur admin di halaman ini. Revisi 3." in _baris(isi, ui.id_kartu("OSN_BANK_KALIMAT"))
     assert isi.count("nilai bawaan server, belum pernah diubah di sini. Revisi 0.") == len(fs.NAMA_SAKELAR) - 1
     for jargon in ("Admin (DB)", "Env (belum diatur admin)", "Sumber:"):
         assert jargon not in isi
@@ -99,9 +99,9 @@ def test_setiap_sakelar_yang_bisa_diubah_punya_satu_centang_dan_tidak_ada_field_
 
 
 def test_centang_hidup_dan_akibat_mati_hanya_untuk_sakelar_yang_sedang_hidup():
-    daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db"))
+    daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db"))
     isi = _semua(daftar)
-    assert re.search(r'name="OSN_CETAK_RINGKAS" value="1" checked data-akibat="', isi)
+    assert re.search(r'name="OSN_BANK_KALIMAT" value="1" checked data-akibat="', isi)
     assert re.search(r'name="FUNNEL_AKTIF" value="1" data-label="[^"]*">', isi)  # mati: tanpa checked/data-akibat
     assert not re.search(r'name="FUNNEL_AKTIF" value="1"[^>]* (checked|data-akibat)', isi)
 
@@ -203,29 +203,23 @@ def test_halaman_galat_jujur_tanpa_form_dan_tanpa_path():
 
 
 def test_registry_seed_env_memetakan_semua_nama_ke_bool_dan_env_tak_sah_jadi_false(monkeypatch):
-    monkeypatch.setenv("OSN_CETAK_RINGKAS", "1")
     monkeypatch.setenv("OSN_BANK_KALIMAT", "bukan-nol-satu")
     monkeypatch.setenv("FUNNEL_AKTIF", " 1 ")
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "bukan-nol-satu")
-    monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "bukan-nol-satu")
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    for nama in fs.NAMA_PENSIUN:  # env sakelar pensiun diabaikan: tidak ikut seed
+        monkeypatch.setenv(nama, "1")
     monkeypatch.delenv("PESANAN_TRANSFER_AKTIF", raising=False)
-    monkeypatch.delenv("OSN_LOMBA", raising=False)
     monkeypatch.delenv("DAFTAR_AKUN_ANAK", raising=False)
     monkeypatch.delenv("LATIHAN_HARIAN", raising=False)
     monkeypatch.delenv("PAKET_BELAJAR", raising=False)
     monkeypatch.delenv("DAFTAR_GURU", raising=False)
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
     monkeypatch.delenv("OSN_LOMBA_SASMO", raising=False)
     seed = reg.seed_env()
     assert set(seed) == set(fs.NAMA_SAKELAR) and all(type(v) is bool for v in seed.values())
     assert seed == {"FUNNEL_AKTIF": True, "PESANAN_TRANSFER_AKTIF": False,
-                    "OSN_CETAK_RINGKAS": True, "OSN_BANK_KALIMAT": False, "OSN_LOMBA": False,
+                    "OSN_BANK_KALIMAT": False, "OSN_LOMBA": True,
                     "DAFTAR_AKUN_ANAK": False, "LATIHAN_HARIAN": False, "PAKET_BELAJAR": False,
-                    "DAFTAR_GURU": False, "OSN_CEK_BLUEPRINT": True, "OSN_DASAR_LENGKAP": True,
-                    "OSN_BILANGAN_SEKOLAH": False, "OSN_MATEMATIKA_AWAL": False, "OSN_MATERI_DASAR": False,
-                    "OSN_LOMBA_SASMO": False}
+                    "DAFTAR_GURU": False, "OSN_LOMBA_SASMO": False}
 
 
 def test_navigasi_admin_memuat_sakelar_fitur_di_grup_sistem():
@@ -262,7 +256,7 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
 
 
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
-    isi = _semua(_daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db")))
+    isi = _semua(_daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db")))
     assert '<h2>Penjualan</h2><span class="admin-badge">0/3 hidup</span>' in isi
     assert '<h2>Kelas &amp; jadwal</h2><span class="admin-badge">1/4 hidup</span>' in isi
     assert '<h2>Pesan</h2><span class="admin-badge bien">1/1 hidup</span>' in isi

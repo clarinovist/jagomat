@@ -76,10 +76,8 @@ def buat_sesi(kon, siswa_id: int, kelas: int, seed: int) -> int:
     import choice_store
     import database
     from choice_generation import buat_lembar_pilihan
-    from question_context import pastikan_materi_dibuka
 
     paket, id_topik, level = paket_blueprint(kelas)
-    pastikan_materi_dibuka(list(cek_materi.pemilik_topik(kelas)))
     choice_store.validasi_format(FORMAT)
     lembar = buat_lembar_pilihan(seed, level=level, topik=paket)
     if tuple(s.template_id for s in lembar.soal) != cek_materi.urutan_template(kelas):

@@ -5,7 +5,6 @@ import pytest
 
 import database
 import practice_workspace
-import question_context
 import teacher_pages
 import topics
 from practice_workspace import rentang_kelas
@@ -17,8 +16,7 @@ def halaman(tmp_path, monkeypatch):
     database.siapkan(path)
     monkeypatch.setattr(database, 'BAWAAN', path)
 
-    def render(materi_dasar=True):
-        monkeypatch.setattr(question_context, 'materi_dasar_aktif', lambda: materi_dasar)
+    def render():
         with database.buka(path) as kon:
             sid = database.tambah_siswa(kon, 'Anak Contoh', 'P3', pemilik='guru')
             siswa = kon.execute('SELECT * FROM siswa WHERE id=?', (sid,)).fetchone()
@@ -39,21 +37,13 @@ def test_rentang_kelas_meringkas_level_tanpa_menyiratkan_kelas_yang_tak_ada(leve
     assert rentang_kelas(level) == harapan
 
 
-def test_pilih_satu_topik_memberi_label_kelas_sesuai_komposisi(halaman, monkeypatch):
-    monkeypatch.setenv('OSN_BILANGAN_SEKOLAH', '1')  # topik sakelar tampil dengan label kelas
-    monkeypatch.setenv('OSN_CEK_BLUEPRINT', '1')
+def test_pilih_satu_topik_memberi_label_kelas_sesuai_komposisi(halaman):
     isi = halaman()
     assert re.search(r'<option value="bilangan-dasar"[^>]*>Bilangan Dasar \(Kelas 1–2\)</option>', isi)
     assert '<option value="aritmetika-dasar">Aritmetika Dasar (Kelas 5–6)</option>' in isi
     for k in topics.daftar_topik():
         harapan = rentang_kelas(topics.ambil(k).komposisi)
         assert re.search(rf'<option value="{re.escape(k)}"[^>]*>[^<]*\({harapan}\)</option>', isi), k
-
-
-def test_keterangan_gabungan_tidak_muncul_bila_materi_dasar_belum_dibuka(halaman):
-    isi = halaman(materi_dasar=False)
-    assert 'Bilangan Dasar' not in isi
-    assert 'tidak bisa digabung' not in isi
 
 
 def test_label_hanya_teks_nilai_form_tetap_id_topik(halaman):

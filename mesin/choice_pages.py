@@ -4,7 +4,6 @@ import os
 import re
 
 import brand
-import feature_switch
 import pecahan
 import visual_renderer
 from kontrol_pil import pil
@@ -102,19 +101,6 @@ def gaya_pilihan():
 '''
 
 
-def dari_env() -> bool:
-    nilai = os.environ.get('OSN_CETAK_RINGKAS', '0').strip()
-    if nilai not in ('0', '1'):
-        raise ValueError('OSN_CETAK_RINGKAS hanya menerima 0 atau 1')
-    return nilai == '1'
-
-
-def cetak_ringkas_aktif():
-    """Tata letak cetak PG ringkas; DB sakelar (admin) menang, env lama hanya
-    fallback bila DB/baris belum ada."""
-    return feature_switch.aktif('OSN_CETAK_RINGKAS', dari_env)
-
-
 def gaya_cetak_pilihan():
     """Lembar PG dicetak dengan CSS layar; ringkas dengan satuan kertas (mm/pt)."""
     return """
@@ -147,7 +133,7 @@ def lembar_pilihan(kon, sesi_id, untuk_guru=False):
             kunci = '<p><b>Kunci: ' + html.escape(benar.label + ' — ' + benar.teks) + '</b></p>'
         kartu.append(f'<section class="soal"><span class="nomor">{b["nomor"]}</span>{teks}{opsi}{kunci}'
                      '<p>Jawabanku: ______</p><div class="label">Caraku (boleh dikosongkan):</div><div class="cara sedang"></div></section>')
-    gaya_ringkas = gaya_cetak_pilihan() if cetak_ringkas_aktif() else ''
+    gaya_ringkas = gaya_cetak_pilihan()
     judul = 'Penilaian pilihan ganda — khusus orang tua' if untuk_guru else 'Latihan pilihan ganda'
     pesan = ('Pilihan benar belum membuktikan pemahaman. Tanyakan cara anak; jangan menyimpulkan diagnosis hanya dari opsi.' if untuk_guru else
              'Pilih satu jawaban tiap soal. Boleh menuliskan caramu dan boleh melewati soal yang belum bisa.')

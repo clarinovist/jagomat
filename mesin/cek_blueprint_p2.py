@@ -7,7 +7,7 @@ dan semua pengecoh <= 100. Pecahan hanya setengah (1/2) dan seperempat (1/4), se
 kelipatan ditulis sebagai penjumlahan berulang. PG 4 opsi: tiap jenis punya tiga malrule yang selalu berbeda nilai
 dari kunci dan satu sama lain, semuanya bilangan positif (sampler menolak parameter yang membuat dua jawaban sama).
 Malrule adalah HIPOTESIS kesalahan umum, bukan diagnosis pasti. Didaftarkan ke topik `cek-blueprint` oleh
-`topic_cek_blueprint` (palang hanya_manual dan OSN_CEK_BLUEPRINT sama).
+`topic_cek_blueprint` (palang hanya_manual).
 """
 from __future__ import annotations
 

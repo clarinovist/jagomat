@@ -11,11 +11,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from cek_gratis_kit import JUMLAH_CEK  # noqa: E402
 from cek_http_kit import (  # noqa: E402
     AKUN_A, HASIL, MULAI, POLA_TOKEN, keluarga, minta_mentah, server, teks_tampak,  # noqa: F401
 )
 
-JUMLAH = 15
+JUMLAH = JUMLAH_CEK  # cek baru kelas 1-6: 20 soal
 LANJUT_HASIL = "/cek-kemampuan/hasil"
 POLA_ANAK = re.compile(r"^/mulai/([A-Za-z0-9_-]{43})\?di=hp-ini$")
 POLA_OPSI = re.compile(r'name="opsi_(\d+)" value="opsi_1"')
@@ -68,7 +69,7 @@ def test_hp_ini_sampai_hasil_dengan_skor_setelah_login_ulang(keluarga):
     _k, peta, _t = _anak(keluarga, dasar + "?peta=1&di=hp-ini")
     revisi = POLA_REVISI.search(peta).group(1)
     kode, hore, _t = _anak(keluarga, dasar + "?di=hp-ini", {"aksi": "kumpul", "revisi_pekerjaan": revisi})
-    assert kode == 200 and "15 dari 15 soal dijawab" in hore
+    assert kode == 200 and f"{JUMLAH} dari {JUMLAH} soal dijawab" in hore
     assert f'href="/masuk?lanjut={LANJUT_HASIL}"' in hore
     assert not any(k in teks_tampak(hore) for k in ("Skor keseluruhan", "dari 100", "Kategori"))
     assert _anak(keluarga, dasar)[0] == 404  # token mati setelah dikumpulkan

@@ -25,7 +25,6 @@ def db(tmp_path, monkeypatch):
     p = tmp_path / "ringkasan-diagnostik.db"
     database.siapkan(p)
     monkeypatch.setattr(database, "BAWAAN", p)
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
     return p
 
 

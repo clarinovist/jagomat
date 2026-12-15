@@ -62,7 +62,6 @@ def berkas_tugas(tmp_path, monkeypatch):
     """guru-tugas.db sementara; belum ada sampai tulis pertama (kontrak `guru_tugas_dasar`)."""
     berkas = tmp_path / "guru-tugas.db"
     monkeypatch.setenv(gtd.ENV_DB, str(berkas))
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
     return berkas
 
 
@@ -622,23 +621,28 @@ def test_halaman_anak_memuat_form_topik_dan_tenggat(server, tugas):
     assert "siswa_id" not in isi and "akun_" not in isi
 
 
+def _daftar_topik_rusak():
+    """Pengganti `_topik_bisa_ditugaskan` (sumber bersama daftar topik GET dan validasi POST) yang gagal dibaca."""
+    raise ValueError("uji: daftar topik tak terbaca")
+
+
 def test_topik_tak_terbaca_halaman_tanpa_form_dan_tanpa_detail(server, tugas, monkeypatch):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "2")
+    monkeypatch.setattr(gta, "_topik_bisa_ditugaskan", _daftar_topik_rusak)
 
     kode, isi, _ = _minta_anak(server, tugas["ord_alfa"])
 
     assert kode == 200
     assert 'name="topik"' not in isi and "Beri tugas" not in isi
     assert f'action="{RUTE}/{tugas["ord_alfa"]}"' not in isi
-    assert "OSN_MATERI_DASAR" not in isi
+    assert "uji: daftar topik" not in isi
 
 
 def test_topik_tak_terbaca_saat_kirim_503_tanpa_tulis(server, tugas, berkas_tugas, monkeypatch):
     token = _token_form(server, tugas["ord_alfa"])
-    monkeypatch.setenv("OSN_MATERI_DASAR", "2")
+    monkeypatch.setattr(gta, "_topik_bisa_ditugaskan", _daftar_topik_rusak)
     sebelum = _keadaan(berkas_tugas)
 
-    kode, _isi, _ = _kirim(server, tugas["ord_alfa"], {"token": token, "topik": "tidak-ada", "tenggat": ""})
+    kode, _isi, _ = _kirim(server, tugas["ord_alfa"], {"token": token, "topik": TOPIK_P3, "tenggat": ""})
 
     assert kode == 503
     assert _keadaan(berkas_tugas) == sebelum

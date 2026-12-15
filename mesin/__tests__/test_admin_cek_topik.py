@@ -5,16 +5,13 @@ import re
 import sys
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_cek_topik_pages as ui  # noqa: E402
 import admin_pages  # noqa: E402
 import auth  # noqa: E402
-import blueprint_versions  # noqa: E402
 import cek_gratis_skor as skor  # noqa: E402
-import question_context  # noqa: E402
 import topics  # noqa: E402
 import topik_awam  # noqa: E402
 from test_admin_http_c import (  # noqa: E402
@@ -100,23 +97,21 @@ def test_contoh_jenis_soal_milik_topik_di_level_kelas():
     assert ui.contoh_template("pengukuran", 1) == ()
 
 
-@pytest.mark.parametrize("aktif", [True, False])
-def test_kelas_dasar_bertanda_belum_tersedia_hanya_saat_sakelar_mati(server, monkeypatch, aktif):
-    monkeypatch.setattr(question_context, "materi_dasar_aktif", lambda: aktif)
+def test_kelas_dasar_tidak_lagi_bertanda_belum_tersedia(server):
+    # Sakelar materi dasar dipensiunkan 15 Des 2026: kelas 1-2 selalu tersedia, tanpa teks redup.
     token = _login(server, "Admin-C", SANDI_ADMIN)
     isi = _minta(server, RUTE, cookie=token)[1]
-    for kelas in (1, 2):
-        assert (ui.LABEL_BELUM_TERSEDIA in _sel(_baris_kelas(isi, kelas), "Kelas")) is (not aktif)
-    assert ui.LABEL_BELUM_TERSEDIA not in _baris_kelas(isi, 3)
+    for kelas in ui.KELAS_CEK:
+        assert _sel(_baris_kelas(isi, kelas), "Kelas") == "Kelas %d" % kelas
+    assert "Belum tersedia" not in isi
 
 
-@pytest.mark.parametrize("blueprint", [True, False])
-def test_soal_per_kelas_mengikuti_sakelar_blueprint(server, monkeypatch, blueprint):
-    monkeypatch.setattr(blueprint_versions, "blueprint_aktif", lambda: blueprint)
+def test_soal_per_kelas_selalu_dua_puluh(server):
+    # Sakelar blueprint dipensiunkan 15 Des 2026: cek kelas 1-6 selalu 20 soal.
     token = _login(server, "Admin-C", SANDI_ADMIN)
     isi = _minta(server, RUTE, cookie=token)[1]
-    tujuan = str(skor.JUMLAH_SOAL_BLUEPRINT if blueprint else skor.JUMLAH_SOAL)
-    assert all(_sel(_baris_kelas(isi, k), "Soal") == tujuan for k in ui.KELAS_CEK)
+    assert skor.JUMLAH_SOAL_BLUEPRINT == 20
+    assert all(_sel(_baris_kelas(isi, k), "Soal") == "20" for k in ui.KELAS_CEK)
 
 
 def test_ubah_membuka_form_per_topik_hanya_di_baris_kelas_yang_dipilih(server):
@@ -158,7 +153,7 @@ def test_menu_memuat_entri_di_grup_konten(server):
 
 def test_subjudul_topik_cek_kemampuan_menyebut_jumlah_soal():
     # Arrange
-    kalimat_wajib = "Topik soal cek gratis per kelas (15–20 soal)."
+    kalimat_wajib = "Topik soal cek gratis per kelas (20 soal)."
 
     # Act
     kepala = ui.COPY_KEPALA

@@ -86,8 +86,6 @@ def jam(monkeypatch):
 @pytest.fixture
 def server(tmp_path, monkeypatch, jam):
     monkeypatch.setenv("LATIHAN_HARIAN", "1")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
     monkeypatch.delenv("OSN_LEMBAGA_ANTREAN", raising=False)
     benih = itertools.count(501)
     monkeypatch.setattr(hs, "_seed_baru", lambda: next(benih))

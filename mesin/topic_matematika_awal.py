@@ -15,8 +15,8 @@ checklist laporan tahap 2; `test_matematika_awal_*` mengunci yang bisa dikunci.
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping karena belum punya grup mastery, kartu intervensi, dan
-playbook. Pembuatan soal di balik `OSN_MATEMATIKA_AWAL` (bawaan 1, lihat
-`matematika_awal_versions`); pembaca histori selalu mengenal topik dan jenisnya.
+playbook. Pembuatan soal selalu aktif (sakelar materinya sudah dipensiunkan);
+pembaca histori selalu mengenal topik dan jenisnya.
 Kunci dan malrule dihitung dari parameter; kunci dicek solver terpisah yang
 hanya membaca teks (test_matematika_awal_domain).
 """

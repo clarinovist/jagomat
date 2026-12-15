@@ -47,7 +47,6 @@ POLA_TERPILIH = re.compile(r'<option value="([^"]*)" selected>')
 def _db_tmp(tmp_path, monkeypatch):
     monkeypatch.setenv(override.ENV_BERKAS_DB, str(tmp_path / "kurikulum-f11.db"))
     monkeypatch.setenv(store.ENV_BERKAS_DB, str(tmp_path / "cetakan-f11.db"))
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
     override.bersihkan_cache()
     store.bersihkan_cache()
     yield

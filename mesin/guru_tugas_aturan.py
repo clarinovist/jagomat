@@ -2,8 +2,7 @@
 `pengaturan_les`). Gerbang rilis, validasi tenggat, dan daftar topik tugas.
 
 Tenggat berupa tanggal `YYYY-MM-DD` menurut kalender WIB. Pemanggil yang memberi `hari_ini` (tanggal WIB), karena
-modul ini tidak membaca jam. Topik yang boleh ditugaskan adalah topik yang boleh dibuat sesinya
-(`question_context.pastikan_materi_dibuka`), tanpa paket sintetis `campuran`.
+modul ini tidak membaca jam. Topik yang boleh ditugaskan adalah semua topik terdaftar, tanpa paket sintetis `campuran`.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ from datetime import date, timedelta
 from typing import List, Optional, Tuple
 
 import guru_pertemuan_aturan as pertemuan
-import question_context
 import topics
 
 # Gerbang rilis tugas guru. MATI = rute tugas tidak ada (404 identik). Dinyalakan di commit rilis; tes yang butuh
@@ -114,27 +112,17 @@ def tenggat_bentuk_sah(nilai) -> bool:
 
 # --- topik ------------------------------------------------------------------------------
 
-def _sesi_bisa_dibuat(id_topik: str) -> bool:
-    """False bila palang pembuat sesi menolak topik ini (materi belum dibuka). Galat lain tidak ditangkap di sini."""
-    try:
-        question_context.pastikan_materi_dibuka([id_topik])
-    except ValueError:
-        return False
-    return True
-
-
 def _topik_bisa_ditugaskan() -> List[str]:
-    """Id topik yang boleh ditugaskan, urut id. Env materi yang tidak sah melempar ValueError, tidak menjadi daftar kosong diam-diam."""
-    question_context.materi_dasar_aktif()
+    """Id topik yang boleh ditugaskan, urut id (tanpa paket sintetis `campuran`)."""
     return [
         id_topik
         for id_topik in topics.daftar_topik()
-        if id_topik != pertemuan.TOPIK_SINTETIS and _sesi_bisa_dibuat(id_topik)
+        if id_topik != pertemuan.TOPIK_SINTETIS
     ]
 
 
 def daftar_topik_tugas() -> List[Tuple[str, str]]:
-    """Pasangan (id, label) topik yang boleh ditugaskan. Dihitung ulang tiap panggilan karena palang membaca env."""
+    """Pasangan (id, label) topik yang boleh ditugaskan."""
     return [(id_topik, pertemuan.label_topik(id_topik)) for id_topik in _topik_bisa_ditugaskan()]
 
 

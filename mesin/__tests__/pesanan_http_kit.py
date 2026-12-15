@@ -215,7 +215,10 @@ def simpan_kontak(server, akun=AKUN_A):
 
 
 def cek_selesai(server, akun=AKUN_A):
-    """Mulai cek lewat HTTP, jawab 10 dari 15, tutup sesi, lalu skor tersimpan lewat halaman hasil."""
+    """Mulai cek lewat HTTP, jawab 10 soal benar, tutup sesi, lalu skor tersimpan lewat halaman hasil.
+
+    Cek baru 20 soal -> skor 50 (Perlu penguatan); di bawah `pakai_cek_lama_15` (snapshot lama) -> 10/15 = 67.
+    """
     sesi_id = mulai_cek(server, akun)
     selesaikan(server, sesi_id, semua_benar=10)
     assert minta_mentah(server, HASIL, akun)[0] == 200

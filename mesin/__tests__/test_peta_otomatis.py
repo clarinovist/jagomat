@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_store  # noqa: E402
 import cek_gratis  # noqa: E402
 import cek_gratis_sapu  # noqa: E402
+import cek_materi  # noqa: E402
 import cek_ringkasan_admin  # noqa: E402
 import database  # noqa: E402
 import peta_laporan_snapshot as snapshot  # noqa: E402
@@ -31,13 +32,15 @@ import pesanan_dasar as d  # noqa: E402
 import pesanan_kit  # noqa: E402
 import pesanan_transfer as tf  # noqa: E402
 import purna  # noqa: E402
-from cek_gratis_kit import ID_A, ID_B, SEKARANG, jawab, mulai_cek, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_kit import ID_A, ID_B, JUMLAH_CEK, SEKARANG, jawab, mulai_cek, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_skor import hitung_skor  # noqa: E402
 from purna_kit import WAKTU_SETUJU, refund_mentah, siapkan_db_purna  # noqa: E402
 from transfer_kit import ADMIN, siapkan_db_transfer, unggah  # noqa: E402
 
 PEMILIK, PEMILIK_LAIN = "guru-a", "guru-b"
 NAMA_ANAK, NAMA_PENGGANJAL = "Anak Sintetis Otomatis", "Anak Pengganjal"
-BENAR_CAMPURAN = {"berhitung-sekolah": 5, "pengukuran": 2, "geometri-datar": 0}  # 7 dari 15 = skor 47
+BENAR_CAMPURAN = {"Bilangan dasar": 4, "Pengukuran": 3, "Geometri": 0}  # per materi cek 20 soal kelas 4
+SKOR_CAMPURAN = hitung_skor(sum(BENAR_CAMPURAN.values()), JUMLAH_CEK)  # 7 dari 20 = 35
 SELESAI_SESI = "2026-11-18 09:00:00"
 SETELAH = "2026-11-18T13:00:00"        # sesudah lunas QRIS (10:00) dan transfer disetujui (12:00)
 SETELAH_NANTI = "2026-11-18T15:00:00"
@@ -85,7 +88,7 @@ def _anak_dengan_cek(kon, *, selesai=True):
     tambah_anak(kon, NAMA_PENGGANJAL, PEMILIK, 4)
     anak = tambah_anak(kon, NAMA_ANAK, PEMILIK, 4)
     sesi = mulai_cek(kon, ID_A, anak, PEMILIK)
-    jawab(kon, sesi, BENAR_CAMPURAN)
+    jawab(kon, sesi, benar_per_materi=BENAR_CAMPURAN)
     if selesai:
         tandai_selesai(kon, sesi, SELESAI_SESI)
         assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
@@ -315,7 +318,10 @@ def test_terbit_sah_menulis_laporan_sistem_dalam_satu_baris(belajar, ledger):
     guru, diterbitkan, oleh, catatan = _baris_laporan(belajar, anak)
     assert (guru, diterbitkan, oleh, catatan) == ("sistem", TERBIT_WIB, "sistem", otomatis.CATATAN_SISTEM)
     laporan = toko.ambil(belajar, anak)
-    assert (laporan["isi"]["skor"], laporan["isi"]["jumlah_soal"], laporan["isi"]["kelas"]) == (47, 15, 4)
+    assert (laporan["isi"]["skor"], laporan["isi"]["jumlah_soal"], laporan["isi"]["kelas"]) == (SKOR_CAMPURAN, JUMLAH_CEK, 4)
+    # Cek 20 soal: laporan memuat kelima materi kelas 4, masing-masing 4 soal.
+    per_materi = {m["materi"]: m["total"] for m in laporan["isi"]["per_materi"]}
+    assert per_materi == {cek_materi.NAMA_MATERI[k]: 4 for k in cek_materi.urutan_materi(4)}
 
 
 def test_terbit_memakai_cek_dari_order_bukan_id_anak(belajar, ledger):

@@ -19,9 +19,7 @@ AKAR_MESIN = str(Path(__file__).resolve().parent.parent)
 
 
 @pytest.fixture(autouse=True)
-def palang_rilis_terbuka(monkeypatch, tmp_path):
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
+def db_sakelar_terisolasi(monkeypatch, tmp_path):
     monkeypatch.setenv("SAKELAR_BERKAS_DB", str(tmp_path / "tidak-ada.db"))
 
 
@@ -148,15 +146,16 @@ def test_grup_osn_tidak_bertumpuk_dengan_bab_kurikulum():
             assert (topik.topik_id, grup[0]) not in terpakai
 
 
-def test_palang_rilis_tertutup_mengeluarkan_template_dan_dicatat_tersisih(monkeypatch):
+def test_env_bilangan_sekolah_lama_diabaikan_bab_2_tetap_ada(monkeypatch):
+    # OSN_BILANGAN_SEKOLAH dipensiunkan 15 Des 2026: env sisa "0" tidak lagi mengeluarkan jenis Bilangan Sekolah.
     monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "0")
 
     labels = {s.label for s in ht.sumber_dibuka("t3")}
     lap = ht.audit_tingkat("t3")
 
-    assert not any(l.startswith("2. ") for l in labels)  # bab 2 hanya berisi jenis Bilangan Sekolah
-    assert any(t.alasan == "tertutup" and t.template_id == "kalimat_matematika" for t in lap.tersisih)
-    assert any(l.startswith("2. ") for l in lap.sumber_kosong)
+    assert any(l.startswith("2. ") for l in labels)  # bab 2 hanya berisi jenis Bilangan Sekolah
+    assert not any(t.alasan == "tertutup" for t in lap.tersisih)
+    assert not any(t.template_id == "kalimat_matematika" for t in lap.tersisih)
 
 
 def test_audit_tingkat_melaporkan_jenis_tersisih_dan_sumber_kosong():
@@ -244,7 +243,7 @@ def test_rakitan_deterministik_per_seed():
 def test_rakitan_sama_lintas_proses_dengan_pythonhashseed_berbeda():
     kode = ("import sys; sys.path.insert(0, %r); import pasang_inti; import harian_rakit as r; "
             "print([(s.soal.tanda_tangan, s.soal.opsi, s.soal.kunci_indeks) for s in r.rakit_sesi('t5', 2024)])" % AKAR_MESIN)
-    env = dict(os.environ, OSN_BILANGAN_SEKOLAH="1", OSN_DASAR_LENGKAP="1", SAKELAR_BERKAS_DB="/tidak/ada.db")
+    env = dict(os.environ, SAKELAR_BERKAS_DB="/tidak/ada.db")
 
     hasil = {subprocess.run([sys.executable, "-c", kode], env=dict(env, PYTHONHASHSEED=h), capture_output=True,
                             text=True, timeout=120, check=True).stdout for h in ("0", "12345")}

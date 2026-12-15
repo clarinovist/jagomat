@@ -29,10 +29,9 @@ KUNCI_UBAH = "ubah"
 KELAS_CEK = (1, 2, 3, 4, 5, 6)
 KELAS_DASAR = (1, 2)
 MAKS_CONTOH_PER_TOPIK = 4
-LABEL_BELUM_TERSEDIA = "Belum tersedia"
 LABEL_UBAH = "Ubah label"
 COPY_KEPALA = (
-    "Topik soal cek gratis per kelas (15–20 soal). Topik diubah lewat rilis; label yang dilihat orang tua "
+    "Topik soal cek gratis per kelas (20 soal). Topik diubah lewat rilis; label yang dilihat orang tua "
     "bisa diubah di sini."
 )
 COPY_CATATAN = (
@@ -66,7 +65,7 @@ def topik_kelas(kelas: int) -> tuple:
 
 
 def jumlah_soal(kelas: int, jumlah: Optional[Mapping[int, int]]) -> int:
-    """Jumlah soal cek satu kelas: dari `jumlah` (sudah memperhitungkan sakelar), selain itu bawaan."""
+    """Jumlah soal cek satu kelas: dari `jumlah` (dihitung handler lewat `cek_gratis_skor`), selain itu bawaan."""
     if jumlah is None:
         return skor.JUMLAH_SOAL
     return jumlah.get(kelas, skor.JUMLAH_SOAL)
@@ -76,8 +75,7 @@ def contoh_template(topik_id: str, kelas: int) -> tuple:
     """Template unik (urutan komposisi) milik topik di level `P{kelas}`; kosong bila level tak ada."""
     level = "P%d" % kelas
     paket = topics.ambil(topik_id)
-    writer = paket.writer_efektif()
-    sumber = paket.komposisi if writer is None else writer
+    sumber = paket.komposisi if paket.komposisi_writer is None else paket.komposisi_writer
     if level not in sumber:
         return ()
     unik = tuple(dict.fromkeys(sumber[level]))
@@ -106,10 +104,8 @@ def url_ubah_penuh(topik_id: str) -> str:
     return "%s?%s" % (RUTE_LABEL, urlencode({"topik": topik_id}))
 
 
-def _sel_kelas(kelas: int, dasar_aktif: bool) -> str:
-    """Kolom Kelas; kelas dasar yang belum tersedia (sakelar materi dasar mati) diberi teks redup kecil."""
-    if kelas in KELAS_DASAR and not dasar_aktif:
-        return '%s <span class="admin-meta">%s</span>' % (e("Kelas %d" % kelas), e(LABEL_BELUM_TERSEDIA))
+def _sel_kelas(kelas: int) -> str:
+    """Kolom Kelas."""
     return e("Kelas %d" % kelas)
 
 
@@ -156,12 +152,12 @@ def _aksi_kelas(kelas: int, terbuka: bool, boleh_ubah: bool) -> str:
     return admin_pola.tombol_baris(LABEL_UBAH, alamat)
 
 
-def _baris_kelas(kelas: int, dasar_aktif: bool, jumlah: Optional[Mapping[int, int]],
+def _baris_kelas(kelas: int, jumlah: Optional[Mapping[int, int]],
                  label: Mapping[str, ItemLabel], token_kelas: Mapping[str, TokenLabel], boleh_ubah: bool) -> str:
     """Satu baris per kelas: Kelas | Topik (dipisah " · ") | Label per topik | Soal (rata kanan) | Aksi."""
     topik = topik_kelas(kelas)
     sel = (
-        (_sel_kelas(kelas, dasar_aktif), ""),
+        (_sel_kelas(kelas), ""),
         (e(" · ".join(nama_ramah(t) for t in topik)), ""),
         ("".join(_sel_label(t, label.get(t), token_kelas.get(t)) for t in topik), ""),
         (e(str(jumlah_soal(kelas, jumlah))), ' data-angka=""'),
@@ -222,7 +218,7 @@ def galat_halaman() -> str:
     return admin_pola.galat_kartu("Topik tidak bisa dimuat", COPY_GALAT)
 
 
-def halaman(dasar_aktif: bool, *, kelas=None, label=None, ubah: Optional[int] = None,
+def halaman(*, kelas=None, label=None, ubah: Optional[int] = None,
             token_label: Optional[Mapping[str, TokenLabel]] = None, boleh_ubah=False,
             jumlah: Optional[Mapping[int, int]] = None) -> str:
     """Isi halaman: SATU tabel, SATU baris per kelas (mockup `L.topik`), rincian teknis terlipat, dan catatan.
@@ -232,7 +228,7 @@ def halaman(dasar_aktif: bool, *, kelas=None, label=None, ubah: Optional[int] = 
     daftar_kelas = tuple(kelas or KELAS_CEK)
     peta_label = label or {}
     baris = "".join(
-        _baris_kelas(k, dasar_aktif, jumlah, peta_label, _token_kelas(k, ubah, token_label), boleh_ubah)
+        _baris_kelas(k, jumlah, peta_label, _token_kelas(k, ubah, token_label), boleh_ubah)
         for k in daftar_kelas
     )
     rincian = "".join(_rincian_kelas(k) for k in daftar_kelas)

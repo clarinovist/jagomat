@@ -8,6 +8,11 @@ mengikuti urutan fail-closed: berkas DB tidak ada atau baris belum di-seed
 user_version salah, atau nilai baris hantu -> False tanpa menyentuh env.
 Hasil DB dicache pendek (TTL_DETIK detik) per (path absolut, nama) dan
 dikosongkan bersihkan_cache() setelah tiap ubah() berhasil.
+Nama sakelar pensiun (NAMA_PENSIUN) tetap ada di CHECK DDL (_NAMA_SKEMA):
+integrity_check SQLite ikut memeriksa CHECK, dan image lama harus tetap bisa
+membaca dan menulis DB ini. Bagi kode ini nama pensiun tidak dikenal
+(aktif()/ubah() -> ValueError, tidak muncul di daftar()); barisnya dibiarkan
+apa adanya dan tidak boleh dihapus.
 """
 
 from __future__ import annotations
@@ -26,7 +31,9 @@ from typing import Callable
 import jurnal_wal
 import sakelar_port
 
-NAMA_SAKELAR = (
+# Daftar lengkap (15 nama) dan urutan tetap daftar CHECK DDL. Jangan diubah urutannya atau dihapus isinya:
+# nama sakelar pensiun harus tetap ada di CHECK agar integrity_check SQLite ok dan image lama bisa membaca DB ini.
+_NAMA_SKEMA = (
     "FUNNEL_AKTIF",
     "PESANAN_TRANSFER_AKTIF",
     "OSN_CETAK_RINGKAS",
@@ -43,13 +50,24 @@ NAMA_SAKELAR = (
     "OSN_MATERI_DASAR",
     "OSN_LOMBA_SASMO",
 )
+# Sakelar yang sudah dipensiunkan: fiturnya permanen aktif. Barisnya di DB dibiarkan (tidak dihapus, tidak diubah).
+NAMA_PENSIUN = (
+    "OSN_CETAK_RINGKAS",
+    "OSN_CEK_BLUEPRINT",
+    "OSN_DASAR_LENGKAP",
+    "OSN_BILANGAN_SEKOLAH",
+    "OSN_MATEMATIKA_AWAL",
+    "OSN_MATERI_DASAR",
+)
+# Sakelar yang masih bisa diubah admin dan dibaca.
+NAMA_SAKELAR = tuple(nama for nama in _NAMA_SKEMA if nama not in NAMA_PENSIUN)
 
 BERKAS_BAWAAN = "/data/sakelar.db"
 ENV_BERKAS_DB = "SAKELAR_BERKAS_DB"
 VERSI_SKEMA = 1
 TTL_DETIK = 5
 
-_DAFTAR_NAMA_SQL = ",".join("'" + nama + "'" for nama in NAMA_SAKELAR)
+_DAFTAR_NAMA_SQL = ",".join("'" + nama + "'" for nama in _NAMA_SKEMA)
 
 
 def _ddl_sakelar(nama_tabel: str, *, jika_belum_ada: bool) -> str:
@@ -144,7 +162,7 @@ def _buat_skema(kon):
 
 
 def _perlu_perluasan(kon) -> bool:
-    """True bila tabel sakelar punya CHECK nama yang belum memuat semua NAMA_SAKELAR (DB lama).
+    """True bila tabel sakelar punya CHECK nama yang belum memuat semua _NAMA_SKEMA (DB lama).
 
     Tabel tanpa CHECK nama (buatan tangan) tidak disentuh: tidak ada yang perlu diperlebar.
     """
@@ -152,7 +170,7 @@ def _perlu_perluasan(kon) -> bool:
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'sakelar'").fetchone()
     if baris is None or "nama IN (" not in baris[0]:
         return False
-    return any(f"'{nama}'" not in baris[0] for nama in NAMA_SAKELAR)
+    return any(f"'{nama}'" not in baris[0] for nama in _NAMA_SKEMA)
 
 
 def _perluas_nama(kon):

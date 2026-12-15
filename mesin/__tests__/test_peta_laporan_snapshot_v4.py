@@ -26,7 +26,9 @@ import peta_laporan_snapshot as snap  # noqa: E402
 import peta_laporan_snapshot_v4 as v4  # noqa: E402
 import peta_laporan_store as toko  # noqa: E402
 import peta_otomatis  # noqa: E402
-from cek_gratis_kit import ID_A, SEKARANG, SELESAI_SESI, mulai_cek, tambah_anak, tandai_selesai  # noqa: E402
+from cek_gratis_kit import (  # noqa: E402
+    ID_A, SEKARANG, SELESAI_SESI, mulai_cek_lama, pakai_cek_lama_15, tambah_anak, tandai_selesai,
+)
 from harian_mutasi_kit import uji_mutasi  # noqa: E402
 
 TES_V4 = "test_peta_laporan_snapshot_v4.py"
@@ -158,7 +160,9 @@ def _proses_panjang(jumlah: int) -> dict:
 
 
 @pytest.fixture()
-def kon(tmp_path):
+def kon(tmp_path, monkeypatch):
+    # Snapshot v2-v4 dikunci pada pola 15 nomor (golden): cek di berkas ini sengaja cek lama 15 soal.
+    pakai_cek_lama_15(monkeypatch)
     jalur = tmp_path / "v4.db"
     database.siapkan(jalur)
     with database.buka(jalur) as koneksi:
@@ -338,7 +342,7 @@ def _salah_pertama(pilihan, kunci: str):
 
 def _cek_selesai_v4(kon, anak: int):
     """Cek sintetis: B = kunci, S = opsi salah pertama, `-` = dilewati; mengembalikan (cek_id, {nomor: nilai_salah})."""
-    sesi_id = mulai_cek(kon, ID_A, anak, GURU, seed=SEED_SESI)
+    sesi_id = mulai_cek_lama(kon, ID_A, anak, GURU, seed=SEED_SESI)
     pilihan = choice_store.daftar_pilihan(kon, sesi_id)
     salah = {}
     for baris, simbol, detik in zip(database.isi_sesi(kon, sesi_id), POLA, DETIK):

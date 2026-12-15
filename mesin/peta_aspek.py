@@ -44,7 +44,7 @@ TINGKAT_TEMPLATE = {
     "persen_diskon": 3,
     "persen_untung_rugi": 4,
     "persen_bertingkat": 4,
-    # Blueprint cek kelas 4 (topik cek-blueprint, di balik OSN_CEK_BLUEPRINT).
+    # Blueprint cek kelas 4 (topik cek-blueprint).
     "pecahan_baca_penyebut": 1,
     "satuan_baku_ingat": 1,
     "pecahan_jumlah_cerita": 3,

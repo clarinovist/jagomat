@@ -17,12 +17,14 @@ DDL_AUDIT_LAMA = (
     "CREATE TABLE audit_sakelar (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, lama INTEGER, "
     "baru INTEGER NOT NULL, revisi INTEGER NOT NULL, actor_id TEXT NOT NULL, dibuat TEXT NOT NULL)")
 NAMA_TERBARU = ("DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR", "DAFTAR_GURU")  # sakelar keenam sampai kesembilan; pelebaran dari 4 nama ke atas tetap sama
-NAMA_GERBANG_KONTEN = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")  # lima gerbang konten, setelah DAFTAR_GURU
+NAMA_GERBANG_KONTEN = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")  # lima gerbang konten, setelah DAFTAR_GURU (dipensiunkan 15 Des 2026)
 NAMA_SASMO = ("OSN_LOMBA_SASMO",)  # bank Simulasi SASMO (14 Des 2026), setelah gerbang konten
-SEED = {nama: False for nama in NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN + NAMA_SASMO}
+SEED = {nama: False for nama in F.NAMA_SAKELAR}  # seed hanya nama aktif; nama pensiun tidak lagi disemai
 # keadaan produksi yang masuk akal: funnel hidup (revisi 3), transfer hidup (revisi 2), sisanya mati
 KEADAAN_LAMA = {"FUNNEL_AKTIF": (1, 3), "PESANAN_TRANSFER_AKTIF": (1, 2),
                 "OSN_CETAK_RINGKAS": (0, 1), "OSN_BANK_KALIMAT": (0, 1)}
+# OSN_CETAK_RINGKAS dipensiunkan 15 Des 2026: barisnya di DB lama dibiarkan apa adanya, tidak lagi dibaca.
+AKTIF_LAMA = {nama: nilai for nama, nilai in KEADAAN_LAMA.items() if nama in F.NAMA_SAKELAR}
 
 
 @pytest.fixture(autouse=True)
@@ -59,7 +61,9 @@ def _ubah(path, nama=NAMA_BARU, aktif=True, revisi=1):
 # --- daftar nama --------------------------------------------------------------------------
 
 def test_osn_lomba_ada_di_daftar_nama_sakelar_setelah_empat_yang_lama():
-    assert F.NAMA_SAKELAR == NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN + NAMA_SASMO
+    urutan_skema = NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN + NAMA_SASMO
+    assert F._NAMA_SKEMA == urutan_skema
+    assert F.NAMA_SAKELAR == tuple(nama for nama in urutan_skema if nama not in F.NAMA_PENSIUN)
 
 
 def test_versi_skema_tidak_dinaikkan_agar_kode_lama_tetap_bisa_membaca():
@@ -68,13 +72,13 @@ def test_versi_skema_tidak_dinaikkan_agar_kode_lama_tetap_bisa_membaca():
 
 def test_seed_tanpa_nama_baru_ditolak():
     with pytest.raises(ValueError):
-        F.daftar(seed={nama: False for nama in NAMA_LAMA}, path="/tidak/ada.db")
+        F.daftar(seed={nama: False for nama in SEED if nama != NAMA_BARU}, path="/tidak/ada.db")
 
 
 # --- membaca DB lama (tanpa migrasi saat membaca) -----------------------------------------------
 
 def test_membaca_db_lama_tidak_mengubah_nilai_empat_sakelar_yang_hidup(db_lama):
-    for nama, (aktif, _) in KEADAAN_LAMA.items():
+    for nama, (aktif, _) in AKTIF_LAMA.items():
         assert F.aktif(nama, lambda: not aktif, path=db_lama) is bool(aktif)
 
 
@@ -97,7 +101,8 @@ def test_daftar_pada_db_lama_menampilkan_lima_sakelar_dengan_nilai_lama_utuh(db_
     funnel, transfer = hasil[0], hasil[1]
     assert (funnel.aktif, funnel.revisi, funnel.sumber) == (True, 3, "db")
     assert (transfer.aktif, transfer.revisi) == (True, 2)
-    assert (hasil[4].nama, hasil[4].aktif, hasil[4].revisi, hasil[4].sumber) == (NAMA_BARU, False, 0, "env")
+    lomba = hasil[F.NAMA_SAKELAR.index(NAMA_BARU)]
+    assert (lomba.nama, lomba.aktif, lomba.revisi, lomba.sumber) == (NAMA_BARU, False, 0, "env")
 
 
 # --- memperlebar saat ubah() ------------------------------------------------------------------
@@ -107,7 +112,7 @@ def test_ubah_osn_lomba_pada_db_lama_memperlebar_tanpa_menaikkan_versi(db_lama):
     assert (hasil.nama, hasil.aktif, hasil.revisi, hasil.sumber) == (NAMA_BARU, True, 2, "db")
     assert _baca(db_lama, "PRAGMA user_version")[0][0] == 1
     sql = _baca(db_lama, "SELECT sql FROM sqlite_master WHERE name='sakelar'")[0][0]
-    assert all(f"'{nama}'" in sql for nama in F.NAMA_SAKELAR)
+    assert all(f"'{nama}'" in sql for nama in F._NAMA_SKEMA)  # CHECK tetap memuat nama pensiun
 
 
 def test_perluasan_menyimpan_nilai_revisi_dan_riwayat_empat_sakelar_lama(db_lama):
@@ -120,10 +125,12 @@ def test_perluasan_menyimpan_nilai_revisi_dan_riwayat_empat_sakelar_lama(db_lama
 
 
 def test_mengubah_sakelar_lama_pada_db_lama_juga_memperlebar_dan_menyemai_osn_lomba_mati(db_lama):
-    F.ubah("OSN_CETAK_RINGKAS", True, actor_id="uji", revisi_diharapkan=1, seed=SEED, path=db_lama)
+    F.ubah("OSN_BANK_KALIMAT", True, actor_id="uji", revisi_diharapkan=1, seed=SEED, path=db_lama)
     assert F.aktif(NAMA_BARU, lambda: True, path=db_lama) is False       # baris disemai dari SEED (mati)
-    assert F.aktif("OSN_CETAK_RINGKAS", lambda: False, path=db_lama) is True
+    assert F.aktif("OSN_BANK_KALIMAT", lambda: False, path=db_lama) is True
     assert F.aktif("FUNNEL_AKTIF", lambda: False, path=db_lama) is True
+    # Baris sakelar pensiun di DB lama tidak disentuh.
+    assert tuple(_baca(db_lama, "SELECT aktif, revisi FROM sakelar WHERE nama='OSN_CETAK_RINGKAS'")[0]) == (0, 1)
 
 
 def test_perluasan_idempoten_dan_tidak_membangun_ulang_tabel_yang_sudah_lebar(db_lama):
@@ -131,7 +138,8 @@ def test_perluasan_idempoten_dan_tidak_membangun_ulang_tabel_yang_sudah_lebar(db
     rowid_sebelum = _baca(db_lama, "SELECT rootpage FROM sqlite_master WHERE name='sakelar'")[0][0]
     _ubah(db_lama, aktif=False, revisi=2)
     assert _baca(db_lama, "SELECT rootpage FROM sqlite_master WHERE name='sakelar'")[0][0] == rowid_sebelum
-    assert _baca(db_lama, "SELECT COUNT(*) FROM sakelar")[0][0] == len(F.NAMA_SAKELAR)
+    nama_tersimpan = {baris[0] for baris in _baca(db_lama, "SELECT nama FROM sakelar")}
+    assert nama_tersimpan == set(F.NAMA_SAKELAR) | {"OSN_CETAK_RINGKAS"}  # baris pensiun lama tetap ada
 
 
 def test_perluasan_gagal_di_tengah_membatalkan_semuanya_dan_db_lama_utuh(db_lama, monkeypatch):

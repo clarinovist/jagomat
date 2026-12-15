@@ -1,7 +1,7 @@
-"""Karakterisasi enam pembaca sakelar env (F0): kunci perilaku sebelum refactor.
+"""Karakterisasi lima pembaca sakelar env (F0): kunci perilaku sebelum refactor.
 
 Tes ini mengunci perilaku kode SAAT INI, bukan kebijakan ideal: mana yang
-memangkas spasi tepi (funnel, cetak ringkas), mana yang membandingkan mentah
+memangkas spasi tepi (funnel), mana yang membandingkan mentah
 (transfer, pendamping, bank kalimat), dan mana yang menolak nilai asing dengan
 ValueError. Hijau terhadap kode apa adanya; refactor tidak boleh mengubah hasil.
 """
@@ -15,7 +15,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import ai_policy  # noqa: E402
-import choice_pages  # noqa: E402
 import funnel_flag  # noqa: E402
 import pesanan_transfer_gerbang  # noqa: E402
 import story_frames  # noqa: E402
@@ -25,14 +24,13 @@ SAKELAR = (
     "PESANAN_TRANSFER_AKTIF",
     "PENDAMPING_AKTIF",
     "AI_NONAKTIF",
-    "OSN_CETAK_RINGKAS",
     "OSN_BANK_KALIMAT",
 )
 
 
 @pytest.fixture(autouse=True)
 def sakelar_bersih(monkeypatch):
-    """Hapus keenam sakelar sebelum tiap tes agar tak mewarisi env luar."""
+    """Hapus kelima sakelar sebelum tiap tes agar tak mewarisi env luar."""
     for nama in SAKELAR:
         monkeypatch.delenv(nama, raising=False)
 
@@ -101,25 +99,7 @@ def test_deployment_cerita_hanya_tergantung_ai_nonaktif(monkeypatch, nonaktif, h
     assert hasil is harapan
 
 
-# --- 5. choice_pages: OSN_CETAK_RINGKAS, di-strip, nilai asing ValueError ---
-
-@pytest.mark.parametrize("nilai,harapan", [
-    (None, False), ("0", False), ("1", True), (" 1 ", True),
-], ids=["tanpa-env", "nol", "satu", "satu-spasi"])
-def test_cetak_ringkas_nilai_sah_setelah_strip(monkeypatch, nilai, harapan):
-    _atur(monkeypatch, "OSN_CETAK_RINGKAS", nilai)
-    hasil = choice_pages.cetak_ringkas_aktif()
-    assert hasil is harapan
-
-
-@pytest.mark.parametrize("nilai", ["", "2", "true"], ids=["kosong", "dua", "true"])
-def test_cetak_ringkas_nilai_asing_ditolak_valueerror(monkeypatch, nilai):
-    _atur(monkeypatch, "OSN_CETAK_RINGKAS", nilai)
-    with pytest.raises(ValueError, match="OSN_CETAK_RINGKAS"):
-        choice_pages.cetak_ringkas_aktif()
-
-
-# --- 6. story_frames: OSN_BANK_KALIMAT, TANPA strip, nilai asing ValueError ---
+# --- 5. story_frames: OSN_BANK_KALIMAT, TANPA strip, nilai asing ValueError ---
 
 @pytest.mark.parametrize("nilai,harapan", [
     (None, False), ("0", False), ("1", True),

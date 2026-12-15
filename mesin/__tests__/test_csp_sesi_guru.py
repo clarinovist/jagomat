@@ -91,12 +91,13 @@ def test_sesi_selesai_dibuka_guru_mengisi_direview(server):
     assert _direview(s, sesi_id) is not None
 
 
-def test_sufiks_tak_dikenal_404_identik_dengan_rute_tak_dikenal(server):
+@pytest.mark.parametrize("sufiks", ["zzz", "tinjauan"])  # tinjauan hanya POST (Simpan tinjauan)
+def test_sufiks_tak_dikenal_404_identik_dengan_rute_tak_dikenal(server, sufiks):
     s, sesi_id = server
     _tandai_selesai(s, sesi_id)
 
     acuan_kode, acuan_isi, acuan_header = _minta_guru(s, RUTE_TIDAK_DIKENAL)
-    kode, isi, header = _minta_guru(s, f"/sesi/{sesi_id}/zzz")
+    kode, isi, header = _minta_guru(s, f"/sesi/{sesi_id}/{sufiks}")
 
     assert acuan_kode == 404
     assert kode == acuan_kode
@@ -104,11 +105,12 @@ def test_sufiks_tak_dikenal_404_identik_dengan_rute_tak_dikenal(server):
     assert header["Content-Type"] == acuan_header["Content-Type"]
 
 
-def test_sufiks_tak_dikenal_tidak_mengisi_direview(server):
+@pytest.mark.parametrize("sufiks", ["zzz", "tinjauan"])
+def test_sufiks_tak_dikenal_tidak_mengisi_direview(server, sufiks):
     s, sesi_id = server
     _tandai_selesai(s, sesi_id)
     assert _direview(s, sesi_id) is None
 
-    _minta_guru(s, f"/sesi/{sesi_id}/zzz")
+    _minta_guru(s, f"/sesi/{sesi_id}/{sufiks}")
 
     assert _direview(s, sesi_id) is None, "sufiks tak dikenal tidak boleh menulis direview"

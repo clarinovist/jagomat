@@ -32,7 +32,7 @@ from pesanan_transfer_http_kit import (  # noqa: E402,F401
 )
 
 SAKELAR = "/admin/sakelar"
-CETAK, DAFTAR_GURU = "OSN_CETAK_RINGKAS", "DAFTAR_GURU"
+KALIMAT, DAFTAR_GURU = "OSN_BANK_KALIMAT", "DAFTAR_GURU"
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
 FUNNEL = "FUNNEL_AKTIF"
 LES_BOOL = "panel_guru_aktif"
@@ -121,13 +121,13 @@ def test_centang_mencakup_semua_sakelar_fitur_kecuali_prasyarat_belum_dan_semua_
     _hidden, centang = _form(isi)
     assert set(fs.NAMA_SAKELAR) - {TRANSFER} <= set(centang)
     assert set(sak.KUNCI_LES) <= set(centang)
-    assert centang[CETAK] == _keadaan(CETAK)
+    assert centang[KALIMAT] == _keadaan(KALIMAT)
 
 
 def test_sakelar_hidup_dicentang_dan_akibat_mati_ada_di_data_attribute(tertutup, admin, monkeypatch):
-    monkeypatch.setenv(CETAK, "1")
+    monkeypatch.setenv(KALIMAT, "1")
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    assert re.search(r'name="%s" value="1" checked data-akibat="' % CETAK, isi)
+    assert re.search(r'name="%s" value="1" checked data-akibat="' % KALIMAT, isi)
 
 
 def test_prasyarat_transfer_belum_terpenuhi_tidak_dirender_sebagai_centang(tertutup, admin):
@@ -146,27 +146,27 @@ def test_kirim_tanpa_perubahan_tidak_menulis_apa_pun(tertutup, admin):
 
 
 def test_dua_sakelar_di_dua_area_satu_submit_keduanya_berubah_dan_dua_baris_riwayat(tertutup, admin):
-    kode, _isi, tajuk = _kirim(tertutup, admin, {CETAK: True, DAFTAR_GURU: True})
+    kode, _isi, tajuk = _kirim(tertutup, admin, {KALIMAT: True, DAFTAR_GURU: True})
     assert (kode, tajuk["Location"]) == (303, sak.RUTE + "?hasil=tersimpan")
-    assert _keadaan(CETAK) and _keadaan(DAFTAR_GURU)
+    assert _keadaan(KALIMAT) and _keadaan(DAFTAR_GURU)
     audit = _audit()
-    assert [(a["nama"], a["baru"]) for a in audit] == [(CETAK, 1), (DAFTAR_GURU, 1)]
+    assert [(a["nama"], a["baru"]) for a in audit] == [(KALIMAT, 1), (DAFTAR_GURU, 1)]
 
 
 def test_sakelar_fitur_dan_les_satu_submit_satu_baris_riwayat_masing_masing(tertutup, admin):
     les_awal = pl.semua()
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True, LES_BOOL: not les_awal[LES_BOOL]})
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True, LES_BOOL: not les_awal[LES_BOOL]})
     assert kode == 303
-    assert [(a["nama"], a["baru"]) for a in _audit()] == [(CETAK, 1)]
+    assert [(a["nama"], a["baru"]) for a in _audit()] == [(KALIMAT, 1)]
     assert pl.semua()[LES_BOOL] is (not les_awal[LES_BOOL])
     assert _baris_les() == 1
 
 
 def test_mematikan_sakelar_hidup_tercatat_sebagai_satu_baris_riwayat(tertutup, admin, monkeypatch):
-    monkeypatch.setenv(CETAK, "1")
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: False})
+    monkeypatch.setenv(KALIMAT, "1")
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: False})
     assert kode == 303
-    assert [(a["nama"], a["baru"]) for a in _audit()] == [(CETAK, 0)]
+    assert [(a["nama"], a["baru"]) for a in _audit()] == [(KALIMAT, 0)]
 
 
 def test_semua_centang_dikirim_sekaligus_tidak_kena_batas_field(tertutup, admin):
@@ -179,10 +179,10 @@ def test_semua_centang_dikirim_sekaligus_tidak_kena_batas_field(tertutup, admin)
 # --- atomik: nol perubahan saat ditolak -----------------------------------------------
 
 def test_sandi_salah_nol_perubahan_pada_semua_sakelar(tertutup, admin):
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True, DAFTAR_GURU: True}, sandi=SANDI_SALAH)
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True, DAFTAR_GURU: True}, sandi=SANDI_SALAH)
     assert kode == 403
     assert _audit() == []
-    assert not _keadaan(CETAK) and not _keadaan(DAFTAR_GURU)
+    assert not _keadaan(KALIMAT) and not _keadaan(DAFTAR_GURU)
 
 
 @pytest.mark.parametrize("ganti,hapus", [
@@ -192,27 +192,27 @@ def test_sandi_salah_nol_perubahan_pada_semua_sakelar(tertutup, admin):
 ], ids=["csrf_salah", "tanpa_csrf", "tinjauan_palsu", "tanpa_tinjauan", "tinjauan_kosong",
         "reauth_salah", "tanpa_reauth"])
 def test_token_atau_sandi_cacat_403_nol_perubahan(tertutup, admin, ganti, hapus):
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True, DAFTAR_GURU: True}, ganti=ganti, hapus=hapus)
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True, DAFTAR_GURU: True}, ganti=ganti, hapus=hapus)
     assert kode == 403
     assert _audit() == []
-    assert not _keadaan(CETAK) and not _keadaan(DAFTAR_GURU)
+    assert not _keadaan(KALIMAT) and not _keadaan(DAFTAR_GURU)
 
 
 def test_prasyarat_transfer_belum_terpenuhi_menolak_seluruh_kiriman(tertutup, admin):
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True}, tambah={TRANSFER: "1"})
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True}, tambah={TRANSFER: "1"})
     assert kode == 409
     assert _audit() == []
-    assert not _keadaan(CETAK) and not _keadaan(TRANSFER)
+    assert not _keadaan(KALIMAT) and not _keadaan(TRANSFER)
 
 
 def test_field_asing_ditolak_400_tanpa_efek(tertutup, admin):
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True}, tambah={"FUNNEL_AKTIF_X": "1"})
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True}, tambah={"FUNNEL_AKTIF_X": "1"})
     assert kode == 400
     assert _audit() == []
 
 
 def test_nilai_centang_selain_satu_ditolak_400(tertutup, admin):
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True}, tambah={DAFTAR_GURU: "0"})
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True}, tambah={DAFTAR_GURU: "0"})
     assert kode == 400
     assert _audit() == []
 
@@ -220,8 +220,8 @@ def test_nilai_centang_selain_satu_ditolak_400(tertutup, admin):
 def test_revisi_berubah_sejak_halaman_dibuka_konflik_409_tanpa_menimpa(tertutup, admin):
     _kode, isi_lama, _t = minta_admin(tertutup, SAKELAR, admin)
     hidden_lama, _c = _form(isi_lama)
-    # Admin lain menyalakan CETAK lebih dulu; form lama tidak boleh menimpanya.
-    assert _kirim(tertutup, admin, {CETAK: True})[0] == 303
+    # Admin lain menyalakan KALIMAT lebih dulu; form lama tidak boleh menimpanya.
+    assert _kirim(tertutup, admin, {KALIMAT: True})[0] == 303
     data = {**hidden_lama, "reauth": SANDI_ADMIN, DAFTAR_GURU: "1"}
     kode, _isi, _tajuk = minta_mentah(tertutup, SAKELAR, None, data, {"Cookie": "osn_sesi=" + admin})
     assert kode == 409
@@ -249,7 +249,7 @@ def test_nonadmin_404_identik_tanpa_menyentuh_db(tertutup, admin, akun, monkeypa
 
 
 def test_permintaan_lintas_situs_403_tanpa_efek(tertutup, admin):
-    assert _kirim(tertutup, admin, {CETAK: True}, headers=LINTAS_SITUS)[0] == 403
+    assert _kirim(tertutup, admin, {KALIMAT: True}, headers=LINTAS_SITUS)[0] == 403
     assert _audit() == []
 
 
@@ -281,9 +281,9 @@ def test_transfer_ditolak_409_saat_prasyarat_belum_terpenuhi_tanpa_perubahan(ter
                                                                              funnel, rekening):
     _funnel(monkeypatch, funnel)
     _rekening(rekening)
-    kode, _isi, _tajuk = _kirim(tertutup, admin, {CETAK: True}, tambah={TRANSFER: "1"})
+    kode, _isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True}, tambah={TRANSFER: "1"})
     assert kode == 409
-    assert _audit() == [] and not _keadaan(CETAK)
+    assert _audit() == [] and not _keadaan(KALIMAT)
 
 
 def test_mati_selalu_boleh_walau_funnel_mati_dan_rekening_kosong(tertutup, admin, monkeypatch):
@@ -301,7 +301,7 @@ def test_mati_selalu_boleh_walau_funnel_mati_dan_rekening_kosong(tertutup, admin
 def test_db_rusak_post_503_tanpa_path_dan_tanpa_efek(tertutup, admin, tmp_path):
     hidden, _centang = _form(minta_admin(tertutup, SAKELAR, admin)[1])  # token diambil sebelum DB rusak
     _db().write_bytes(b"bukan sqlite")
-    data = {**hidden, "reauth": SANDI_ADMIN, CETAK: "1"}
+    data = {**hidden, "reauth": SANDI_ADMIN, KALIMAT: "1"}
     kode, isi, _tajuk = minta_mentah(tertutup, SAKELAR, None, data, {"Cookie": "osn_sesi=" + admin})
     assert kode == 503 and str(tmp_path) not in isi and "sakelar.db" not in isi
     assert _db().read_bytes() == b"bukan sqlite"
@@ -312,18 +312,18 @@ def test_galat_tulis_fitur_saat_simpan_503_tanpa_500_dan_tanpa_riwayat(tertutup,
         raise OSError("berkas sakelar tidak bisa ditulis")
 
     monkeypatch.setattr(fs, "ubah", gagal)
-    kode, isi, _tajuk = _kirim(tertutup, admin, {CETAK: True})
+    kode, isi, _tajuk = _kirim(tertutup, admin, {KALIMAT: True})
     assert kode == 503 and "Traceback" not in isi
-    assert _audit() == [] and not _keadaan(CETAK)
+    assert _audit() == [] and not _keadaan(KALIMAT)
 
 
-@pytest.mark.parametrize("item_ids", ["PENDAMPING_AKTIF:1:1", f"{CETAK}:1:2", f"{CETAK}:-1:1",
-                                      f"{CETAK}:1:1,{CETAK}:1:0", f"{CETAK}:1", ""],
+@pytest.mark.parametrize("item_ids", ["PENDAMPING_AKTIF:1:1", f"{KALIMAT}:1:2", f"{KALIMAT}:-1:1",
+                                      f"{KALIMAT}:1:1,{KALIMAT}:1:0", f"{KALIMAT}:1", ""],
                          ids=["nama_asing", "aktif_bukan_0_1", "revisi_negatif", "duplikat", "kurang_bagian", "kosong"])
 def test_daftar_bertanda_tangan_tak_sah_400_tanpa_efek(tertutup, admin, item_ids):
     akun = auth.cari_akun(AKUN_ADMIN[0])
     tinjauan = admin_security.buat_tinjauan(akun, admin, sak.AKSI_SIMPAN,
                                             {"section": sak.AKSI_SIMPAN, "item_ids": item_ids})
-    data = {"csrf": admin_http._csrf(akun, admin), "reauth": SANDI_ADMIN, "tinjauan": tinjauan, CETAK: "1"}
+    data = {"csrf": admin_http._csrf(akun, admin), "reauth": SANDI_ADMIN, "tinjauan": tinjauan, KALIMAT: "1"}
     assert minta_mentah(tertutup, SAKELAR, None, data, {"Cookie": "osn_sesi=" + admin})[0] == 400
     assert _audit() == []

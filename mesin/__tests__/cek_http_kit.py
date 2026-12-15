@@ -67,7 +67,6 @@ def minta_mentah(server, jalur, akun=None, data=None, headers=None):
 @pytest.fixture()
 def server(tmp_path, monkeypatch):
     monkeypatch.setenv("FUNNEL_AKTIF", "1")
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
     monkeypatch.setattr(cek_http, "_riwayat", {})
     uji = ServerUji(tmp_path, monkeypatch)
     try:

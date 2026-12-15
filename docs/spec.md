@@ -13,9 +13,9 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
 - **Jenjang:** sasaran kelas 1 SD–kelas 9 dibuka bertahap (keputusan pemilik 28 Okt 2026); tingkat internal,
   siklus terpandu, dan pilot tetap P3–P6. Batas klaim publik di
   [referensi workflow](workflow-reference.md#konteks-kurikulum--batas-klaim-produk).
-- **Topik tambahan di balik sakelar** (bilangan dasar lengkap, Bilangan Sekolah, Matematika Awal, materi dasar):
-  nilainya di [katalog sakelar](katalog-sakelar.md). Bilangan Sekolah dan Matematika Awal hanya untuk Latihan
-  manual guru dan lembar cetak, bukan Campuran, siklus, atau sisi murid.
+- **Topik tambahan** (bilangan dasar lengkap, Bilangan Sekolah, Matematika Awal, materi dasar) selalu tersedia;
+  sakelarnya dipensiunkan 15 Des 2026 ([katalog sakelar](katalog-sakelar.md#sakelar-pensiun)). Bilangan Sekolah dan
+  Matematika Awal hanya untuk Latihan manual guru dan lembar cetak, bukan Campuran, siklus, atau sisi murid.
 - **Peran:** `murid` (anak) mengerjakan latihan; orang tua tidak punya akun dan melihat hasil di halaman orang
   tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
   (bukan peran baru); `admin` mengelola lintas keluarga dengan batas khusus. Pendaftaran publik membuat akun anak

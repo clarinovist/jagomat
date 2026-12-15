@@ -9,10 +9,10 @@ pasti dari satu jawaban. Rentang tiap jenis ada di modulnya masing-masing.
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping karena belum punya grup mastery, kartu intervensi, dan
-playbook. Pembuatan soal juga di balik `OSN_BILANGAN_SEKOLAH` (lihat
-`school_numbers_versions`); pembaca histori selalu mengenal topik dan jenisnya.
+playbook. Pembuatan soal selalu aktif (sakelar materinya sudah dipensiunkan);
+pembaca histori selalu mengenal topik dan jenisnya.
 
-Rentang (CP 046/2025, batas tepat ditinjau Guru sebelum sakelar menyala):
+Rentang (CP 046/2025; syarat ulasan Guru tercatat terpenuhi 23 Nov 2026 di docs/production-release.md):
 P3 100–999, P4 1.000–9.999, P5 10.000–999.999. Angka dalam satu bilangan tidak
 berulang supaya "angka 3 pada bilangan ..." tak ambigu dan dua malrule angka
 tak kembar. Kunci dan malrule dihitung dari parameter; kunci dicek solver

@@ -407,7 +407,7 @@ print(json.dumps(hasil, sort_keys=True))
 
 
 def _proses(hash_seed: str):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OSN_MATEMATIKA_AWAL")}
+    env = dict(os.environ)
     env["PYTHONHASHSEED"] = hash_seed
     hasil = subprocess.run([sys.executable, "-c", _KODE % {"akar": str(AKAR_MODUL)}],
                            env=env, capture_output=True, text=True, timeout=120)

@@ -15,20 +15,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cek_gratis  # noqa: E402
 import cek_gratis_sapu  # noqa: E402
+import cek_materi  # noqa: E402
 import cek_ringkasan_admin as cra  # noqa: E402
 import database  # noqa: E402
 import topik_awam  # noqa: E402
 from cek_gratis_kit import (  # noqa: E402
-    ID_A, ID_B, ID_C, SEKARANG, SELESAI_SESI, jawab, mulai_cek, tambah_anak, tandai_selesai,
+    ID_A, ID_B, ID_C, JUMLAH_CEK, JUMLAH_CEK_LAMA, SEKARANG, SELESAI_SESI, jawab, mulai_cek, mulai_cek_lama,
+    pakai_cek_lama_15, tambah_anak, tandai_selesai,
 )
+from cek_gratis_skor import hitung_skor  # noqa: E402
 
 NAMA_ANAK = "Anak Sintetis Rahasia"
 KUNCI_PERSIS = {
     "status", "kelas", "skor", "kategori", "jumlah_soal", "selesai_pada", "ringkasan_kuat",
     "ringkasan_perlu", "per_materi", "bahan", "hari_tersisa",
 }
-BERHITUNG, UKUR, GEOMETRI = "berhitung-sekolah", "pengukuran", "geometri-datar"
-BENAR_CAMPURAN = {BERHITUNG: 5, UKUR: 2, GEOMETRI: 0}  # 5/5, 2/5, 0/5 -> 7 dari 15 = 47
+# Materi cek 20 soal kelas 4 (4 soal per materi).
+BILANGAN, DATA, GEOMETRI, PECAHAN, UKUR = "Bilangan dasar", "Data & diagram", "Geometri", "Pecahan", "Pengukuran"
+BENAR_CAMPURAN = {BILANGAN: 4, PECAHAN: 3, UKUR: 1}  # 4/4, 3/4, 1/4, sisanya 0/4 -> 8 dari 20
+SKOR_CAMPURAN = hitung_skor(sum(BENAR_CAMPURAN.values()), JUMLAH_CEK)  # 40 = batas bawah Perlu penguatan
+# Cek lama 15 soal per topik yang masih tersimpan.
+BERHITUNG_LAMA, UKUR_LAMA, GEOMETRI_LAMA = "berhitung-sekolah", "pengukuran", "geometri-datar"
+BENAR_CAMPURAN_LAMA = {BERHITUNG_LAMA: 5, UKUR_LAMA: 2, GEOMETRI_LAMA: 0}  # 5/5, 2/5, 0/5 -> 7 dari 15 = 47
 SELESAI_ISO = "2026-11-18T09:00:00"
 AKHIR_RETENSI = "2026-12-18T09:00:00"  # selesai + 30 hari
 
@@ -41,21 +49,16 @@ def kon(tmp_path):
         yield koneksi
 
 
-@pytest.fixture(autouse=True)
-def materi_dasar_mati(monkeypatch):
-    monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
-
-
 def _nama(topik_id):
     return topik_awam.nama(topik_id)
 
 
 def _cek_selesai(kon, id_akun=ID_A, pemilik="guru-a", *, nama=NAMA_ANAK, selesai=SELESAI_SESI,
-                 benar_per_topik=None):
-    """Cek yang selesai dan sudah dinilai (skor tersimpan) -> (siswa_id, cek_id, sesi_id)."""
+                 benar_per_materi=None):
+    """Cek 20 soal yang selesai dan sudah dinilai (skor tersimpan) -> (siswa_id, cek_id, sesi_id)."""
     anak = tambah_anak(kon, nama, pemilik, 4)
     sesi_id = mulai_cek(kon, id_akun, anak, pemilik)
-    jawab(kon, sesi_id, BENAR_CAMPURAN if benar_per_topik is None else benar_per_topik)
+    jawab(kon, sesi_id, benar_per_materi=BENAR_CAMPURAN if benar_per_materi is None else benar_per_materi)
     tandai_selesai(kon, sesi_id, selesai)
     assert cek_gratis.selesaikan_jika_siap(kon, id_akun, SEKARANG) is True
     cek_id = kon.execute("SELECT id FROM cek_gratis WHERE siswa_id = ?", (anak,)).fetchone()[0]
@@ -85,16 +88,38 @@ def test_cek_selesai_dinilai_memuat_skor_ringkasan_dan_per_materi(kon):
     anak, cek_id, _s = _cek_selesai(kon)
     hasil = _baca(kon, anak, cek_id)
     assert (hasil["status"], hasil["kelas"], hasil["skor"], hasil["kategori"], hasil["jumlah_soal"]) == (
-        "selesai", 4, 47, "Perlu penguatan", 15)
+        "selesai", 4, SKOR_CAMPURAN, "Perlu penguatan", JUMLAH_CEK)
     assert hasil["selesai_pada"] == SELESAI_ISO
-    assert hasil["ringkasan_kuat"] == [_nama(BERHITUNG)]
-    assert hasil["ringkasan_perlu"] == [_nama(GEOMETRI), _nama(UKUR)]
+    assert hasil["ringkasan_kuat"] == [BILANGAN]
+    assert hasil["ringkasan_perlu"] == [DATA, GEOMETRI]  # seri rasio 0: urut nama materi
     assert hasil["per_materi"] == [
-        {"materi": _nama(BERHITUNG), "benar": 5, "total": 5},
-        {"materi": _nama(GEOMETRI), "benar": 0, "total": 5},
-        {"materi": _nama(UKUR), "benar": 2, "total": 5},
+        {"materi": BILANGAN, "benar": 4, "total": 4},
+        {"materi": DATA, "benar": 0, "total": 4},
+        {"materi": GEOMETRI, "benar": 0, "total": 4},
+        {"materi": PECAHAN, "benar": 3, "total": 4},
+        {"materi": UKUR, "benar": 1, "total": 4},
     ]
     assert (hasil["bahan"], hasil["hari_tersisa"]) == ("ada", 29)  # SEKARANG = 1 jam sesudah selesai
+
+
+def test_cek_lama_15_soal_tetap_terbaca_per_topik_dengan_nama_awam(kon, monkeypatch):
+    pakai_cek_lama_15(monkeypatch)
+    anak = tambah_anak(kon, NAMA_ANAK, "guru-a", 4)
+    sesi_id = mulai_cek_lama(kon, ID_A, anak, "guru-a")
+    jawab(kon, sesi_id, BENAR_CAMPURAN_LAMA)
+    tandai_selesai(kon, sesi_id)
+    assert cek_gratis.selesaikan_jika_siap(kon, ID_A, SEKARANG) is True
+    cek_id = kon.execute("SELECT id FROM cek_gratis WHERE siswa_id = ?", (anak,)).fetchone()[0]
+    hasil = _baca(kon, anak, cek_id)
+    assert (hasil["status"], hasil["kelas"], hasil["skor"], hasil["kategori"], hasil["jumlah_soal"]) == (
+        "selesai", 4, 47, "Perlu penguatan", JUMLAH_CEK_LAMA)
+    assert hasil["ringkasan_kuat"] == [_nama(BERHITUNG_LAMA)]
+    assert hasil["ringkasan_perlu"] == [_nama(GEOMETRI_LAMA), _nama(UKUR_LAMA)]
+    assert hasil["per_materi"] == [
+        {"materi": _nama(BERHITUNG_LAMA), "benar": 5, "total": 5},
+        {"materi": _nama(GEOMETRI_LAMA), "benar": 0, "total": 5},
+        {"materi": _nama(UKUR_LAMA), "benar": 2, "total": 5},
+    ]
 
 
 def test_ringkasan_sama_dengan_hasil_yang_disimpan_cek_gratis(kon):
@@ -107,23 +132,23 @@ def test_ringkasan_sama_dengan_hasil_yang_disimpan_cek_gratis(kon):
 
 def test_topik_kurang_dari_tiga_soal_tetap_muncul_di_per_materi(kon):
     anak, cek_id, sesi_id = _cek_selesai(kon)
-    peta = cek_gratis._peta_template_ke_topik()
+    peta = cek_materi.peta_materi_untuk_sesi(kon, sesi_id)
     geometri = [b["soal_id"] for b in database.isi_sesi(kon, sesi_id)
                 if peta[b["template_id"]] == GEOMETRI]
-    # Tiga soal geometri dilepas dari peta topik cek (template tak dikenal): tersisa dua soal geometri.
-    for soal_id in geometri[:3]:
+    # Dua dari empat soal geometri dilepas dari peta materi (template tak dikenal): tersisa dua soal geometri.
+    for soal_id in geometri[:2]:
         kon.execute("UPDATE soal SET template_id = 'template-tak-dikenal-sintetis' WHERE id = ?", (soal_id,))
     hasil = _baca(kon, anak, cek_id)
-    assert [b for b in hasil["per_materi"] if b["materi"] == _nama(GEOMETRI)] == [
-        {"materi": _nama(GEOMETRI), "benar": 0, "total": 2}]
-    assert len(hasil["per_materi"]) == 3
+    assert [b for b in hasil["per_materi"] if b["materi"] == GEOMETRI] == [
+        {"materi": GEOMETRI, "benar": 0, "total": 2}]
+    assert len(hasil["per_materi"]) == 5
 
 
 def test_tak_dijawab_dihitung_salah_dan_topik_tanpa_jawaban_nol(kon):
-    anak, cek_id, _s = _cek_selesai(kon, benar_per_topik={})
+    anak, cek_id, _s = _cek_selesai(kon, benar_per_materi={})
     hasil = _baca(kon, anak, cek_id)
     assert hasil["skor"] == 0
-    assert [(b["benar"], b["total"]) for b in hasil["per_materi"]] == [(0, 5)] * 3
+    assert [(b["benar"], b["total"]) for b in hasil["per_materi"]] == [(0, 4)] * 5
 
 
 def test_kelas_kosong_bila_profil_tidak_ada(kon):
@@ -177,7 +202,7 @@ def test_bahan_dihapus_sapuan_retensi_per_materi_kosong_turunan_tetap(kon):
     hasil = _baca(kon, anak, cek_id)
     assert (hasil["status"], hasil["bahan"], hasil["per_materi"], hasil["hari_tersisa"]) == (
         "selesai", "dihapus", [], None)
-    assert (hasil["skor"], hasil["kategori"], hasil["ringkasan_kuat"]) == (47, "Perlu penguatan", [_nama(BERHITUNG)])
+    assert (hasil["skor"], hasil["kategori"], hasil["ringkasan_kuat"]) == (SKOR_CAMPURAN, "Perlu penguatan", [BILANGAN])
 
 
 def test_sesi_id_null_berarti_bahan_dihapus(kon):
@@ -195,7 +220,7 @@ def test_jawaban_tanpa_diagnosis_berarti_belum_dinilai_dan_tidak_menebak(kon):
                 (sesi_id,))
     hasil = _baca(kon, anak, cek_id)
     assert (hasil["bahan"], hasil["per_materi"]) == ("belum_dinilai", [])
-    assert hasil["status"] == "selesai" and hasil["skor"] == 47
+    assert hasil["status"] == "selesai" and hasil["skor"] == SKOR_CAMPURAN
 
 
 def test_cek_belum_selesai_tanpa_skor_dan_tanpa_per_materi(kon):

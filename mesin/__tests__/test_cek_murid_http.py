@@ -144,12 +144,14 @@ def test_versi_notice_persetujuan_beda_ditolak_tanpa_menulis(server, gerbang_hid
     assert ACTION_KARTU not in anak.get("/murid")[1]
 
 
-def test_kelas_belum_tersedia_pesan_tetap_tanpa_menulis(server, gerbang_hidup):
+def test_kelas_1_bisa_memulai_cek_tanpa_sakelar_materi(server, gerbang_hidup):
+    """Sakelar materi dasar dipensiunkan 15 Des 2026: anak kelas 1 langsung mendapat cek 20 soal."""
     anak = Anak(server, "raka-kelas1", kelas="1")
-    sebelum = jumlah_baris(server, *TABEL_CEK)
-    kode, isi, _ = anak.post()
-    assert kode == 409 and "belum bisa dimulai" in isi.lower() and "Cek belum tersedia" not in isi
-    assert jumlah_baris(server, *TABEL_CEK) == sebelum
+    kode, _isi, header = anak.post()
+    assert kode == 303 and re.fullmatch(r"/mulai/[A-Za-z0-9_-]{43}\?di=akun", header["Location"])
+    with server.buka() as kon:
+        sesi_id = anak.baris_cek()["sesi_id"]
+        assert kon.execute("SELECT COUNT(*) FROM sesi_soal WHERE sesi_id = ?", (sesi_id,)).fetchone()[0] == JUMLAH_SOAL
 
 
 # --- isolasi antar anak ---------------------------------------------------------------
@@ -251,26 +253,19 @@ def test_alur_guru_lama_tidak_berubah_saat_sakelar_anak_hidup(server, gerbang_hi
 
 
 @pytest.mark.parametrize("kelas", [1, 2, 3, 4, 5, 6])
-def test_kartu_html_jumlah_soal_mengikuti_blueprint_per_kelas(monkeypatch, kelas):
+def test_kartu_html_kelas_1_sampai_6_selalu_dua_puluh_soal(kelas):
     import cek_murid
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
-    assert "20 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "0")
-    assert "15 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
+    kartu = cek_murid.kartu_html(cek_murid.BELUM, kelas)
+    assert "20 soal pilihan ganda" in kartu and "15 soal" not in kartu
 
 
 @pytest.mark.parametrize("kelas", [None, 7])
-def test_kartu_html_tanpa_blueprint_tetap_lima_belas_soal(monkeypatch, kelas):
+def test_kartu_html_tanpa_blueprint_tetap_lima_belas_soal(kelas):
     import cek_murid
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
     assert "15 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
 
 
-def test_beranda_anak_kelas_blueprint_tampil_20_soal_saat_aktif(server, gerbang_hidup, monkeypatch):
+def test_beranda_anak_kelas_4_tampil_20_soal(server, gerbang_hidup):
     anak = Anak(server, "raka-bp4", kelas="4")
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
-    kode, isi_aktif, _ = anak.get("/murid")
-    assert kode == 200 and "20 soal pilihan ganda" in isi_aktif and "15 soal pilihan ganda" not in isi_aktif
-    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "0")
-    kode, isi_mati, _ = anak.get("/murid")
-    assert kode == 200 and "15 soal pilihan ganda" in isi_mati and "20 soal pilihan ganda" not in isi_mati
+    kode, isi, _ = anak.get("/murid")
+    assert kode == 200 and "20 soal pilihan ganda" in isi and "15 soal pilihan ganda" not in isi

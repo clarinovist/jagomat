@@ -13,7 +13,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import blueprint_versions  # noqa: E402
 import cek_materi  # noqa: E402
 import cek_sesi_blueprint  # noqa: E402
 import topics  # noqa: E402
@@ -21,12 +20,6 @@ import topic_cek_blueprint  # noqa: E402,F401
 from choice_generation import buat_lembar_pilihan  # noqa: E402
 
 JUMLAH_SEED = 300
-
-
-@pytest.fixture(autouse=True)
-def hidup(monkeypatch):
-    for nama in (blueprint_versions.NAMA_SAKELAR, "OSN_BILANGAN_SEKOLAH", "OSN_MATERI_DASAR", "OSN_DASAR_LENGKAP"):
-        monkeypatch.setenv(nama, "1")
 
 
 def _pembuka(kelas, template_id):

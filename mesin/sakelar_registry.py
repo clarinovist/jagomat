@@ -9,21 +9,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict
 
-import basic_numbers_versions
-import blueprint_versions
-import choice_pages
 import akses_harian
 import contest_gate
 import daftar_anak_gate
 import feature_switch
 import funnel_flag
 import guru_daftar_gate
-import matematika_awal_versions
-import materi_dasar_gate
 import paket_belajar_gate
 import pesanan_transfer_gerbang
 import sasmo_gate
-import school_numbers_versions
 import story_frames
 
 KELOMPOK_PENJUALAN = "penjualan"
@@ -59,12 +53,6 @@ _INFO = {
         akibat_mati="Guru tidak lagi melihat pilihan bayar lewat transfer rekening.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=pesanan_transfer_gerbang.dari_env),
-    "OSN_CETAK_RINGKAS": InfoSakelar(
-        label="Cetak pilihan ganda ringkas",
-        dampak="Memakai tata letak cetak pilihan ganda yang lebih ringkas pada lembar latihan.",
-        akibat_mati="Lembar latihan pilihan ganda kembali memakai tata letak cetak yang lama.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=choice_pages.dari_env),
     "OSN_BANK_KALIMAT": InfoSakelar(
         label="Bank kalimat soal",
         dampak="Memakai bank kalimat soal terkurasi untuk soal yang baru dibuat.",
@@ -113,52 +101,6 @@ _INFO = {
                     "Akun guru yang sudah dibuat tetap bisa masuk.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=guru_daftar_gate.dari_env),
-    "OSN_CEK_BLUEPRINT": InfoSakelar(
-        label="Cek 20 soal per kelas",
-        dampak="Saat aktif, cek kelas yang sudah punya blueprint memakai 20 soal dengan jenis soal baru. "
-               "Saat mati, semua cek tetap 15 soal seperti biasa. "
-               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
-        akibat_mati="Cek yang sudah dibuat tidak berubah dan tetap terbaca. "
-                    "Yang berhenti hanya pembuatan cek 20 soal baru.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=blueprint_versions.dari_env),
-    "OSN_DASAR_LENGKAP": InfoSakelar(
-        label="Bilangan dasar lengkap (kelas 1-2)",
-        dampak="Saat aktif, soal bilangan dasar kelas 1 dan 2 boleh memakai jenis baru: pengurangan, bilangan yang hilang, "
-               "nilai tempat, dan membandingkan bilangan. "
-               "Saat mati, pembuatan soal bilangan dasar kembali hanya penjumlahan. "
-               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
-        akibat_mati="Soal dan sesi bilangan dasar yang sudah ada tidak berubah dan tetap terbaca. "
-                    "Yang kembali hanya pembuatan soal bilangan dasar, tinggal penjumlahan.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=basic_numbers_versions.dari_env),
-    "OSN_BILANGAN_SEKOLAH": InfoSakelar(
-        label="Bilangan Sekolah",
-        dampak="Saat aktif, topik Bilangan Sekolah ditawarkan kepada guru dan murid, lengkap dengan lima jenis soal barunya. "
-               "Saat mati, topik ini tidak ditawarkan. "
-               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
-        akibat_mati="Soal dan sesi Bilangan Sekolah yang sudah ada tidak berubah dan tetap terbaca. "
-                    "Yang berhenti hanya pembuatan dan penawaran topik ini.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=school_numbers_versions.dari_env),
-    "OSN_MATEMATIKA_AWAL": InfoSakelar(
-        label="Matematika Awal",
-        dampak="Saat aktif, topik Matematika Awal ditawarkan kepada guru dan murid, lengkap dengan jenis soal barunya. "
-               "Saat mati, topik ini tidak ditawarkan. "
-               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
-        akibat_mati="Soal dan sesi Matematika Awal yang sudah ada tidak berubah dan tetap terbaca. "
-                    "Yang berhenti hanya pembuatan dan penawaran topik ini.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=matematika_awal_versions.dari_env),
-    "OSN_MATERI_DASAR": InfoSakelar(
-        label="Materi dasar",
-        dampak="Saat aktif, materi dasar boleh ditawarkan di latihan dan cek. "
-               "Saat mati, materi ini tidak ditawarkan. "
-               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
-        akibat_mati="Latihan dan cek materi dasar yang sudah ada tidak berubah dan tetap terbaca. "
-                    "Yang berhenti hanya penawaran dan pembuatan materi ini.",
-        kelompok=KELOMPOK_BELAJAR,
-        dari_env=materi_dasar_gate.dari_env),
     "OSN_LOMBA_SASMO": InfoSakelar(
         label="Simulasi SASMO (kelas 2-6)",
         dampak="Saat aktif, admin bisa memilih bank Simulasi SASMO kelas 2 sampai 6 (lima pilihan A sampai E) "
@@ -173,10 +115,30 @@ _INFO = {
 if tuple(_INFO) != feature_switch.NAMA_SAKELAR:
     raise RuntimeError("Registri sakelar harus memuat tepat nama dan urutan NAMA_SAKELAR.")
 
+# Label lama sakelar pensiun, hanya untuk riwayat (audit lama). Tidak tampil di halaman Sakelar.
+LABEL_PENSIUN = {
+    "OSN_CETAK_RINGKAS": "Cetak pilihan ganda ringkas",
+    "OSN_CEK_BLUEPRINT": "Cek 20 soal per kelas",
+    "OSN_DASAR_LENGKAP": "Bilangan dasar lengkap (kelas 1-2)",
+    "OSN_BILANGAN_SEKOLAH": "Bilangan Sekolah",
+    "OSN_MATEMATIKA_AWAL": "Matematika Awal",
+    "OSN_MATERI_DASAR": "Materi dasar",
+}
+
+if tuple(LABEL_PENSIUN) != feature_switch.NAMA_PENSIUN:
+    raise RuntimeError("Label pensiun harus memuat tepat nama NAMA_PENSIUN.")
+
 
 def info(nama: str) -> InfoSakelar:
     """Info satu sakelar; nama di luar daftar = KeyError (kesalahan programmer)."""
     return _INFO[nama]
+
+
+def label_riwayat(nama: str) -> str:
+    """Label untuk riwayat: sakelar aktif memakai label registri, pensiun memakai label lama, lainnya nama mentah."""
+    if nama in _INFO:
+        return _INFO[nama].label
+    return LABEL_PENSIUN.get(nama, nama)
 
 
 def nama_kelompok(kelompok: str) -> tuple:

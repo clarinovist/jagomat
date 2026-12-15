@@ -223,7 +223,7 @@ def test_jejak_meng_escape_label_dan_alamat():
 # --- 4. Topik Cek Kemampuan satu tabel -----------------------------------------------------
 
 def test_topik_satu_tabel_kartu_tanpa_ringkasan():
-    isi = topik_ui.halaman(True, boleh_ubah=False)
+    isi = topik_ui.halaman(boleh_ubah=False)
     assert "Topik per kelas" in isi and "<script" not in isi
     assert 'class="admin-tabel admin-tabel-kartu"' in isi
     for kolom in ("Kelas", "Topik", topik_ui.COPY_LABEL_BARIS, "Soal", "Aksi"):

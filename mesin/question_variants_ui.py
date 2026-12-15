@@ -5,8 +5,7 @@ from functools import lru_cache
 import design_tokens as T
 import topics
 from generator import buat_lembar
-from question_context import (daftar_topik_latihan, label_profil_parameter,
-                              materi_dasar_aktif, pastikan_materi_dibuka, validasi_pilihan)
+from question_context import daftar_topik_latihan, label_profil_parameter, validasi_pilihan
 from render import _badan_soal
 from template_labels import nama_tipe_soal
 from templates import LEVEL, LEVEL_TINGKAT
@@ -15,7 +14,7 @@ from templates import LEVEL, LEVEL_TINGKAT
 def kontrol_variasi(identitas, terpilih=None, *, ringkas=False):
     """Pilihan native; onboarding memakai summary di dekatnya, bukan tautan ganda."""
     identitas = html.escape(identitas, quote=True)
-    profil_tersedia = LEVEL if materi_dasar_aktif() else LEVEL_TINGKAT
+    profil_tersedia = LEVEL
     bantuan = (
         'A–D membedakan isi soal, bukan urutan kemampuan atau kelas anak.'
         if ringkas else
@@ -152,7 +151,7 @@ def pemilih_dasar(topik, terpilih):
         return ''
     identitas = 'manual-dasar'
     paket = topics.ambil(topik)
-    keterangan = paket.keterangan_efektif() or {}
+    keterangan = paket.keterangan_level or {}
     kartu = ''.join(
         _kartu_isi(profil, (topik,), identitas, terpilih,
                    nama_field='variasi_dasar', wajib=False,
@@ -183,7 +182,6 @@ def pemilih_isi(topik_ids, identitas, terpilih=None):
         )
     if any(topik not in topics.daftar_topik() for topik in topik_ids):
         raise ValueError('Pilih materi latihan sebelum membandingkan isi.')
-    pastikan_materi_dibuka(topik_ids)
     if 'campuran' in topik_ids:
         if topik_ids != ('campuran',):
             raise ValueError('Campuran tidak dapat digabungkan sebagai materi biasa.')

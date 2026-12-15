@@ -40,7 +40,6 @@ def panel(markup, mode):
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     srv = ServerUji(tmp_path, monkeypatch)
     with srv.buka() as kon:
         srv.siswa = database.tambah_siswa(kon, 'Anak Sintetis T2', 'P3', pemilik='guru')
@@ -133,14 +132,14 @@ def test_markup_kartu_contoh_default_dan_tanpa_js_baru(server):
 def test_keterangan_rentang_dasar_tampil_di_kartu_yang_tepat(server):
     isi = panel(halaman(server), 'manual')
     keterangan = {
-        'P1': 'Hasil penjumlahan sampai 10',
-        'P2': 'Hasil penjumlahan 11–20, termasuk melewati 10',
+        'P1': 'Campuran penjumlahan, pengurangan, bilangan yang hilang sampai 10, nilai tempat, dan membandingkan',
+        'P2': 'Campuran penjumlahan, pengurangan, bilangan yang hilang sampai 20, nilai tempat, dan membandingkan sampai 100',
     }
     for level, teks in keterangan.items():
         kartu = isi.split('data-contoh="bilangan-dasar:' + level + '"', 1)[1].split('</article>', 1)[0]
         assert '<span class="variasi-keterangan-level">' + teks + '</span>' in kartu
         assert all(lain not in kartu for lv, lain in keterangan.items() if lv != level)
-    assert topics.ambil('bilangan-dasar').keterangan_efektif() == keterangan
+    assert topics.ambil('bilangan-dasar').keterangan_level == keterangan
 
 
 def test_topik_tanpa_keterangan_mempertahankan_markup_kartu():
@@ -156,18 +155,16 @@ def test_topik_tanpa_keterangan_mempertahankan_markup_kartu():
 
 
 def test_keterangan_level_opsional_tidak_mengubah_pemilih_lama(monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     from dataclasses import replace
     paket = topics.ambil('bilangan-dasar')
     lama = question_variants_ui.pemilih_isi(['bilangan-dasar'], 'uji', 'P2')
     monkeypatch.setitem(topics.PAKET, 'bilangan-dasar',
-                        replace(paket, keterangan_level={**paket.keterangan_efektif(), 'P1': 'Keterangan sintetis tambahan'}))
+                        replace(paket, keterangan_level={**paket.keterangan_level, 'P1': 'Keterangan sintetis tambahan'}))
     assert question_variants_ui.pemilih_isi(['bilangan-dasar'], 'uji', 'P2') == lama
     assert 'Keterangan sintetis tambahan' in question_variants_ui.pemilih_dasar('bilangan-dasar', 'P2')
 
 
 def test_keterangan_di_escape_dan_kosong_tidak_menambah_elemen(monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     from dataclasses import replace
     paket = topics.ambil('bilangan-dasar')
     monkeypatch.setitem(topics.PAKET, 'bilangan-dasar',
@@ -206,7 +203,9 @@ def test_http_manual_p1(server):
     assert sesi['level'] == 'P1'
     assert sesi['tujuan'] == 'bebas'
     assert len(soal) == 10
-    assert all(s['template_id'] == 'tambah_dasar' and 1 <= int(s['kunci']) <= 10 for s in soal)
+    # Lima jenis Bilangan Dasar, masing-masing dua kali (sakelar materi dipensiunkan 15 Des 2026).
+    assert sorted(s['template_id'] for s in soal) == sorted(topics.ambil('bilangan-dasar').komposisi['P1'])
+    assert all(1 <= int(s['kunci']) <= 10 for s in soal if s['template_id'] == 'tambah_dasar')
 
 
 @pytest.mark.parametrize('tambahan,level', [({}, 'P2'), ({'variasi_dasar': 'P2'}, 'P2'),

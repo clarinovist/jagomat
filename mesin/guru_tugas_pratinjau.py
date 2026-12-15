@@ -16,7 +16,6 @@ import form_token
 import guru_jadwal_http as jadwal_http
 import guru_tugas_buat as gtb
 import guru_tugas_kompetensi as gkom
-import question_context
 from generator import Lembar
 
 AKSI_PRATINJAU = "pratinjau"
@@ -82,9 +81,8 @@ def blok_per_level(seed: int, topik: str, jumlah: int, sasaran: Sasaran,
                    kompetensi: str = gkom.KOSONG) -> List[Tuple[str, Lembar]]:
     """Soal per level efektif, semua dari `seed` yang sama. Murni: tidak menulis apa pun.
 
-    Dipanggil dengan palang yang sama seperti `session_store.buat_sesi`; ValueError bila materi/templat belum dibuka.
+    Dipanggil dengan jalur pembuatan sesi yang sama seperti `session_store.buat_sesi`.
     """
-    question_context.pastikan_materi_dibuka([topik])
     hasil: Dict[str, Lembar] = {}
     for level in dict.fromkeys(level_pakai(sid, lv) for sid, lv in sasaran):
         lembar = _lembar_level(seed, topik, jumlah, level, kompetensi)

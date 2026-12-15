@@ -69,8 +69,7 @@ def test_baterai_diagnostik_berpasangan_dan_unik_tiap_pasangan(level, harapan):
     assert paket.id.startswith("gabungan:") or paket.id in topics.PAKET
 
 
-def test_buat_sesi_diagnostik_baku_di_db_dan_ui(db, monkeypatch):
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+def test_buat_sesi_diagnostik_baku_di_db_dan_ui(db):
     with database.buka(db) as kon:
         sid = database.tambah_siswa(kon, "Alya Contoh", "P4", pemilik="guru")
         sesi_id = database.buat_sesi_diagnostik(kon, sid, seed=19)

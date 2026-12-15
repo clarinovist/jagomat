@@ -62,18 +62,6 @@ GRUP_AUDIT_WAJIB = frozenset({TOPIK, TOPIK_AWAL})
 SEMUA_GABUNGAN = SEMUA + SEMUA_AWAL
 
 
-@pytest.fixture(autouse=True)
-def sakelar_hidup(monkeypatch):
-    """Kasus terkuat: sakelar HIDUP, topik terbuka, palang manual-saja yang menahan.
-
-    OSN_MATERI_DASAR=1 juga dipasang (kasus lebih terbuka); `matematika-awal` memuat P3+ sehingga
-    gerbang dasar tidak lagi menyembunyikannya, dan itu diuji di `test_matematika_awal_sakelar`.
-    """
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
-    monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "1")
-    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
-
-
 def _bangun_ulang_campuran(monkeypatch):
     """Campuran dibangun sekali dan di-cache; mutasi harus membangunnya ulang."""
     monkeypatch.delitem(topics.PAKET, "campuran")
@@ -234,18 +222,10 @@ def test_hanya_topik_ini_yang_manual_saja_dan_atribut_default_salah():
     assert topics.template_hanya_manual("tidak_ada") is False
 
 
-def test_tidak_bocor_dengan_sakelar_mati_juga(monkeypatch, topik, campuran_baru):
-    monkeypatch.delenv("OSN_BILANGAN_SEKOLAH", raising=False)
-    monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")
-    for nama, periksa in SITUS_TANPA_BERKAS.items():
-        periksa(topik)
-
-
 # ── jalur guru tetap terbuka (butir c) ───────────────────────────────────
 
 def test_guru_tetap_bisa_memilih_di_latihan_manual_dan_cetak():
     assert TOPIK in question_context.daftar_topik_latihan()
-    question_context.pastikan_materi_dibuka([TOPIK])
     question_context.validasi_pilihan([TOPIK], "P4")
     assert question_context.profil_otomatis([TOPIK], "P6") == "P5"
     lembar = generator.buat_lembar(9, level="P4", topik=TOPIK)
@@ -258,7 +238,6 @@ def test_guru_tetap_bisa_memilih_di_latihan_manual_dan_cetak():
 
 def test_guru_tetap_bisa_memilih_matematika_awal_di_latihan_manual_dan_cetak():
     assert TOPIK_AWAL in question_context.daftar_topik_latihan()
-    question_context.pastikan_materi_dibuka([TOPIK_AWAL])
     for level in LEVEL_AWAL:
         question_context.validasi_pilihan([TOPIK_AWAL], level)
         lembar = generator.buat_lembar(9, level=level, topik=TOPIK_AWAL)

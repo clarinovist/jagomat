@@ -4,20 +4,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import kurikulum_buat_soal as buat  # noqa: E402
 import kurikulum_kelas as kk  # noqa: E402
 import kurikulum_kelas_hitung as hitung  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def _sakelar_mati(monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "0")
-    monkeypatch.delenv("OSN_MATEMATIKA_AWAL", raising=False)  # bawaan 1 (menyala)
 
 
 def _bab(kelas: int, nomor: int) -> kk.Bab:
@@ -65,12 +57,10 @@ def test_jenis_soal_adalah_template_unik_di_level_kelas():
     assert len(ref) == len(set(ref))
 
 
-def test_variasi_domain_tepat_dan_palang_rilis_dibaca_tiap_panggilan(monkeypatch):
-    mati = _ringkas(1, 2).variasi
-    assert (mati.total, mati.jenis, mati.tertutup) == (45, hitung.JENIS_TEPAT, ("bilangan_hilang",))
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    nyala = _ringkas(1, 2).variasi
-    assert (nyala.total, nyala.tertutup) == (45 + 180, ())  # cache murni tidak menyimpan keadaan palang
+def test_variasi_domain_tepat_dan_semua_template_bab_terbuka():
+    # Sakelar materi dipensiunkan 15 Des 2026: tambah_dasar (45) dan bilangan_hilang (180) selalu dihitung.
+    variasi = _ringkas(1, 2).variasi
+    assert (variasi.total, variasi.jenis, variasi.tertutup) == (45 + 180, hitung.JENIS_TEPAT, ())
 
 
 def test_variasi_sampel_banyak_bila_semua_unik_dan_perkiraan_bila_tidak():
@@ -79,8 +69,7 @@ def test_variasi_sampel_banyak_bila_semua_unik_dan_perkiraan_bila_tidak():
     assert kira.jenis == hitung.JENIS_PERKIRAAN and 0 < kira.total < hitung.JUMLAH_SAMPEL
 
 
-def test_template_tanpa_enumerator_jatuh_ke_sampel_bukan_galat(monkeypatch):
-    monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
+def test_template_tanpa_enumerator_jatuh_ke_sampel_bukan_galat():
     v = hitung.variasi_bab((("bilangan-sekolah", "nilai_tempat_besar"),), "P3")
     assert v.galat == () and v.total > 0
 
@@ -103,7 +92,7 @@ def test_grup_pengayaan_tidak_memuat_grup_yang_dipakai_bab():
 def test_buat_soal_level_template_dan_tanda_tangan_sah():
     bab = _bab(5, 1)
     hasil = buat.buat_soal_bab(5, bab, 20, 5)
-    boleh = {tid for _t, tid in hitung.ringkasan_bab(bab, 5, {}).template if hitung.template_dibuka(tid)}
+    boleh = {tid for _t, tid in hitung.ringkasan_bab(bab, 5, {}).template}
     assert len(hasil.item) == 20
     assert {i.soal.template_id for i in hasil.item} == boleh  # dibagi bergiliran antar template
     assert all(i.soal.level == "P5" for i in hasil.item)
@@ -126,24 +115,24 @@ def test_buat_soal_domain_kecil_berhenti_tanpa_kembar():
     assert 0 < len(tanda) < 30 and len(tanda) == len(set(tanda))
 
 
-def test_buat_soal_domain_enumerasi_tanpa_ulang_sampai_habis(monkeypatch):
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
+def test_buat_soal_domain_enumerasi_tanpa_ulang_sampai_habis():
     bab = kk.Bab(1, "Uji", ("x",), (("bilangan-dasar", "nilai_tempat", "ada"),))
     hasil = buat.buat_soal_bab(1, bab, 30, 3)  # domain nilai_tempat P1 = 20
     assert len(hasil.item) == 20 and len({i.soal.tanda_tangan for i in hasil.item}) == 20
 
 
-def test_buat_soal_template_tertutup_dikeluarkan_dan_dilaporkan():
+def test_buat_soal_memakai_semua_template_bab_tanpa_template_tertutup():
+    # Sakelar materi dipensiunkan 15 Des 2026: tidak ada lagi template yang dikeluarkan karena palang rilis.
     hasil = buat.buat_soal_bab(1, _bab(1, 2), 10, 2)
-    assert {i.soal.template_id for i in hasil.item} == {"tambah_dasar"}
-    assert hasil.template_tertutup == ("bilangan_hilang",)
-    # Bab sintetis dengan satu pelatih yang tertutup: tidak bisa dibuat walau ada pelatih.
-    bab_tertutup = kk.Bab(1, "Uji tertutup", ("x",), (("bilangan-dasar", "membandingkan", "sebagian"),))
-    tertutup_semua = buat.buat_soal_bab(1, bab_tertutup, 10, 2)
-    assert not tertutup_semua.bisa_dibuat and tertutup_semua.ada_pelatih
-    # K1 B1 kini punya jenis matematika-awal yang terbuka (sakelar bawaan 1): bisa dibuat, jenis lama dikeluarkan.
+    assert {i.soal.template_id for i in hasil.item} == {"tambah_dasar", "bilangan_hilang"}
+    assert hasil.template_tertutup == ()
+    # Pelatih yang dulu tertutup (membandingkan) kini langsung bisa dibuat.
+    bab_dulu_tertutup = kk.Bab(1, "Uji dulu tertutup", ("x",), (("bilangan-dasar", "membandingkan", "sebagian"),))
+    dulu_tertutup = buat.buat_soal_bab(1, bab_dulu_tertutup, 10, 2)
+    assert dulu_tertutup.bisa_dibuat and {i.soal.template_id for i in dulu_tertutup.item} == {"bandingkan_bilangan"}
+    # K1 B1: jenis lama bilangan-dasar dan jenis matematika-awal sama-sama dipakai.
     k1b1 = buat.buat_soal_bab(1, _bab(1, 1), 10, 2)
-    assert k1b1.bisa_dibuat and {i.soal.template_id for i in k1b1.item} == {"bilang_benda_awal"}
+    assert k1b1.bisa_dibuat and {i.soal.template_id for i in k1b1.item} == {"bandingkan_bilangan", "bilang_benda_awal"}
 
 
 def test_buat_soal_bab_tanpa_pelatih():
