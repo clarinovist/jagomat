@@ -177,6 +177,22 @@ def test_reauth_salah_merender_ulang_form_dengan_isian_dan_pesan_jelas(admin):
     assert headers.get("Cache-Control") == "no-store"
 
 
+def test_reauth_dikunci_menyebut_kunci_bukan_sandi_salah(admin):
+    # Arrange: kunci reauth admin lewat BATAS_GAGAL kali sandi salah.
+    import laju_masuk
+    for _ in range(laju_masuk.BATAS_GAGAL):
+        _kirim(admin, {**_form(admin), "reauth": "sandi-admin-salah-789"})
+
+    # Act: sandi BENAR selama terkunci.
+    kode, isi, _ = _kirim(admin, _form(admin))
+
+    # Assert
+    assert kode == 403
+    assert admin_http.PESAN_REAUTH_DIBLOKIR in isi and admin_http.PESAN_REAUTH_SALAH not in isi
+    assert 'value="%s"' % ALIAS in isi
+    assert auth.cari_akun(ALIAS) is None and POLA_SANDI_AWAL.search(isi) is None
+
+
 def test_reauth_salah_lalu_kirim_ulang_dari_form_baru_berhasil(admin):
     # Arrange
     _, ditolak, _ = _kirim(admin, {**_form(admin), "reauth": "sandi-admin-salah-789"})

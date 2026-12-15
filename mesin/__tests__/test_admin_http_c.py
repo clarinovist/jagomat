@@ -468,6 +468,7 @@ def test_reset_guru_sandi_pendek_ditolak_lalu_sukses_terisolasi(server):
     kode, isi, header = _minta(server, "/admin/akun", cookie=token, data=data,
                                headers={"Origin": server.alamat})
     assert kode == 200 and "Simpan akses sekarang" in isi
+    assert 'id="dialog-akses"' not in isi and "Salin pesan untuk guru" not in isi  # orang tua lama: bukan pop-up guru
     assert header["Cache-Control"] == "no-store"
     assert auth.periksa("Ortu-C", data["sandi_baru"])
     assert not auth.periksa("Ortu-C", SANDI_ORANG_TUA)

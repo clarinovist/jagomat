@@ -1088,6 +1088,9 @@ PESAN_ALIAS_TIDAK_SAH = (
     "garis bawah, atau tanda hubung, tanpa dua titik berurutan.")
 PESAN_SANDI_TIDAK_SAH = "Sandi baru belum memenuhi batas minimal untuk akun guru. Isi sandi baru lalu kirim lagi."
 PESAN_REAUTH_SALAH = "Sandi admin salah. Isian lain tetap tersimpan; ketik sandi admin lagi lalu kirim."
+PESAN_REAUTH_DIBLOKIR = (
+    "Sandi admin sudah %d kali salah, jadi dikunci sementara. Tunggu %d menit lalu coba lagi; isian tetap tersimpan."
+    % (laju_masuk.BATAS_GAGAL, laju_masuk.BATAS_JENDELA // 60))
 
 
 def _teks_isian(nilai) -> str:
@@ -1152,7 +1155,10 @@ def _post_akun(penangan, principal, data):
         # Hanya sandi admin salah (tinjauan + CSRF sudah lolos) yang dirender ulang; galat lain tetap halaman umum.
         if isian_awal is None:
             raise
-        raise _BuatGuruDitolak(PESAN_REAUTH_SALAH, 403, isian_awal, galat.section) from None
+        # Saat dikunci, _reauth menolak sandi benar sekalipun: sebut kuncinya, jangan "sandi salah".
+        pesan = (PESAN_REAUTH_DIBLOKIR if laju_masuk.sedang_diblokir(principal.id_akun, RUANG_REAUTH)
+                 else PESAN_REAUTH_SALAH)
+        raise _BuatGuruDitolak(pesan, 403, isian_awal, galat.section) from None
     meta = tinjauan["data"]
     _pastikan_tidak_terikat_lembaga(aksi, meta.get("target_id"))
     sandi = data.pop("sandi_baru", None)
@@ -1238,13 +1244,15 @@ def _post_akun(penangan, principal, data):
             _path_admin(), auth.BERKAS_SANDI, perintah, sandi_baru=sandi,
             path_db=database.BAWAAN,
         ))
-        if hasil.credential_sekali is not None and meta.get("target_peran") == "guru":
+        # Hanya reset dari halaman Guru (section "guru"); akun orang tua lama juga berperan "guru" tetapi lewat
+        # section keluarga, jadi kartu lamanya tetap (tanpa "Salin pesan untuk guru").
+        if hasil.credential_sekali is not None and meta.get("section") == "guru":
             target = _target_akun(meta["target_id"])
             alias = target["pengguna"] if target else "Akun"
-            kembali = "/admin?section=guru" if meta.get("section") == "guru" else "/admin?section=keluarga"
+            kembali = "/admin?section=guru"
             isi = admin_akses_dialog.latar("Sandi %s sudah diganti." % alias, kembali)
             isi += admin_akses_dialog.render_sandi_baru(alias, hasil.credential_sekali, kembali=kembali)
-            return _kirim_akses(principal, penangan, meta.get("section", "keluarga"), isi, judul="Sandi diganti")
+            return _kirim_akses(principal, penangan, "guru", isi, judul="Sandi diganti")
         if hasil.credential_sekali is not None:
             target = _target_akun(meta["target_id"])
             alias = target["pengguna"] if target else "Akun"
