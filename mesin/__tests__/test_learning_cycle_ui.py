@@ -71,6 +71,7 @@ def _badan(isi):
     return isi.split("</style>", 1)[1]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tab_rencana_anak_baru_menampilkan_satu_cta_tanpa_form_manual(server):
     s, siswa_id = server
 
@@ -132,6 +133,7 @@ def test_get_profil_hanya_membaca_database(server):
     assert sesudah == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_pemetaan_dua_dari_tiga_berasal_dari_snapshot_terkonfirmasi(server):
     s, siswa_id = server
     with s.buka() as kon:
@@ -151,6 +153,7 @@ def test_pemetaan_dua_dari_tiga_berasal_dari_snapshot_terkonfirmasi(server):
     assert f'action="/siklus/{siswa_id}/buat"' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_sesi_manual_dan_beda_level_tidak_menggantikan_cta_pemetaan(server):
     s, siswa_id = server
     with s.buka() as kon:
@@ -166,6 +169,7 @@ def test_sesi_manual_dan_beda_level_tidak_menggantikan_cta_pemetaan(server):
     assert f'href="/sesi/{lama}"' not in kartu
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_sesi_terpandu_sudah_dilihat_tetap_meminta_konfirmasi(server):
     s, siswa_id = server
     kode_buat, _, _ = s.minta(
@@ -191,6 +195,7 @@ def test_sesi_terpandu_sudah_dilihat_tetap_meminta_konfirmasi(server):
     assert f'action="/siklus/{siswa_id}/buat"' not in kartu
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_intervensi_memakai_materi_konkret_satu_form_aksi_dan_escape(server):
     s, siswa_id = server
     with s.buka() as kon:
@@ -289,6 +294,7 @@ def test_progres_memakai_fokus_kandidat_dan_maintenance_tidak_kembali_nol():
     assert "Pemetaan 0 dari 3" not in html_maintenance
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_pengenalan_membuat_sesi_dulu_lalu_menandai_setelah_dikonfirmasi(server):
     s, siswa_id = server
     with s.buka() as kon:
@@ -373,6 +379,7 @@ def test_pemblokir_tanpa_putaran_domain_memakai_tujuan_sesi_untuk_strip():
     assert "Pemetaan 0 dari 3" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_strip_tahap_dan_override_terpandu_terpisah_dari_latihan_bebas(server):
     s, siswa_id = server
     with s.buka() as kon:

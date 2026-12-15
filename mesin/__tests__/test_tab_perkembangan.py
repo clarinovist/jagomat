@@ -27,6 +27,7 @@ def _siswa(server):
     return anak, asing
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tab_perkembangan_satu_base_url_dan_aktif(server_tab):
     server, anak = server_tab
     kode, isi, _ = server.minta(
@@ -56,6 +57,7 @@ def test_tab_perkembangan_guard_asing_identik_dan_murid_diblokir(server_tab):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tab_perkembangan_query_tak_sah_fallback_aman(server_tab):
     server, anak = server_tab
     kode, isi, _ = server.minta(
@@ -88,6 +90,7 @@ def _tanpa_gaya(isi):
     return re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tab_perkembangan_memakai_scope_laporan(server_tab):
     server, anak = server_tab
     kode, isi, _ = server.minta(

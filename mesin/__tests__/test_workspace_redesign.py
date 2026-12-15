@@ -35,6 +35,7 @@ def server(tmp_path,monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_form_manual_satu_dan_hash_csp_tanpa_jaringan_baru(server):
     kode,isi,headers=server.minta(f'/anak/{server.anak}?section=latihan',auth=('guru',SANDI_GURU))
     assert kode==200
@@ -48,6 +49,7 @@ def test_form_manual_satu_dan_hash_csp_tanpa_jaringan_baru(server):
     assert '<script>'+practice_browser.SKRIP_LATIHAN+'</script>' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize('mode', ['gabungan', 'remedial'])
 def test_tautan_lama_mode_latihan_dihapus_tetap_form_manual(server, mode):
     """Tautan lama dengan nilai mode yang sudah dihapus tetap 200 dan hanya menampilkan form manual."""

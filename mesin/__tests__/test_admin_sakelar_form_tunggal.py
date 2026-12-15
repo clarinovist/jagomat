@@ -35,7 +35,7 @@ SAKELAR = "/admin/sakelar"
 KALIMAT, DAFTAR_GURU = "OSN_BANK_KALIMAT", "DAFTAR_GURU"
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
 FUNNEL = "FUNNEL_AKTIF"
-LES_BOOL = "panel_guru_aktif"
+LES_BOOL = "honor_guru_aktif"
 SANDI_SALAH = "sandi-salah-sintetis"
 POLA_FORM = re.compile(r'<form id="form-sakelar"[^>]*>(.*?)</form>', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)"')
@@ -170,7 +170,7 @@ def test_mematikan_sakelar_hidup_tercatat_sebagai_satu_baris_riwayat(tertutup, a
 
 
 def test_semua_centang_dikirim_sekaligus_tidak_kena_batas_field(tertutup, admin):
-    # 28 centang yang dirender + TRANSFER (prasyarat belum) = 29 sakelar; field total = 3 + 29 = batas.
+    # Semua centang yang dirender + TRANSFER (prasyarat belum) = seluruh sakelar; tiga field lain = token dan sandi.
     kode, _isi, _tajuk = _kirim(tertutup, admin, {nama: True for nama in sak.URUTAN}, tambah={TRANSFER: "1"})
     assert kode == 409  # bukan 400: batas field tidak terlampaui, prasyarat transfer yang menolak
     assert _audit() == []

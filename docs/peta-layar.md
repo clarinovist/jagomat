@@ -1,7 +1,8 @@
 # Peta layar → rute → modul → sakelar
 
-Per 4 Des 2026 siang, kode = rilis live 47502613. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026,
-kecuali `lomba_unggah_aktif` yang dinyalakan 4 Des 2026 (lihat [katalog sakelar](katalog-sakelar.md)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
+Per 4 Des 2026 siang, kode = rilis live 47502613. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026.
+Sepuluh sakelar Pengaturan les dipensiunkan 15 Des 2026, jadi layarnya selalu hidup dan kolom sakelarnya "—" (lihat
+[katalog sakelar](katalog-sakelar.md#pengaturan-les-pensiun)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
 [spec.md](spec.md) dan dokumen fitur; batas akses di [matriks akses](matriks-akses.md). Mockup ada di artifact
 Ruang Kerja Jagomat (nama berkas mockup di kolom pertama).
 
@@ -32,13 +33,13 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | --- | --- | --- | --- | --- |
 | Beranda anak | `/murid` | `student_http` → `student_pages`, `beranda_anak`, `murid_shell` | — (kartu ikut sakelar fiturnya) | Live |
 | Latihan Harian: pilih kelas, sesi, ringkasan | `/murid/latihan-harian…` | `harian_http` → `harian_pages` | `LATIHAN_HARIAN` | Live |
-| Ulangi soal salah (di dalam Latihan Harian) | `/murid/latihan-harian/ulangi/…` | `ulangi_http` → `ulangi_pages`, `ulangi_salah` | `LATIHAN_HARIAN` + `ulangi_soal_aktif` | Live |
+| Ulangi soal salah (di dalam Latihan Harian) | `/murid/latihan-harian/ulangi/…` | `ulangi_http` → `ulangi_pages`, `ulangi_salah` | `LATIHAN_HARIAN` | Live |
 | XP dan Level | bagian Latihan Harian/beranda | `xp_level`, `xp_bonus` | `xp_level_aktif` | Live, sakelar mati |
-| Masuk kelas | `/murid/kelas/masuk` | `student_http` → `masuk_kelas`, `jadwal_anak_kartu` | `guru_tugas_aktif` | Live |
-| Tugas dari guru: foto, kirim, Terkirim | `/murid/tugas/<id>/…` | `student_http` → `tugas_anak_pages`, `tugas_anak_baca` | `guru_tugas_aktif` + `PAKET_BELAJAR` | Live |
+| Masuk kelas | `/murid/kelas/masuk` | `student_http` → `masuk_kelas`, `jadwal_anak_kartu` | — | Live |
+| Tugas dari guru: foto, kirim, Terkirim | `/murid/tugas/<id>/…` | `student_http` → `tugas_anak_pages`, `tugas_anak_baca` | `PAKET_BELAJAR` | Live |
 | Mengerjakan soal | `/murid/kerjakan/<id>` | `student_http` → `student_pages` | — | Live |
-| Paket selesai + lencana | `/murid/paket-selesai` | `student_http` → `paket_selesai_pages`, `lencana_les` | `guru_tugas_aktif` | Live |
-| Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `cek_ulang_aktif` | Live |
+| Paket selesai + lencana | `/murid/paket-selesai` | `student_http` → `paket_selesai_pages`, `lencana_les` | — | Live |
+| Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `PAKET_BELAJAR` + `FUNNEL_AKTIF` | Live |
 | Cek dari akun anak | POST `/murid/cek/mulai` | `cek_murid_http` | `DAFTAR_AKUN_ANAK` + `FUNNEL_AKTIF` | Live |
 | Akun siap (sesudah daftar) | `/murid/akun-siap` | `student_http` → `akun_siap_pages` | `DAFTAR_AKUN_ANAK` (tombol cek: + `FUNNEL_AKTIF`) | Live 3 Des |
 | Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (bawaan mati; hidup di produksi sejak 7 Des 2026; tidak masuk nilai terbaik) | Live; Latihan Fokus live 7 Des 2026 |
@@ -47,7 +48,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 
 | Layar (mockup) | Rute | Modul | Sakelar | Status |
 | --- | --- | --- | --- | --- |
-| Halaman orang tua (Ayah/Bunda), termasuk Laporan Perkembangan | `/murid/orang-tua` | `student_http` → `orang_tua_http` → `orang_tua_pages`, `orang_tua_kartu_*`, `laporan_perkembangan*` | `DAFTAR_AKUN_ANAK`; blok lengkap: `laporan_lengkap_aktif`, `cek_ulang_aktif` | Live |
+| Halaman orang tua (Ayah/Bunda), termasuk Laporan Perkembangan | `/murid/orang-tua` | `student_http` → `orang_tua_http` → `orang_tua_pages`, `orang_tua_kartu_*`, `laporan_perkembangan*` | `DAFTAR_AKUN_ANAK`; Laporan Perkembangan ikut sakelar Cek ulang | Live |
 | PIN tirai (buka, pasang, hapus) | POST `/murid/orang-tua/pin`, `…/pin/atur`, `…/pin/hapus` | `orang_tua_http`, `tirai_orang_tua`, `pin_orang_tua_store` | `DAFTAR_AKUN_ANAK` | Live |
 | Tautan WhatsApp otomatis | `/ortu/<token>` | `tautan_ortu_http` | `DAFTAR_AKUN_ANAK` (+ PIN tirai) | Live |
 | Kode anak untuk guru, setujui permintaan guru | POST `/murid/orang-tua/kode`, `…/tautan` | `orang_tua_tautan_http` → `orang_tua_tautan_pages` | konstanta `KODE_ANAK_AKTIF` | Live |
@@ -64,21 +65,21 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 
 | Layar (mockup) | Rute | Modul | Sakelar | Status |
 | --- | --- | --- | --- | --- |
-| Beranda (Halo, jadwal hari ini, Perlu kamu kerjakan) | `/guru` | `teacher_http` → `guru_panel_http` → `guru_v2_pages`, `guru_v2_shell` | `panel_guru_aktif` | Live |
-| Jadwal Mengajar | `/guru/jadwal-mengajar` | `guru_panel_http` → `guru_kalender_pages` | `panel_guru_aktif` | Live |
-| Murid (Private + Mini Class) + profil 5 tab | `/guru/murid`, `/guru/murid/<order>`, `/guru/anak/<siswa>` | `guru_murid_http` → `guru_murid_pages`, `guru_anak_pages` | `profil_murid_guru_aktif` | Live |
-| Tab Latihan & Diagnosis (buat sesi, cetak, tinjau B/K/H/E/N/T, konfirmasi) | `/guru/anak/<siswa>`, POST `…/sesi`, `/sesi/…`, `/lembar/` | `guru_sesi_v2_http`, `session_http`, `learning_cycle_http` → `guru_diagnosis_pages`, `teacher_print_pages` | `panel_guru_aktif` | Live |
-| Mini Class | `/guru/kelas`, `/guru/kelas/<kelompok>` | `guru_jadwal_http` → `guru_jadwal_pages` | `panel_guru_aktif` | Live |
+| Beranda (Halo, jadwal hari ini, Perlu kamu kerjakan) | `/guru` | `teacher_http` → `guru_panel_http` → `guru_v2_pages`, `guru_v2_shell` | — | Live |
+| Jadwal Mengajar | `/guru/jadwal-mengajar` | `guru_panel_http` → `guru_kalender_pages` | — | Live |
+| Murid (Private + Mini Class) + profil 5 tab | `/guru/murid`, `/guru/murid/<order>`, `/guru/anak/<siswa>` | `guru_murid_http` → `guru_murid_pages`, `guru_anak_pages` | — | Live |
+| Tab Latihan & Diagnosis (buat sesi, cetak, tinjau B/K/H/E/N/T, konfirmasi) | `/guru/anak/<siswa>`, POST `…/sesi`, `/sesi/…`, `/lembar/` | `guru_sesi_v2_http`, `session_http`, `learning_cycle_http` → `guru_diagnosis_pages`, `teacher_print_pages` | — | Live |
+| Mini Class | `/guru/kelas`, `/guru/kelas/<kelompok>` | `guru_jadwal_http` → `guru_jadwal_pages` | — | Live |
 | Catat kehadiran dan laporan sesi | `/guru/pertemuan/<id>` | `guru_pertemuan_http` → `guru_pertemuan_pages` | — | Live |
-| Tugas & Penilaian (Perlu diperiksa, Semua tugas, Buat tugas) | `/guru/tugas-penilaian`, `/guru/periksa…`, `/guru/tugas…` | `guru_tugas_http` → `guru_tugas_penilaian_http`, `guru_periksa_http` | `guru_tugas_aktif` | Live |
-| Lomba (ringkasan, Tugaskan, catat hasil) | `/guru/lomba` | `guru_lomba_http` → `guru_lomba_pages` | `OSN_LOMBA` + `panel_guru_aktif` | Live |
-| Ketersediaan: jadwal tetap, izin | `/guru/jadwal-tetap`, POST `/guru/izin` | `guru_jadwal_tetap_http`, `guru_izin_http` → v2: `guru_ketersediaan_v2` (gaya `guru_v2_style`; editor grid ketuk `guru_jadwal_grid` + skrip `guru_jadwal_grid_browser`); v1: `guru_jadwal_tetap_pages`, `guru_ketersediaan_pages` | `jadwal_tetap_aktif`, `izin_guru_aktif` | Live |
+| Tugas & Penilaian (Perlu diperiksa, Semua tugas, Buat tugas) | `/guru/tugas-penilaian`, `/guru/periksa…`, `/guru/tugas…` | `guru_tugas_http` → `guru_tugas_penilaian_http`, `guru_periksa_http` | — | Live |
+| Lomba (ringkasan, Tugaskan, catat hasil) | `/guru/lomba` | `guru_lomba_http` → `guru_lomba_pages` | `OSN_LOMBA` | Live |
+| Ketersediaan: jadwal tetap, izin | `/guru/jadwal-tetap`, POST `/guru/izin` | `guru_jadwal_tetap_http`, `guru_izin_http` → v2: `guru_ketersediaan_v2` (gaya `guru_v2_style`; editor grid ketuk `guru_jadwal_grid` + skrip `guru_jadwal_grid_browser`); v1: `guru_jadwal_tetap_pages`, `guru_ketersediaan_pages` | — | Live |
 | Tawaran guru pengganti (terima/tolak) | POST `/guru/pengganti/terima`, `…/tolak` | `guru_pengganti_http`, `guru_pengganti_tawar` | `pengganti_tawar_aktif` | Live, sakelar mati |
 | Riwayat & Honor | `/guru/honor` | `guru_honor_http` → `guru_honor_pages` | `honor_guru_aktif` | Live, sakelar mati |
 | Notifikasi (lonceng) dan serah terima murid | `/guru/notifikasi` | `guru_notifikasi_http` → `guru_notifikasi_pages` | `notifikasi_guru_aktif` | Live, sakelar mati |
-| Catatan akhir paket | `/guru/catatan-akhir/<order>` | `guru_catatan_akhir_http` → `guru_catatan_akhir_pages` | `laporan_lengkap_aktif` | Live |
+| Catatan akhir paket | `/guru/catatan-akhir/<order>` | `guru_catatan_akhir_http` → `guru_catatan_akhir_pages` | — | Live |
 | Peta Kemampuan (buat, catatan, terbitkan) | `/anak/<id>/peta` | `peta_laporan_guru_http` → `peta_laporan_guru_pages` | — | Live |
-| Cari murid | `/guru/cari` | `guru_cari` | `panel_guru_aktif` | Live |
+| Cari murid | `/guru/cari` | `guru_cari` | — | Live |
 | Lembaga (pemilik les) | `/lembaga` | `lembaga_http` → `lembaga_v2_pages` | — (hanya pemilik les) | Live |
 | Akun (sandi, WhatsApp) | `/akun`, `/akun/kontak` | `account_http`, `kontak_http` → `account_pages`, `kontak_pages` | — | Live |
 | Bagikan sesi lewat tautan | POST `/sesi/<id>/bagikan`, `…/cabut-tautan` | `share_http` | — | Live |
@@ -99,14 +100,14 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Kelas & jadwal: kelompok Mini, penempatan, pertemuan | `/admin/kelas/kelompok…`, `/admin/kelas/penempatan…`, `/admin/kelas/pertemuan…` | `jadwal_admin_http`, `admin_penempatan_http` | — | Live |
 | Kelas & jadwal: Penempatan Murid | `/admin/kelas/penempatan-murid` | `admin_penempatan_http` → `admin_penempatan_pages` | — | Live |
 | Kelas & jadwal: jadwal Private, tawar jam | `/admin/kelas/private…` | `jadwal_private_admin_http`, `jadwal_private_tawar_pages` | — | Live |
-| Kelas & jadwal: kapasitas, jadwal tetap guru, izin | `/admin/jadwal/kapasitas`, `/admin/jadwal/tetap` | `admin_kapasitas_http`, `admin_jadwal_tetap_http` | `jadwal_tetap_aktif`, `izin_guru_aktif` | Live |
+| Kelas & jadwal: kapasitas, jadwal tetap guru, izin | `/admin/jadwal/kapasitas`, `/admin/jadwal/tetap` | `admin_kapasitas_http`, `admin_jadwal_tetap_http` | — | Live |
 | Kelas & jadwal: guru pengganti | `/admin/jadwal/pengganti…` | `admin_pengganti_http` | `pengganti_tawar_aktif` | Live, sakelar mati |
-| Kelas & jadwal: Pesan WhatsApp, templat | `/admin/kelas/pesan-wa`, `/admin/templat-pesan` | `wa_antrean_admin_http` | `wa_antrean_aktif` | Live |
+| Kelas & jadwal: Pesan WhatsApp, templat | `/admin/kelas/pesan-wa`, `/admin/templat-pesan` | `wa_antrean_admin_http` | — | Live |
 | Kelas & jadwal: serah terima murid | `/admin/kelas/serah-terima` | `admin_serah_terima_http` | `notifikasi_guru_aktif` | Live, sakelar mati |
 | Orang: guru, anak, lembaga, profil guru | `/admin?section=guru`, `/admin/siswa`, `/admin/lembaga…`, `/admin/profil-guru` | `admin_http`, `admin_lembaga_http`, `admin_profil_guru_http`, `admin_guru_*`, `admin_anak_*` | — | Live |
 | Orang: honor guru | `/admin/honor…` | `admin_honor_http` | `honor_guru_aktif` | Live, sakelar mati |
 | Konten: kurikulum, CP, label, cetakan | `/admin/kurikulum…` | `admin_kurikulum_*_http` | — | Live |
-| Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA`; unggah contoh: `lomba_unggah_aktif` | Live (unggah: sakelar hidup sejak 4 Des 2026) |
+| Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA` (unggah contoh: —) | Live |
 | Sistem: sakelar fitur, pengaturan les | `/admin/sakelar`, `/admin/kelas/pengaturan-les` | `admin_sakelar_http`, `pengaturan_les_admin_http` | — | Live |
 
 ## Mockup yang belum dibangun

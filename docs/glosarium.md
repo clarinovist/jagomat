@@ -16,7 +16,7 @@ seperti malrule, probe, checkpoint) diatur terpisah di [glosarium-guru.md](glosa
 | **Paket lanjutan** | Paket kelas yang dibeli lagi untuk anak yang pernah punya akses paket itu. | `kelas_masa.pernah_aktif`, `/pembayaran?produk=lanjut` |
 | **Latihan Harian** | Latihan soal harian per tingkat untuk anak: satu sesi gratis per hari, tanpa batas untuk pelanggan dan murid les. | `harian_*`, sakelar `LATIHAN_HARIAN` |
 | **Jagoan Plus** | Sebutan anak pelanggan Latihan Harian (langganan bulanan/tahunan). Membuka Ulangi soal salah dan semua kelas. | `harian_langganan_*`, `COPY_JAGOAN_PLUS` |
-| **Ulangi soal salah** | Latihan ulang soal yang salah di Latihan Harian, dengan angka baru (generator ulang). | `ulangi_*`, sakelar `ulangi_soal_aktif` |
+| **Ulangi soal salah** | Latihan ulang soal yang salah di Latihan Harian, dengan angka baru (generator ulang). | `ulangi_*` |
 | **XP / Level** | Poin dan tingkat anak dari jawaban benar Latihan Harian. | `xp_level`, `xp_bonus`, sakelar `xp_level_aktif` |
 | **Lencana** | Penghargaan anak di akhir paket: *Jagoan Rajin* (hadir semua + tugas lengkap) dan *Selalu Tepat Waktu*. | `lencana_anak`, `lencana_les` |
 | **Ruang Anak** | Semua layar sisi anak: beranda, Latihan Harian, les dengan guru, cek ulang, Mode Lomba. | `student_*`, `murid_shell`, `beranda_anak` |
@@ -25,17 +25,17 @@ seperti malrule, probe, checkpoint) diatur terpisah di [glosarium-guru.md](glosa
 | **Tirai / PIN tirai** | PIN yang dipasang orang tua agar halaman orang tua tidak bisa dibuka anak. Bukan batas keamanan data. | `tirai_*`, `pin_orang_tua_store` |
 | **Kode murid** | Kode permanen `JM-XXX-XXX` per anak, **bukan rahasia**, untuk menyebut anak tanpa nama (admin, tagihan, WhatsApp, Panel Guru). | `kode_murid` |
 | **Kode anak** | Kode **rahasia** yang dibuat orang tua untuk menautkan anak ke guru; hanya hash yang disimpan. Guru tidak bisa lagi menautkan anak baru (K-B). | `guru_tautan_*`, `admin_kode_anak_*` |
-| **Laporan Perkembangan** | Laporan setelah cek ulang: skor dan kategori sebelum/sesudah, perubahan per materi, catatan guru. | `laporan_perkembangan*`, sakelar `laporan_lengkap_aktif` |
-| **Cek ulang** | Cek gratis setelah satu paket selesai, pembanding untuk Laporan Perkembangan. Istilah guru untuk *checkpoint*. | `cek_ulang*`, sakelar `cek_ulang_aktif` |
+| **Laporan Perkembangan** | Laporan setelah cek ulang: skor dan kategori sebelum/sesudah, perubahan per materi, catatan guru. | `laporan_perkembangan*` |
+| **Cek ulang** | Cek gratis setelah satu paket selesai, pembanding untuk Laporan Perkembangan. Istilah guru untuk *checkpoint*. | `cek_ulang*` |
 | **Catatan akhir paket** | Catatan guru setelah paket selesai, tampil di Laporan Perkembangan. Append-only. | `catatan_akhir_paket`, `guru_catatan_akhir_*` |
 | **Paket selesai** | Keadaan setelah pertemuan ke-8 berakhir; membuka lencana, cek ulang, dan catatan akhir. | `lencana_les`, `paket_selesai_pages` |
-| **Panel Guru v2** | Aplikasi guru: Beranda, Jadwal Mengajar, Murid, Mini Class, Tugas & Penilaian, Lomba, Ketersediaan, Riwayat & Honor, Lembaga. v1 dipensiunkan 3 Des 2026. | `guru_v2_*`, `guru_panel_*`, sakelar `panel_guru_aktif` |
+| **Panel Guru v2** | Aplikasi guru: Beranda, Jadwal Mengajar, Murid, Mini Class, Tugas & Penilaian, Lomba, Ketersediaan, Riwayat & Honor, Lembaga. v1 dipensiunkan 3 Des 2026. | `guru_v2_*`, `guru_panel_*` |
 | **Tugas guru** | Soal yang dikirim guru ke anak per pertemuan; anak mengerjakan lalu guru memeriksa. | `guru_tugas_*`, `guru_periksa_*`, `tugas_anak_*` |
 | **Bahas di kelas** | Tanda guru pada soal tugas yang akan dibahas; komentarnya tampil ke anak setelah selesai diperiksa. | `guru_periksa_*`, `tinjauan_untuk_anak` |
 | **Lembaga / koordinator** | Lembaga les yang menampung anak pendaftar; koordinator memegang anak sebelum dipindah ke guru anggota. | `lembaga_*`, `lembaga_koordinator` |
 | **Penempatan** | Menetapkan anak berbayar ke kelompok Mini atau guru Private. | `jadwal_penempatan`, `admin_penempatan_*`, `penempatan_baca` |
 | **Jadwal tetap / Ketersediaan** | Jam mengajar tetap guru; jam kosong = jadwal tetap − sesi terisi − izin. | `guru_jadwal_tetap_*`, `kapasitas*` |
-| **Izin guru** | Pengajuan tidak mengajar pada satu hari; admin menyetujui lalu menangani tiap sesi. | `guru_izin*`, sakelar `izin_guru_aktif` |
+| **Izin guru** | Pengajuan tidak mengajar pada satu hari; admin menyetujui lalu menangani tiap sesi. | `guru_izin*` |
 | **Guru pengganti** | Guru yang memegang satu sesi milik guru lain, tanpa akses profil murid. | `guru_pengganti*`, sakelar `pengganti_tawar_aktif` |
 | **Serah terima** | Pemindahan murid dan jadwal dari guru yang dinonaktifkan ke guru tujuan, beserta ringkasannya. | `guru_serah_terima`, `admin_guru_serah*` |
 | **Honor guru** | Rekap honor per periode berdasarkan aturan persentase admin. | `guru_honor_*`, sakelar `honor_guru_aktif` |

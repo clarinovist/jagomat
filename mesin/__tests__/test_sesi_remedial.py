@@ -88,6 +88,7 @@ def _anak_dengan_kesalahan(server, nama="feby"):
     return sid
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tanpa_latihan_ulang_meski_ada_kesalahan(server):
     """Form remedial sudah dihapus: anak dengan kesalahan tercatat tetap tanpa tombolnya."""
     sid = _anak_dengan_kesalahan(server, "AnakTombolR")

@@ -96,7 +96,7 @@ def _ringkas():
 def test_setiap_sakelar_yang_boleh_tetap_dicentang_di_form_walau_area_tertutup():
     # Arrange
     daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db"))
-    les = _nilai_les(panel_guru_aktif=True)
+    les = _nilai_les(honor_guru_aktif=True)
 
     # Act
     isi = _bagian(daftar, les=les).tabel
@@ -105,7 +105,7 @@ def test_setiap_sakelar_yang_boleh_tetap_dicentang_di_form_walau_area_tertutup()
     centang = _centang_form(isi)
     assert sorted(nama for nama, _ada in centang) == sorted(SEMUA_BOLEH)  # tepat satu per nama
     status = dict(centang)
-    assert status["OSN_BANK_KALIMAT"] is True and status["panel_guru_aktif"] is True
+    assert status["OSN_BANK_KALIMAT"] is True and status["honor_guru_aktif"] is True
     assert status["FUNNEL_AKTIF"] is False
     assert "belajar" not in _area_terbuka(isi)  # area tertutup, tetapi centangnya tetap di dalam form
     assert 'name="OSN_BANK_KALIMAT"' in _area(isi, "belajar")
@@ -134,7 +134,7 @@ def test_prasyarat_terpenuhi_atau_sakelar_hidup_tidak_membuka_area():
 
 def test_les_tak_terbaca_membuka_area_yang_memuat_barisnya():
     isi = _bagian(les=None).tabel
-    assert {"panel-guru", "pesan"} <= _area_terbuka(isi)
+    assert {"panel-guru", "kelas-jadwal"} <= _area_terbuka(isi)
 
 
 def test_baca_saja_tidak_membuka_area_karena_prasyarat():
@@ -143,7 +143,7 @@ def test_baca_saja_tidak_membuka_area_karena_prasyarat():
 
 
 def test_lencana_n_m_hidup_benar_per_area_dan_hijau_saat_semua_hidup():
-    les = _nilai_les(wa_antrean_aktif=True)
+    les = _nilai_les(honor_guru_aktif=True, notifikasi_guru_aktif=True)
     daftar = _daftar(FUNNEL_AKTIF=fs.Sakelar("FUNNEL_AKTIF", True, 1, "db"))
     isi = _bagian(daftar, les=les).tabel
     hidup = {"FUNNEL_AKTIF"} | {kunci for kunci, nilai in les.items() if nilai}
@@ -153,7 +153,7 @@ def test_lencana_n_m_hidup_benar_per_area_dan_hijau_saat_semua_hidup():
         teks = '<h2>%s</h2><span class="admin-badge%s">%d/%d hidup</span>' % (
             html.escape(judul), kelas, jumlah, len(anggota))
         assert teks in isi, id_area
-    assert '<span class="admin-badge bien">1/1 hidup</span>' in isi  # area Pesan
+    assert '<span class="admin-badge bien">2/2 hidup</span>' in isi  # area Panel Guru
 
 
 def test_tombol_i_punya_aria_label_dan_isi_lipatan_lengkap():
@@ -172,8 +172,8 @@ def test_tombol_i_punya_aria_label_dan_isi_lipatan_lengkap():
 
 def test_tombol_i_sakelar_les_menuju_aturan_les():
     isi = _bagian().tabel
-    baris = _baris(isi, ui.id_baris("panel_guru_aktif"))
-    label_info = html.escape("Apa yang terjadi saat mati? (%s)" % pl.DEFINISI["panel_guru_aktif"][2], quote=True)
+    baris = _baris(isi, ui.id_baris("honor_guru_aktif"))
+    label_info = html.escape("Apa yang terjadi saat mati? (%s)" % pl.DEFINISI["honor_guru_aktif"][2], quote=True)
     assert 'aria-label="%s"' % label_info in baris
     assert "Angka aturan les diatur di" in baris
 
@@ -196,17 +196,17 @@ def test_induk_yang_tampil_setelah_anak_ditolak_saat_validasi(monkeypatch):
 
 
 def test_sakelar_pensiun_tanpa_kartu_dan_tanpa_penanda_rilis_materi():
-    # Lima gerbang materi + cetak ringkas dipensiunkan 15 Des 2026: tidak tampil, tidak bisa dikirim lewat form.
+    # Gerbang materi, cetak ringkas, dan sepuluh sakelar les dipensiunkan 15 Des 2026: tidak tampil, tidak bisa dikirim.
     isi = _bagian().tabel
     assert "admin-sakelar-rilis" not in isi and "admin-sakelar-catatan" not in isi
-    for nama in fs.NAMA_PENSIUN:
-        assert 'id="%s"' % ui.id_kartu(nama) not in isi, nama
+    for nama in fs.NAMA_PENSIUN + pl.KUNCI_PENSIUN:
+        assert 'id="%s"' % ui.id_kartu(nama) not in isi and 'id="%s"' % ui.id_baris(nama) not in isi, nama
         assert 'name="%s"' % nama not in isi, nama
         assert nama not in ui.URUTAN, nama
 
 
 def test_data_label_dan_data_akibat_ter_escape_untuk_sakelar_les(monkeypatch):
-    kunci = "panel_guru_aktif"
+    kunci = "honor_guru_aktif"
     jenis, bawaan, _label, batas = pl.DEFINISI[kunci]
     monkeypatch.setitem(pl.DEFINISI, kunci, (jenis, bawaan, XSS, batas))
     isi = _bagian(les=_nilai_les(**{kunci: True})).tabel

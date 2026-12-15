@@ -1,7 +1,7 @@
 """Rute admin Unggah contoh soal Lomba (P7g-2): unggah, hapus, dan unduh berkas privat.
 
-Gerbang tiap rute: sakelar `lomba_unggah_aktif` hidup DAN pengelola. Selain itu 404 identik (`h._tidak_ada`) tanpa
-membaca body, tanpa menyentuh folder, dan tanpa membuat DB. Basic boleh unduh (baca), tidak boleh tulis (403).
+Gerbang tiap rute: pengelola. Selain itu 404 identik (`h._tidak_ada`) tanpa membaca body, tanpa menyentuh folder, dan
+tanpa membuat DB. Alat kerja admin, jadi tetap terbuka walau Latihan Lomba (`OSN_LOMBA`) dimatikan untuk anak. Basic boleh unduh (baca), tidak boleh tulis (403).
 Urutan POST unggah; tiap langkah yang gagal berhenti tanpa tulis, dan satu finally membersihkan semua sementara:
 1 gerbang; 2 sesi berkuki dan asal sama (403); 3 Content-Type multipart dengan boundary (400);
 4 Transfer-Encoding (400), Content-Length tunggal 1..batas (413), keduanya tanpa membaca body;
@@ -29,12 +29,10 @@ import lomba_contoh_dasar as dasar
 import lomba_contoh_peta as peta
 import lomba_contoh_status as status
 import lomba_contoh_unggah as unggah
-import pengaturan_les
 import time
 
 _log = logging.getLogger(__name__)
 
-KUNCI_SAKELAR = "lomba_unggah_aktif"
 SKRIP_UNGGAH = pages.SKRIP_UNGGAH  # disambung ke CSP lewat skrip_tambahan di _halaman_admin dan _kirim_privat
 DOMAIN_TOKEN = b"admin-lomba-contoh-v1:"
 AKSI_UNGGAH = "unggah"
@@ -80,18 +78,8 @@ class _TidakAda(Exception):
     """Gerbang, id, atau berkas tidak dikenal: 404 identik."""
 
 
-def _sakelar_hidup() -> bool:
-    try:
-        return pengaturan_les.nilai(KUNCI_SAKELAR) is True
-    except (sqlite3.Error, OSError, ValueError, KeyError):
-        _log.warning("sakelar unggah contoh lomba tidak terbaca; dianggap mati")
-        return False
-
-
 def _gerbang(penangan):
-    """Principal pengelola bila sakelar hidup; None = 404 identik. Tidak pernah membaca body."""
-    if not _sakelar_hidup():
-        return None
+    """Principal pengelola; None = 404 identik. Tidak pernah membaca body."""
     return h._principal_admin(penangan)
 
 
@@ -401,9 +389,7 @@ def tangani_post(penangan, jalur: str) -> bool:
 
 def isi_tab_bank(penangan, principal, hasil: Optional[str], ringkasan: Sequence[Mapping],
                  pemakaian: Mapping[str, int]) -> str:
-    """Tab Bank soal: bank kode dan bank draf, kartu unggah, dan tabel berkas. Sakelar mati = tanpa unggah, draf, atau DB."""
-    if not _sakelar_hidup():
-        return halaman.halaman_bank(ringkasan, pemakaian)
+    """Tab Bank soal: bank kode dan bank draf, kartu unggah, dan tabel berkas."""
     token_unggah, token_hapus = _tokens(penangan, principal)
     bacaan = _bacaan_tab()
     tambahan = pages.bagian_unggah(bacaan["berkas"], token_unggah, token_hapus, hasil, draf=bacaan["draf"],

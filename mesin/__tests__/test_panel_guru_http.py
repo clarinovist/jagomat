@@ -1,11 +1,10 @@
-"""Panel Guru baru (/guru, sakelar panel_guru_aktif) lewat HTTP nyata: sakelar mati = beranda lama, hidup = beranda
-mockup tanpa data guru lain. Data sintetis dari test_guru_jadwal_http (jam AWAL 23 Nov 2026 10.00 WIB)."""
+"""Panel Guru (/guru) lewat HTTP nyata: beranda mockup, profil murid, dan detail kelompok tanpa data guru lain.
+Data sintetis dari test_guru_jadwal_http (jam AWAL 23 Nov 2026 10.00 WIB)."""
 from __future__ import annotations
 
 import pytest
 
 import admin_store
-import guru_panel_http
 import guru_pertemuan_dasar as dasar
 import schema_jadwal
 import schema_tagihan_catatan
@@ -30,17 +29,7 @@ def jadwal(server, jam):  # noqa: F811
     return _isi_contoh(server)
 
 
-@pytest.fixture()
-def hidup(monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-
-
-def test_sakelar_mati_beranda_lama(server, jadwal):
-    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
-    assert kode == 200 and PENANDA_LAMA in isi and "pg-tata" not in isi
-
-
-def test_sakelar_hidup_beranda_baru_tanpa_data_guru_lain(server, jadwal, jam, hidup):
+def test_beranda_tanpa_data_guru_lain(server, jadwal, jam):
     jam.nilai = "2026-11-24T01:55:00"  # Selasa 08.55 WIB, Mini Alfa mulai 09.00
     kode, isi, _ = server.minta("/guru", auth=AKUN_A)
     assert kode == 200 and PENANDA_LAMA not in isi
@@ -55,34 +44,20 @@ def test_sakelar_hidup_beranda_baru_tanpa_data_guru_lain(server, jadwal, jam, hi
     assert kode == 200 and LOKASI_MEET not in isi_b and "Mini Alfa" not in isi_b
 
 
-def test_masuk_kelas_tidak_tampil_di_luar_jendela(server, jadwal, jam, hidup):
+def test_masuk_kelas_tidak_tampil_di_luar_jendela(server, jadwal, jam):
     jam.nilai = "2026-11-24T00:30:00"  # 07.30 WIB: jendela 10 menit belum buka
     _, isi, _ = server.minta("/guru", auth=AKUN_A)
     assert "Mini Alfa · Mini Class" in isi and LOKASI_MEET not in isi and "Masuk kelas mulai 08.50" in isi
 
 
-def test_tampilan_latihan_dan_admin_tetap_lama(server, jadwal, hidup):
+def test_tampilan_latihan_dialihkan_dan_admin_tetap_di_panel_admin(server, jadwal):
     kode, _, hdr = minta_mentah(server, "/guru?tampilan=latihan", akun=AKUN_A)
     assert kode == 303 and hdr.get("Location") == "/guru"
     _, isi_admin, _ = server.minta("/guru", auth=AKUN_ADMIN)  # dialihkan ke /admin seperti sebelumnya
     assert "pg-tata" not in isi_admin and "Halo," not in isi_admin
 
 
-@pytest.fixture()
-def profil_hidup(monkeypatch):
-    import guru_murid_http
-    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
-
-
-def test_laporan_murid_404_saat_panel_mati_walau_profil_hidup(server, jadwal, profil_hidup):
-    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
-    kode, isi, _ = server.minta("/guru/murid/" + jadwal["ord_beta"] + "/laporan", auth=AKUN_A)
-    assert (kode, isi) == acuan[:2]
-    _, profil, _ = server.minta("/guru/murid/" + jadwal["ord_beta"], auth=AKUN_A)
-    assert "/laporan" not in profil and "pg-tata" not in profil
-
-
-def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hidup):
+def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal):
     jalur = "/guru/murid/" + jadwal["ord_beta"]
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
     assert kode == 200 and "Anak Sintetis Beta" in isi and "Menu Panel Guru" in isi
@@ -91,7 +66,7 @@ def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hi
     assert kode == 200 and "Kembali ke profil Anak Sintetis Beta" in isi and "belum terbit" in isi
 
 
-def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal, profil_hidup, hidup):
+def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal):
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
     assert acuan[0] == 404
     for jalur in ("/guru/murid/" + jadwal["ord_beta"] + "/laporan", "/guru/murid/" + jadwal["ord_beta"],
@@ -102,17 +77,8 @@ def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal, profil_
         assert "Anak Sintetis Beta" not in isi
 
 
-def test_laporan_murid_saat_sakelar_profil_mati_404(server, jadwal):
-    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
-    kode, isi, _ = server.minta("/guru/murid/" + jadwal["ord_beta"] + "/laporan", auth=AKUN_A)
-    assert (kode, isi) == acuan[:2]
-
-
-def test_detail_mini_class_tabel_anak_hanya_saat_panel_hidup(server, jadwal, jam, monkeypatch):
+def test_detail_mini_class_memuat_tabel_anak_tanpa_anak_kelompok_lain(server, jadwal, jam):
     jalur = "/guru/kelas/" + jadwal["kid_a"]
-    _, mati, _ = server.minta(jalur, auth=AKUN_A)
-    assert "Anak di kelompok ini" not in mati and "pg-tata" not in mati
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     jam.nilai = "2026-11-24T01:55:00"  # 5 menit sebelum pertemuan 24 Nov 09.00 WIB
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
     assert kode == 200 and "Anak di kelompok ini" in isi and "Anak Sintetis Alfa" in isi
@@ -176,7 +142,6 @@ def test_jauh_di_depan_ambang_25_poin():
 @pytest.fixture()
 def usul(server, jadwal, jam, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setenv("JADWAL_PRIVATE_DB", str(tmp_path / "jadwal-private.db"))
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     asli = guru_kelompok_tabel.tabel
 
     def palsu(kon, kelompok_id, detail, nama, guru_id, kini):
@@ -243,22 +208,14 @@ def _terkirim(siswa_id, sesi_id):
     return isi.decode() if isi else ""
 
 
-def test_komentar_guru_tampil_di_anak_hanya_setelah_selesai_dan_sakelar_hidup(server, periksa, monkeypatch):
-    import pengaturan_les
-    nilai_asli = pengaturan_les.nilai
-    hidup = {"v": False}
-    monkeypatch.setattr(pengaturan_les, "nilai",
-                        lambda k: hidup["v"] if k == "panel_guru_aktif" else nilai_asli(k))
+def test_komentar_guru_tampil_di_anak_hanya_setelah_selesai_diperiksa(server, periksa):
     sesi = periksa["sesi"]
     token = _token_halaman(server, sesi)
     komentar = "<b>Tabel</b> nilai tempat & satuan"
     _kirim(server, sesi, _isian(token, sesi, "simpan", bahas=(1,), komentar=komentar))
-    hidup["v"] = True
     assert "Catatan dari" not in _terkirim(periksa["beta"], sesi)  # disimpan, belum selesai diperiksa
     token = _token_halaman(server, sesi)
     _kirim(server, sesi, _isian(token, sesi, "selesai", bahas=(1,), komentar=komentar))
     isi = _terkirim(periksa["beta"], sesi)
     assert "Catatan dari" in isi and "<b>Soal 1</b>" in isi
     assert "&lt;b&gt;Tabel&lt;/b&gt; nilai tempat &amp; satuan" in isi and "<b>Tabel</b>" not in isi
-    hidup["v"] = False
-    assert "Catatan dari" not in _terkirim(periksa["beta"], sesi)

@@ -15,6 +15,7 @@ def server(tmp_path, monkeypatch):
     srv.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_get_form_otomatis_tidak_menulis_atau_meminta_variasi(server):
     with server.buka() as kon:
         sebelum = tuple(kon.iterdump())

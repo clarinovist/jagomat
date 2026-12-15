@@ -47,6 +47,7 @@ def server(tmp_path, monkeypatch):
     srv.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_default_dan_navigasi_empat_tujuan_berbasis_maksud(server):
     kode, isi, _ = server.minta(f"/anak/{server.anak}", auth=("guru", SANDI_GURU))
     assert kode == 200
@@ -81,13 +82,13 @@ def test_prg_siklus_dan_riwayat_selalu_eksplisit(server):
     kode, tajuk, _ = _mentah(
         server, f"/sesi/{sesi}/batalkan", data={"alasan": "Regresi sintetis"},
     )
-    assert kode == 303 and tajuk["Location"] == f"/anak/{server.anak}?section=rencana"
+    assert kode == 303 and tajuk["Location"] == f"/guru/anak/{server.anak}?tab=diagnosis&pesan=sesi-dibatalkan"
 
     with server.buka() as kon:
         manual = database.buat_sesi(kon, server.anak, seed=901, jumlah_soal=1)
     kode, tajuk, _ = _mentah(server, f"/sesi/{manual}/cabut-tautan", data={})
     assert kode == 303
-    assert tajuk["Location"].startswith(f"/anak/{server.anak}?section=riwayat")
+    assert tajuk["Location"].startswith(f"/guru/anak/{server.anak}?tab=diagnosis")
 
 
 @pytest.mark.parametrize(

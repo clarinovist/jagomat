@@ -152,9 +152,9 @@ def admin(transfer):
 
 @pytest.fixture()
 def sakelar_fitur(transfer):
-    """Nyalakan sakelar yang SUDAH ada (honor, izin guru, tawaran pengganti) supaya URL lamanya menjawab."""
+    """Nyalakan sakelar yang SUDAH ada (honor, tawaran pengganti) supaya URL lamanya menjawab."""
     with sqlite3.connect(database.BAWAAN) as kon:
-        pengaturan_les.simpan(kon, {"honor_guru_aktif": "1", "izin_guru_aktif": "1", "pengganti_tawar_aktif": "1"},
+        pengaturan_les.simpan(kon, {"honor_guru_aktif": "1", "pengganti_tawar_aktif": "1"},
                               oleh="admin_sintetis", kini="2026-12-02 10.00.00")
     return transfer
 

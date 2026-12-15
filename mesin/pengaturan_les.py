@@ -5,7 +5,8 @@ per perubahan (kunci, nilai teks, waktu, admin); baris terbaru per kunci berlaku
 ada, atau nilai tersimpan tidak lolos validasi = nilai BAWAAN (gagal aman ke perilaku yang sudah diuji). Baca memakai
 koneksi `mode=ro` + `query_only` per panggilan (tanpa cache), jadi perubahan admin berlaku di permintaan berikutnya.
 
-Sakelar fitur di sini bekerja BERSAMA konstanta kode (`GURU_TUGAS_AKTIF` dsb.): fitur hidup hanya bila keduanya hidup.
+Sakelar yang fiturnya sudah permanen hidup dipensiunkan (`KUNCI_PENSIUN`): kuncinya tidak dibaca lagi, baris lamanya
+dibiarkan di tabel supaya image sebelum pensiun tetap membaca nilai terakhirnya.
 Batas keamanan/privasi (ukuran/jenis foto, coretan, metadata) sengaja TIDAK ada di sini.
 """
 from __future__ import annotations
@@ -43,22 +44,12 @@ DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
 KUNCI_BOBOT_BINTANG = {k: "bobot_bintang_" + k for k in _bintang.KOMPONEN}
 # kunci -> (jenis, bawaan, label, (min, maks) untuk angka / panjang untuk teks)
 DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
-    "guru_tugas_aktif": (BOOL, True, "Ruang Anak les (tugas guru, Masuk kelas, lencana, Paket selesai)", (0, 1)),
-    "cek_ulang_aktif": (BOOL, True, "Cek ulang gratis setelah paket + Laporan Perkembangan", (0, 1)),
-    "wa_antrean_aktif": (BOOL, True, "Antrean Pesan WhatsApp untuk admin", (0, 1)),
-    "jadwal_tetap_aktif": (BOOL, True, "Jadwal tetap guru + peta kapasitas (Ketersediaan guru)", (0, 1)),
-    "izin_guru_aktif": (BOOL, False, "Izin guru + guru pengganti", (0, 1)),
     "private_otomatis_aktif": (BOOL, False, "Jadwal Private: orang tua pilih jam kosong, guru dipilih otomatis", (0, 1)),
-    "profil_murid_guru_aktif": (BOOL, False, "Panel Guru: Murid saya + profil murid", (0, 1)),
-    "laporan_lengkap_aktif": (BOOL, False, "Laporan Perkembangan lengkap + catatan guru akhir paket", (0, 1)),
-    "panel_guru_aktif": (BOOL, False, "Panel Guru baru: beranda Halo, jadwal hari ini, Perlu kamu kerjakan, menu samping", (0, 1)),
     "pengganti_tawar_aktif": (BOOL, False, "Kelas pengganti v2: tawar-terima-konfirmasi + akses terbatas pengganti", (0, 1)),
     "honor_guru_aktif": (BOOL, False, "Modul honor guru: aturan admin, rekening, dan Riwayat & Honor Panel Guru", (0, 1)),
     KUNCI_HONOR_MINI_IZIN: (BOOL, False, "Anak Mini Class yang izin tetap dihitung honornya", (0, 1)),
     "notifikasi_guru_aktif": (BOOL, False, "Notifikasi Panel Guru, WA admin ke guru, dan serah terima murid pindahan", (0, 1)),
-    "ulangi_soal_aktif": (BOOL, False, "Ulangi soal salah Latihan Harian (pelanggan Jagoan Plus)", (0, 1)),
     "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
-    "lomba_unggah_aktif": (BOOL, False, "Lomba: unggah contoh soal (berkas privat admin)", (0, 1)),
     "lomba_fokus_aktif": (BOOL, False, "Lomba: Latihan Fokus (soal yang perlu diulang) untuk anak", (0, 1)),
     "ortu_bantu_ai_aktif": (BOOL, False,
                             "Halaman orang tua: tombol Bantu jelaskan dengan AI (menyalin pertanyaan, tanpa memanggil AI)",
@@ -91,6 +82,14 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
 }
 
 
+# Sakelar yang dipensiunkan 15 Des 2026 (fiturnya permanen hidup). Namanya tidak boleh dipakai ulang: baris lama di DB
+# produksi masih ada dan akan terbaca sebagai nilai kunci baru.
+KUNCI_PENSIUN = (
+    "guru_tugas_aktif", "cek_ulang_aktif", "wa_antrean_aktif", "jadwal_tetap_aktif", "izin_guru_aktif",
+    "profil_murid_guru_aktif", "laporan_lengkap_aktif", "panel_guru_aktif", "ulangi_soal_aktif", "lomba_unggah_aktif",
+)
+if set(KUNCI_PENSIUN) & set(DEFINISI):
+    raise RuntimeError("Nama kunci pengaturan les yang sudah dipensiunkan tidak boleh dipakai ulang.")
 # BOOL yang diatur sebagai pilihan Ya/Tidak di Aturan les, bukan sakelar fitur di halaman Sakelar.
 KUNCI_PILIHAN_ATURAN = (KUNCI_HONOR_MINI_IZIN,)
 KUNCI_SAKELAR_LES = tuple(

@@ -381,7 +381,7 @@ def test_mencabut_tautan_membuatnya_tidak_bisa_dipakai(server):
     )
     assert kode == 200
     assert "Tautan sesi dicabut" in isi
-    assert f"Sesi #{sesi_id}" in isi
+    assert f'id="sesi-{sesi_id}"' in isi
     with s.buka() as kon:
         assert share_links.aktif(kon, sesi_id) is False
 

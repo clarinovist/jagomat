@@ -121,11 +121,8 @@ def tampilan(principal, pertemuan: dict, kini: str) -> Optional[dict]:
 
 
 def _sumber(principal, pertemuan: dict, topik: str, opsi) -> str:
-    """Asal tugas saat dibuat: `peta` hanya bila Panel Guru hidup dan topik ada di himpunan "Disarankan" yang tampil."""
+    """Asal tugas saat dibuat: `peta` hanya bila topik ada di himpunan "Disarankan" yang tampil di form."""
     try:
-        import pengaturan_les
-        if pengaturan_les.nilai("panel_guru_aktif") is not True:
-            return dasar.SUMBER_BANK
         import guru_panel_sesi
         return (dasar.SUMBER_PETA if topik in set(guru_panel_sesi.disarankan(principal.id_akun, pertemuan, opsi))
                 else dasar.SUMBER_BANK)

@@ -1,7 +1,7 @@
-"""Panel Guru baru di `/guru` (beranda mockup 28 Nov), di balik sakelar Pengaturan les `panel_guru_aktif` (bawaan MATI).
+"""Panel Guru baru di `/guru` (beranda mockup 28 Nov), permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026).
 
-Hanya peran guru; admin tetap dialihkan ke /admin oleh `teacher_http`. Sakelar mati = beranda
-latihan lama (byte sama); sakelar hidup = Panel Guru v2 dan `?tampilan=latihan` dialihkan 303 ke `/guru` (P8c). Guru dari sesi (`principal.id_akun`), tidak pernah dari URL. Tautan Masuk kelas guru dibaca
+Hanya peran guru; admin tetap dialihkan ke /admin oleh `teacher_http`. `?tampilan=latihan` dialihkan 303 ke `/guru` (P8c).
+Beranda latihan lama hanya untuk mode lokal tanpa sandi (tanpa `principal`). Guru dari sesi (`principal.id_akun`), tidak pernah dari URL. Tautan Masuk kelas guru dibaca
 server (kelompok: `jadwal_kelompok.lokasi`; Private: ruang guru ini) dan divalidasi `jadwal_tautan`; hanya tampil dalam
 jendela `menit_buka_kelas` sebelum mulai s.d. selesai. Ini halaman guru sendiri, jadi tautan boleh dirender.
 """
@@ -16,15 +16,15 @@ import kelas_dasar as dasar
 import pesanan_alur as alur
 
 _log = logging.getLogger(__name__)
-SAKELAR = "panel_guru_aktif"
+PANEL_GURU_AKTIF = True  # gerbang rilis: permanen hidup; hanya bisa dimatikan lewat rilis
 TAMPILAN_LATIHAN = "latihan"
 TAHUN_TGL_MIN = 1970
 TAHUN_TGL_MAKS = 2100
 
 
 def aktif() -> bool:
-    import pengaturan_les
-    return pengaturan_les.nilai(SAKELAR) is True
+    """Gerbang rilis: konstanta kode, dibaca saat dipanggil (monkeypatch tes berlaku)."""
+    return PANEL_GURU_AKTIF is True
 
 
 def _kini() -> str:
@@ -305,7 +305,7 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
 
 
 def tangani_beranda(penangan, jalur_penuh: str, pesan: str) -> bool:
-    """True bila Panel Guru yang menjawab /guru; False = sakelar mati, pemanggil memakai beranda latihan lama."""
+    """True bila Panel Guru yang menjawab /guru; False = mode lokal tanpa sandi, pemanggil memakai beranda latihan lama."""
     import urllib.parse
     import lembaga_http
     principal = penangan._principal()

@@ -112,9 +112,8 @@ def test_form_semua_materi_tanpa_pilihan_profil(server):
     )
     assert kode == 200
     assert 'name="profil_parameter"' not in isi
-    assert 'value="aritmatika-lanjut"' in isi
-    assert '<option value="pola-bilangan" selected>' in isi
-    assert 'Jagomat memilih cakupan yang sesuai' in isi
+    assert '<option value="aritmatika-lanjut">' in isi
+    assert '<option value="pola-bilangan">' in isi
 
 
 def test_profil_hilang_dipilih_otomatis_dan_ganda_ditolak(server):
@@ -145,6 +144,7 @@ def test_manual_lintas_profil_resource_asing_404_identik_tanpa_efek(server):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_laporan_konteks_dari_reducer_tanpa_persen_atau_efek_get(server):
     from datetime import date, timedelta
     from test_mastery_context import _sesi

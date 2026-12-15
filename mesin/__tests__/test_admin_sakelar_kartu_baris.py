@@ -1,4 +1,4 @@
-"""Kartu bergaya baris di Pengaturan layanan (mockup sakelar): area Pesan, pembayaran, pendaftaran, dukungan."""
+"""Kartu bergaya baris di Pengaturan layanan (mockup sakelar): pembayaran, pendaftaran, dukungan."""
 import re
 
 import admin_launch_pages as launch
@@ -57,24 +57,6 @@ def _baris_ubah(isi):
 def _kartu(isi, sid):
     awal = isi.index('<section class="admin-kartu admin-kartu-baris" id="%s"' % sid)
     return isi[awal:isi.index("</section>", awal) + len("</section>")]
-
-
-def test_wa_antrean_aktif_pindah_ke_area_pesan_di_antara_latihan_dan_panel_guru():
-    urutan = [id_ for id_, _judul, _anggota in sak.AREA]
-    areas = {id_: (judul, anggota) for id_, judul, anggota in sak.AREA}
-
-    assert areas["pesan"] == ("Pesan", ("wa_antrean_aktif",))
-    assert "wa_antrean_aktif" not in areas["kelas-jadwal"][1]
-    assert urutan[urutan.index("latihan-harian"):urutan.index("panel-guru") + 1] == [
-        "latihan-harian", "pesan", "panel-guru"]
-
-
-def test_area_pesan_dirender_berurutan_setelah_latihan_harian():
-    daftar = [fs.Sakelar(n, True, 1, "db") for n in fs.NAMA_SAKELAR]
-    isi = sak.bagian(daftar, boleh=frozenset(fs.NAMA_SAKELAR), token=("c", "t")).tabel
-
-    assert '<h2>Pesan</h2>' in isi
-    assert isi.index('id="latihan-harian"') < isi.index('id="pesan"') < isi.index('id="panel-guru"')
 
 
 def test_kartu_pembayaran_satu_baris_dengan_ubah_status_terlipat_dan_teknis_di_dalamnya():

@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database  # noqa: E402
 import auth  # noqa: E402
 import llm  # noqa: E402
+from child_header import nama_akun  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
 
 SANDI_A = "sandi-ortu-a-1234567"
@@ -243,16 +244,22 @@ def test_admin_melihat_semua_keluarga(dua_keluarga):
 
 def test_dashboard_guru_hanya_anaknya(dua_keluarga):
     s, ids = dua_keluarga
-    kode, isi, _ = s.minta("/", auth=("ortu-a", SANDI_A))
+    kode, isi, _ = s.minta("/akun?section=siswa", auth=("ortu-a", SANDI_A))
     assert kode == 200
     assert "BimaA" in isi
     assert "RaraB" not in isi
+    kode, isi, _ = s.minta("/", auth=("ortu-a", SANDI_A))
+    assert kode == 200 and "RaraB" not in isi
+    # Daftar murid dan tugas membaca database jadwal, yang tidak disiapkan fixture ini; cukup dipastikan tidak bocor.
+    for jalur in ("/guru/murid", "/guru/tugas-penilaian"):
+        assert "RaraB" not in s.minta(jalur, auth=("ortu-a", SANDI_A))[1], jalur
 
 
-def test_dashboard_guru_menampilkan_badge_pendamping(dua_keluarga):
+def test_dashboard_guru_menyebut_panel_guru_dan_nama_akun(dua_keluarga):
     s, ids = dua_keluarga
     _, isi, _ = s.minta("/", auth=("ortu-a", SANDI_A))
-    assert ">Guru</span>" in isi
+    assert "<small>Panel Guru</small>" in isi
+    assert 'aria-label="Akun %s"' % nama_akun("ortu-a") in isi
 
 
 def test_admin_diarahkan_ke_panel_semua_keluarga(dua_keluarga):

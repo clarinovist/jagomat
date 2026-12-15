@@ -148,6 +148,7 @@ def test_konfirmasi_ulang_setelah_perubahan_menambah_tepat_satu_baris(server):
     assert _jumlah_konfirmasi(s) == 2
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_arti_kode_memuat_ketujuh_kode_dari_kamus_ortu(server):
     # Arrange / Act
     isi = _halaman_tinjau(server, server.sesi_dua)
@@ -164,6 +165,7 @@ def test_arti_kode_memuat_ketujuh_kode_dari_kamus_ortu(server):
         assert html.escape(arti) in teks
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tambah_foto_satu_tautan_per_kartu_menuju_lampiran(server):
     # Arrange
     sesi = server.sesi_dua

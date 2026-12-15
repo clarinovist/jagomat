@@ -117,6 +117,7 @@ def server(tmp_path, monkeypatch):
         s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_default_berikutnya_dan_latihan_manual_tetap_tersedia(server):
     with server.buka() as kon:
         sid = database.tambah_siswa(kon, 'Sintetis', pemilik='guru')
@@ -152,6 +153,7 @@ def test_http_default_berikutnya_dan_latihan_manual_tetap_tersedia(server):
     assert 'Tinjau hasil latihan' in isi and '>Mulai tinjau</a>' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_optin_manual_terkonfirmasi_memengaruhi_kartu_reducer(server):
     with server.buka() as kon:
         sid = database.tambah_siswa(kon, 'Sintetis', pemilik='guru')

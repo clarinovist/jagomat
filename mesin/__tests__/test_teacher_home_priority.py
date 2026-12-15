@@ -21,6 +21,8 @@ import reports  # noqa: E402
 import teacher_home_priority as P  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("tata_letak_guru_lama")  # beranda latihan lama
+
 
 def _urutan_nama(isi):
     return re.findall(r'<h3 class="guru-nama-st">([^<]+)</h3>', isi)

@@ -13,8 +13,8 @@ from typing import Iterator, Optional, Sequence, Tuple
 
 import jadwal_dasar as jd
 
-# Gerbang rilis jadwal tetap guru. MATI = rute guru dan admin 404 identik, tidak ada peringatan. Dinyalakan di commit
-# rilis sisa mockup (Fase 1); fitur hidup hanya bila sakelar `jadwal_tetap_aktif` di Pengaturan les juga hidup.
+# Gerbang rilis jadwal tetap guru: permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026). MATI = rute guru dan
+# admin 404 identik, tidak ada peringatan.
 GURU_JADWAL_TETAP_AKTIF = True
 
 MAKS_BLOK = 14
@@ -48,13 +48,8 @@ _POLA_ANGKA_FORM = re.compile(r"[0-9]+")
 # --- gerbang ----------------------------------------------------------------------------
 
 def guru_jadwal_tetap_aktif() -> bool:
-    """Gerbang rilis: konstanta kode DAN sakelar Pengaturan les. Konstanta dibaca saat dipanggil (monkeypatch tes berlaku).
-
-    Satu-satunya I/O modul ini: `pengaturan_les.nilai` (baca-saja, gagal = nilai bawaan)."""
-    if GURU_JADWAL_TETAP_AKTIF is not True:
-        return False
-    import pengaturan_les
-    return pengaturan_les.nilai("jadwal_tetap_aktif") is True
+    """Gerbang rilis: konstanta kode, dibaca saat dipanggil (monkeypatch tes berlaku)."""
+    return GURU_JADWAL_TETAP_AKTIF is True
 
 
 # --- validasi blok ----------------------------------------------------------------------

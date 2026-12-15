@@ -224,9 +224,9 @@ def test_http_post_konfirmasi_menghapus_foto_dan_menampilkan_pesan(server):
         f"/sesi/{sesi_id}/hapus", auth=("guru", SANDI_GURU),
         data={"konfirmasi": "1"},
     )
-    # urllib mengikuti 303 ke /?pesan=... — halaman akhirnya memuat pesan.
+    # urllib mengikuti 303 ke tab Latihan & Diagnosis; pesannya lewat kode `sesi-dihapus`.
     assert kode == 200
-    assert f"Sesi {sesi_id} dihapus." in isi
+    assert "Sesi sudah dihapus." in isi
     with server.buka() as kon:
         n = kon.execute(
             "SELECT COUNT(*) FROM sesi WHERE id = ?", (sesi_id,)

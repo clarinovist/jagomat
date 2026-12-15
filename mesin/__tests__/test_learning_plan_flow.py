@@ -73,6 +73,7 @@ def server(tmp_path, monkeypatch):
         uji.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_pemetaan_dari_kartu_hingga_konfirmasi_dan_jeda(server):
     uji, siswa = server
     ident = ('guru', SANDI_GURU)

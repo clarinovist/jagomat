@@ -178,6 +178,7 @@ def server(tmp_path, monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_buat_sesi_drill_dengan_timer(server):
     """POST /sesi-baru/<id> dengan mode=drill + timer -> sesi drill."""
     db = server.db
@@ -579,9 +580,10 @@ def test_http_drill_alur_penuh_tanpa_kode_N(server):
         f"/sesi/{sesi_id}", auth=("guru", SANDI_GURU)
     )
     assert kode == 200
-    assert '>Jawaban tepat</span>' in isi, (
+    assert '>Benar</span>' in isi, (
         "guru melihat N padahal anak drill jawab benar tanpa cara"
     )
+    assert '<option value="N" selected' not in isi
     # Tidak ada kode N untuk soal ini
     assert 'class="kode N"' not in isi
 

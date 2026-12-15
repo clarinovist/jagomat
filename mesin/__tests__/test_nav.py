@@ -36,6 +36,7 @@ def server(tmp_path, monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_menu_pengguna_di_semua_halaman_guru(server):
     s, a, sesi_a = server
     for jalur in ("/", f"/sesi/{sesi_a}", f"/laporan/{a}", "/akun"):

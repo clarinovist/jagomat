@@ -102,7 +102,7 @@ stateDiagram-v2
   **Paket lanjutan** = order baru untuk paket yang pernah aktif (`kelas_masa.pernah_aktif`).
 - **Paket selesai** (`lencana_les`): pertemuan ke-8 sudah berakhir; membuka layar Paket selesai, lencana, dan
   catatan akhir paket guru.
-- **Cek ulang** (`cek_ulang`): `belum` → `berjalan` → `selesai`; butuh `cek_ulang_aktif` dan cek pembanding.
+- **Cek ulang** (`cek_ulang`): `belum` → `berjalan` → `selesai`; butuh `PAKET_BELAJAR`, `FUNNEL_AKTIF`, dan cek pembanding.
   Hasilnya jadi Laporan Perkembangan.
 
 ## 4. Tugas guru

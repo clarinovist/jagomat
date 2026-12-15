@@ -277,6 +277,7 @@ def test_banding_simulasi_hanya_dengan_simulasi_sebelumnya(s):
     assert "sebelumnya" not in re.sub(r"<style>.*?</style>", "", hasil_pertama.decode(), flags=re.S)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_halaman_guru_memisahkan_terbaik_per_mode_dan_grafik_persen(s):
     _selesaikan(s, None, 9, 5)
     simulasi = _selesaikan(s, "simulasi", 21, 20)
@@ -294,6 +295,7 @@ def test_halaman_guru_memisahkan_terbaik_per_mode_dan_grafik_persen(s):
 
 # --- guru: isian durasi ----------------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_guru_menyimpan_durasi_dan_kartu_menampilkannya(s):
     kode, header, _ = raw(s, f"/anak/{s.anak}/lomba/pengaturan",
                           dict(FORM_SAH, durasi_latihan="20", durasi_simulasi="90"), kredensial=GURU)
@@ -322,6 +324,7 @@ def test_durasi_kosong_berarti_bawaan_dan_kolom_tak_terkirim_mempertahankan_nila
     assert (kosong.durasi_latihan_detik, kosong.durasi_simulasi_detik) == (None, None)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("nilai", ["4", "181", "0", "abc", "20.5", "-5", "1e2", ANGKA_ARAB, "1000"])
 def test_durasi_tidak_sah_pesan_ramah_tanpa_menulis(s, nilai):
     raw(s, f"/anak/{s.anak}/lomba/pengaturan", dict(FORM_SAH, durasi_simulasi="45"), kredensial=GURU)

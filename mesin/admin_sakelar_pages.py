@@ -90,18 +90,11 @@ AREA = (
      ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF", "PAKET_BELAJAR")),
     ("pendaftaran-layanan", "Pendaftaran",
      ("DAFTAR_AKUN_ANAK", "DAFTAR_GURU")),
-    ("kelas-jadwal", "Kelas & jadwal",
-     ("jadwal_tetap_aktif", "izin_guru_aktif", "private_otomatis_aktif", "pengganti_tawar_aktif")),
-    ("ruang-anak", "Ruang Anak & laporan",
-     ("guru_tugas_aktif", "cek_ulang_aktif", "laporan_lengkap_aktif", "honor_guru_aktif")),
+    ("kelas-jadwal", "Kelas & jadwal", ("private_otomatis_aktif", "pengganti_tawar_aktif")),
     ("belajar", "Fitur belajar",
-     ("OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_unggah_aktif",
-      "lomba_fokus_aktif", "ortu_bantu_ai_aktif", "OSN_LOMBA_SASMO")),
-    ("latihan-harian", "Latihan Harian",
-     ("LATIHAN_HARIAN", "ulangi_soal_aktif", "xp_level_aktif")),
-    ("pesan", "Pesan", ("wa_antrean_aktif",)),
-    ("panel-guru", "Panel Guru",
-     ("panel_guru_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
+     ("OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_fokus_aktif", "ortu_bantu_ai_aktif", "OSN_LOMBA_SASMO")),
+    ("latihan-harian", "Latihan Harian", ("LATIHAN_HARIAN", "xp_level_aktif")),
+    ("panel-guru", "Panel Guru", ("honor_guru_aktif", "notifikasi_guru_aktif")),
 )
 KUNCI_LES = pl.KUNCI_SAKELAR_LES
 KODE_SAKELAR = frozenset(("tersimpan", "tetap"))
@@ -112,14 +105,10 @@ COPY_AKIBAT_LES = "Fiturnya disembunyikan; datanya tidak dihapus."
 # Baris turunan (anak -> induk): hanya tampilan menjorok; server tidak bergantung pada urutan ini.
 INDUK = {
     "PESANAN_TRANSFER_AKTIF": "FUNNEL_AKTIF",
-    "lomba_unggah_aktif": "OSN_LOMBA",
     "lomba_fokus_aktif": "OSN_LOMBA",
     "ortu_bantu_ai_aktif": "OSN_LOMBA",
     "OSN_LOMBA_SASMO": "OSN_LOMBA",
-    "ulangi_soal_aktif": "LATIHAN_HARIAN",
     "xp_level_aktif": "LATIHAN_HARIAN",
-    "profil_murid_guru_aktif": "panel_guru_aktif",
-    "notifikasi_guru_aktif": "panel_guru_aktif",
 }
 
 

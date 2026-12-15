@@ -223,6 +223,7 @@ def test_renderer_profil_dan_laporan_meloloskan_escape_catatan_level():
     assert "&lt;script&gt;" in laporan
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_profil_dan_laporan_menjelaskan_histori_beda_level_tanpa_mutasi(server):
     server_uji, siswa_id = server
     with server_uji.buka() as kon:
@@ -337,6 +338,7 @@ def test_http_post_cta_membuat_pemetaan_level_aktif_tanpa_mengubah_histori(serve
     assert metadata[0]["sesi_id"] is not None
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_tidak_mengaku_mulai_dari_awal_setelah_pemetaan_aktif(server):
     server_uji, siswa_id = server
     with server_uji.buka() as kon:

@@ -248,7 +248,7 @@ def test_konfirmasi_gagal_membuka_kontrol_dan_mempertahankan_draf(server):
     assert Struktur(isi).tertutup(f'cara_{s.sid}')
     assert not Struktur(isi).tertutup(f'cek_pemahaman_{s.sid}')
     assert f'id="masalah-soal-{s.sid}"' in isi
-    assert 'Perlu ditinjau.</b>' in isi and 'Periksa catatan' in isi
+    assert 'Perlu ditinjau.</b>' in isi and '<details class="v2-rinci-t" open>' in isi
     with s.buka() as kon:
         assert tuple(kon.iterdump()) == sebelum
 

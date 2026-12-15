@@ -138,6 +138,7 @@ def server(tmp_path,monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_reset_filter_kembali_ke_anak_sama_tanpa_write(server):
     s,sid=server
     with s.buka() as kon: sebelum=tuple(kon.iterdump())

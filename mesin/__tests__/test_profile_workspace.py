@@ -190,6 +190,7 @@ def server(tmp_path, monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_rute_profil_mempertahankan_lookup_renderer_fasad(server, monkeypatch):
     s, anak, _ = server
     asli = web.halaman_anak
@@ -206,6 +207,7 @@ def test_rute_profil_mempertahankan_lookup_renderer_fasad(server, monkeypatch):
     assert panggilan == [anak]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize('query', ['section=asing','section=riwayat&halaman=0','section=riwayat&halaman=-1','section=riwayat&halaman=1&halaman=2','section=riwayat&mulai=2026-02-30','section=riwayat&mulai=2026-10-01&sampai=2026-09-01','section=riwayat&tinjauan=palsu','section=riwayat&jenis=hapus','section=riwayat&topik=%27%20OR%201%3D1--'])
 def test_query_invalid_ditolak_tanpa_write(server,query):
     s,anak,_=server

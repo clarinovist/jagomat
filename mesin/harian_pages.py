@@ -372,7 +372,7 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
     """Hasil satu sesi: jumlah benar dari jumlah soal. Tanpa peringkat, tanpa perbandingan dengan anak lain.
 
     `tampil_ajakan_ortu` (dihitung pemanggil: halaman orang tua tersedia dan anak belum tanpa batas) hanya
-    menampilkan kartu ajakan; tampilan saja, bukan gerbang akses. `ulangi_aktif` (sakelar `ulangi_soal_aktif`, dihitung
+    menampilkan kartu ajakan; tampilan saja, bukan gerbang akses. `ulangi_aktif` (dihitung
     pemanggil) menambah satu kalimat jumlah soal yang belum tepat; tanpa baris XP/streak (keputusan 30 Nov 2026).
     Sesi Ulangi memakai layar ini juga: `judul` menggantikan judul tingkat dan `kalimat_ulangi` (sisa antrean) menggantikan
     kalimat jumlah soal belum tepat.

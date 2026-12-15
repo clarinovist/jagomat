@@ -158,6 +158,7 @@ def test_riwayat_guru_tetap_terbuka_walau_penugasan_mati(s):
 
 # --- POST sukses -------------------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_post_sukses_menyimpan_dan_mengalihkan_303_dengan_pesan(s):
     _nyalakan(s, s.anak)
     kode, header, isi = _post(s, s.anak, {"aktif": "1", "target": "3"})

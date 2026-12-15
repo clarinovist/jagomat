@@ -64,10 +64,10 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
     isi = _semua(daftar, None)
     for nama in fs.NAMA_SAKELAR:
         assert reg.info(nama).label in isi and reg.info(nama).dampak in isi
-    hidup_bawaan = {kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL and data[1] is True}
-    assert len(hidup_bawaan) == 4  # Ruang Anak les, cek ulang, jadwal tetap, antrean WA
-    assert isi.count('<span class="admin-sakelar-status">Hidup</span>') == 1 + len(hidup_bawaan)
-    assert isi.count('<span class="admin-sakelar-status">Mati</span>') == len(ui.URUTAN) - 1 - len(hidup_bawaan)
+    # Sakelar yang tersisa dinyalakan saat Pemilik siap; yang bawaannya hidup sudah dijadikan permanen.
+    assert not any(data[1] for data in pl.DEFINISI.values() if data[0] == pl.BOOL)
+    assert isi.count('<span class="admin-sakelar-status">Hidup</span>') == 1
+    assert isi.count('<span class="admin-sakelar-status">Mati</span>') == len(ui.URUTAN) - 1
     # Sumber dan revisi hanya di lipatan "Apa yang terjadi saat mati?", bukan di baris status.
     assert "diatur admin di halaman ini. Revisi 3." in _baris(isi, ui.id_kartu("OSN_BANK_KALIMAT"))
     assert isi.count("nilai bawaan server, belum pernah diubah di sini. Revisi 0.") == len(fs.NAMA_SAKELAR) - 1
@@ -124,16 +124,16 @@ def test_tanpa_token_tampilan_baca_saja_tanpa_form_dan_tanpa_centang():
 
 
 def test_sakelar_les_centang_mengikuti_nilai_berlaku():
-    isi = _semua(_daftar(), les=_nilai_les(panel_guru_aktif=True, cek_ulang_aktif=False))
+    isi = _semua(_daftar(), les=_nilai_les(honor_guru_aktif=True, notifikasi_guru_aktif=False))
     centang = _centang(isi)
-    assert centang["panel_guru_aktif"] is True and centang["cek_ulang_aktif"] is False
+    assert centang["honor_guru_aktif"] is True and centang["notifikasi_guru_aktif"] is False
 
 
 def test_les_tak_terbaca_jujur_tanpa_menebak_mati():
     b = ui.bagian(_daftar(), boleh=SEMUA_BOLEH, token=TOKEN, les=None)
     assert "Tidak bisa dibaca" in b.tabel
     assert b.galat_les and "Sakelar Pengaturan les belum bisa dibaca" in b.galat_les
-    assert "panel_guru_aktif" not in _centang(b.tabel)
+    assert "honor_guru_aktif" not in _centang(b.tabel)
 
 
 def test_hasil_tak_dikenal_tidak_menampilkan_umpan_balik():
@@ -258,5 +258,5 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
     isi = _semua(_daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db")))
     assert '<h2>Penjualan</h2><span class="admin-badge">0/3 hidup</span>' in isi
-    assert '<h2>Kelas &amp; jadwal</h2><span class="admin-badge">1/4 hidup</span>' in isi
-    assert '<h2>Pesan</h2><span class="admin-badge bien">1/1 hidup</span>' in isi
+    assert '<h2>Kelas &amp; jadwal</h2><span class="admin-badge">0/2 hidup</span>' in isi
+    assert '<h2>Fitur belajar</h2><span class="admin-badge">1/5 hidup</span>' in isi

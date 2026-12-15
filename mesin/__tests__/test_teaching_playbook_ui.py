@@ -109,6 +109,7 @@ def test_slot_profil_mengikuti_pendekatan_dan_cta_tetap(konten):
     assert isi_draf.count('class="rencana-cta-utama-st"') == kosong.count('class="rencana-cta-utama-st"')
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_profil_http_meneruskan_peran_dan_fokus(tmp_path, monkeypatch, konten):
     import learning_cycle_ui as ui
     p = PutaranFokus(7, 'P3', (StatusFokus(FOKUS, 'perlu_dipelajari', pendekatan_berikutnya=PENDEKATAN),))

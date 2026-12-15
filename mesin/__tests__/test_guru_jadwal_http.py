@@ -118,6 +118,7 @@ def _hash(path) -> str:
 
 # --- H1: pemilik melihat data sendiri, tanpa id mentah ------------------------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_guru_pemilik_melihat_jadwal_dan_kelas_sendiri(server, jadwal):
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
     assert kode == 200
@@ -136,6 +137,7 @@ def test_guru_pemilik_melihat_jadwal_dan_kelas_sendiri(server, jadwal):
     assert "Anak Sintetis Beta" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_halaman_guru_tidak_membocorkan_id_mentah(server, jadwal):
     kelas_diharapkan = {
         "/guru/jadwal": {jadwal["kid_a"]},
@@ -232,6 +234,7 @@ def test_respons_guru_memakai_header_privat(server, jadwal):
 
 # --- H9: anggota dengan masa akses lewat diberi tanda teks, nama tetap tampil ------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_anggota_akses_habis_diberi_tanda_teks_dan_nama_tetap_tampil(server, jadwal):
     siswa = tambah_anak(server, "Anak Sintetis Epsilon", "guru", None)
     with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
@@ -248,6 +251,7 @@ def test_anggota_akses_habis_diberi_tanda_teks_dan_nama_tetap_tampil(server, jad
 
 # --- H7: DB admin belum dipasang atau rusak ------------------------------------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_db_admin_belum_dipasang_daftar_kosong_dan_detail_404(server):
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
     assert kode == 200 and "Belum ada jadwal." in isi
@@ -257,6 +261,7 @@ def test_db_admin_belum_dipasang_daftar_kosong_dan_detail_404(server):
     assert server.minta(KELAS_TIDAK_ADA, auth=AKUN_A)[:2] == acuan[:2]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_db_admin_rusak_diperlakukan_belum_siap(server):
     Path(admin_store.BAWAAN).write_bytes(b"bukan basis data " * 64)
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
@@ -267,6 +272,7 @@ def test_db_admin_rusak_diperlakukan_belum_siap(server):
 
 # --- H8: topbar guru ----------------------------------------------------------------------
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_topbar_guru_memuat_dua_tautan_baru_dan_admin_tidak(server, jadwal):
     _kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
     assert '<a href="/guru/jadwal" aria-current="page">Jadwal saya</a>' in isi
@@ -284,6 +290,7 @@ def test_topbar_guru_memuat_dua_tautan_baru_dan_admin_tidak(server, jadwal):
     assert "Jadwal saya" not in isi and "Kelas saya" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_latihan_tak_terbaca_nama_anak_memakai_placeholder(server, jadwal, monkeypatch, tmp_path):
     """latihan.db rusak (berkas ada, isinya bukan basis data): nama anak jadi placeholder, halaman tetap 200."""
     rusak = tmp_path / "latihan-rusak.db"
@@ -349,6 +356,7 @@ def _ringkasan_sesi(ke: int, aksi) -> dict:
     return {"ke": ke, "mulai": "2026-11-2%dT02:00:00" % ke, "menit": 60, "dibatalkan": False, "aksi": aksi}
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_jadwal_tampilkan_sudah_berlangsung_dengan_tautan_catat(server, jadwal):
     sesi = _sesi_kelompok(jadwal["kid_a"], 1)
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
@@ -358,6 +366,7 @@ def test_jadwal_tampilkan_sudah_berlangsung_dengan_tautan_catat(server, jadwal):
     assert f'href="{RUTE_PERTEMUAN}{sesi["id"]}">Catat</a>' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_setelah_dicatat_tampil_sudah_dicatat_dan_ubah_catatan(server, jadwal, berkas_catatan):
     sesi = _sesi_kelompok(jadwal["kid_a"], 1)
     _catat(aturan.kunci_pertemuan(jadwal["kid_a"], 1), sesi, jadwal["ord_alfa"], berkas_catatan)
@@ -367,6 +376,7 @@ def test_setelah_dicatat_tampil_sudah_dicatat_dan_ubah_catatan(server, jadwal, b
     assert f'href="{RUTE_PERTEMUAN}{sesi["id"]}">Ubah catatan</a>' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tanpa_berkas_catatan_tetap_catat_dan_tidak_membuat_berkas(server, jadwal, berkas_catatan):
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
     assert kode == 200 and TEKS_CATAT in isi
@@ -375,6 +385,7 @@ def test_tanpa_berkas_catatan_tetap_catat_dan_tidak_membuat_berkas(server, jadwa
     assert not berkas_catatan.exists()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_versi_skema_asing_tetap_200_dan_tampil_catat(server, jadwal, berkas_catatan):
     _pasang_versi_asing(berkas_catatan)
     sebelum = _hash(berkas_catatan)
@@ -385,6 +396,7 @@ def test_versi_skema_asing_tetap_200_dan_tampil_catat(server, jadwal, berkas_cat
     assert _hash(berkas_catatan) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_berkas_catatan_rusak_dianggap_belum_dicatat(server, jadwal, berkas_catatan):
     berkas_catatan.write_bytes(b"bukan basis data " * 64)
     sebelum = _hash(berkas_catatan)
@@ -393,6 +405,7 @@ def test_berkas_catatan_rusak_dianggap_belum_dicatat(server, jadwal, berkas_cata
     assert _hash(berkas_catatan) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_guru_b_tidak_melihat_pertemuan_guru_a(server, jadwal):
     sesi_alfa = _sesi_kelompok(jadwal["kid_a"], 1)
     sesi_gamma = _sesi_kelompok(jadwal["kid_b"], 1)
@@ -403,6 +416,7 @@ def test_guru_b_tidak_melihat_pertemuan_guru_a(server, jadwal):
     assert "Mini Alfa" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tanpa_pertemuan_berlangsung_tidak_memuat_bagian(server, jadwal, jam):
     jam.nilai = JAM_BELUM_ADA_BERLANGSUNG
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
@@ -411,6 +425,7 @@ def test_tanpa_pertemuan_berlangsung_tidak_memuat_bagian(server, jadwal, jam):
     assert RUTE_PERTEMUAN not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_detail_tautan_hanya_sesi_yang_boleh_dicatat(server, jadwal):
     sesi1 = _sesi_kelompok(jadwal["kid_a"], 1)
     sesi2 = _sesi_kelompok(jadwal["kid_a"], 2)
@@ -421,6 +436,7 @@ def test_detail_tautan_hanya_sesi_yang_boleh_dicatat(server, jadwal):
     assert f'href="{RUTE_PERTEMUAN}{sesi2["id"]}"' not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_detail_setelah_dicatat_tampil_ubah_catatan(server, jadwal, berkas_catatan):
     sesi = _sesi_kelompok(jadwal["kid_a"], 1)
     _catat(aturan.kunci_pertemuan(jadwal["kid_a"], 1), sesi, jadwal["ord_alfa"], berkas_catatan)
@@ -436,6 +452,7 @@ def _ubah_admin(sql: str, parameter) -> None:
         kon.commit()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_jadwal_pertemuan_digeser_sesudah_dicatat_tampil_belum_dicatat(server, jadwal, berkas_catatan):
     """Catatan menempel pada (kunci, mulai): slot yang digeser admin tidak mewarisi 'Sudah dicatat'."""
     sesi = _sesi_kelompok(jadwal["kid_a"], 1)
@@ -449,6 +466,7 @@ def test_jadwal_pertemuan_digeser_sesudah_dicatat_tampil_belum_dicatat(server, j
     assert "Sudah dicatat" not in isi and TEKS_UBAH not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_detail_pertemuan_digeser_sesudah_dicatat_tampil_belum_dicatat(server, jadwal, berkas_catatan):
     sesi = _sesi_kelompok(jadwal["kid_a"], 1)
     _catat(aturan.kunci_pertemuan(jadwal["kid_a"], 1), sesi, jadwal["ord_alfa"], berkas_catatan)
@@ -500,6 +518,7 @@ def test_detail_sesi_terkunci_tanpa_tautan(server, jadwal, jam):
     assert str(sesi1["id"]) not in ids and str(sesi2["id"]) in ids
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_privat_tercatat_tampil_sudah_dicatat(server, jadwal, berkas_catatan, jam):
     jam.nilai = JAM_PRIVAT_SUDAH_MULAI
     privat = _sesi_privat(jadwal["ord_beta"], 1)
@@ -510,6 +529,7 @@ def test_privat_tercatat_tampil_sudah_dicatat(server, jadwal, berkas_catatan, ja
     assert f'href="{RUTE_PERTEMUAN}{privat["id"]}">Ubah catatan</a>' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_privasi_tidak_membocorkan_kunci_setelah_privat_mulai(server, jadwal, jam):
     jam.nilai = JAM_PRIVAT_SUDAH_MULAI
     for jalur in ("/guru/jadwal", "/guru/kelas", "/guru/kelas/" + jadwal["kid_a"]):
@@ -524,6 +544,7 @@ def test_privasi_tidak_membocorkan_kunci_setelah_privat_mulai(server, jadwal, ja
     assert set(hrefs) == {jadwal["kid_a"]}  # hanya kelompok milik guru A, bukan sekadar jumlah yang cocok
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_setiap_tautan_catat_membuka_form_milik_guru(server, jadwal, jam):
     jam.nilai = JAM_PRIVAT_SUDAH_MULAI
     _kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)
@@ -601,6 +622,7 @@ def _meta_kelas(isi: str) -> dict:
 
 # T1: pertemuan berikut di `/guru/kelas` (daftar_kelas) memakai pertemuan aktif paling awal, atau copy kosong.
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kelas_saya_memuat_pertemuan_berikut_yang_aktif_paling_awal(server, jadwal):
     ke2 = _sesi_kelompok(jadwal["kid_a"], 2)
     ke3 = _sesi_kelompok(jadwal["kid_a"], 3)
@@ -610,6 +632,7 @@ def test_kelas_saya_memuat_pertemuan_berikut_yang_aktif_paling_awal(server, jadw
     assert f"Pertemuan berikut: {waktu_wib(ke3['mulai'])}" in _meta_kelas(isi)["Mini Alfa"]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kelas_saya_tanpa_pertemuan_mendatang_memuat_copy_kosong(server, jadwal):
     _buat_kelompok_tanpa_mendatang()
     kode, isi, _ = server.minta("/guru/kelas", auth=AKUN_A)
@@ -622,6 +645,7 @@ def test_kelas_saya_tanpa_pertemuan_mendatang_memuat_copy_kosong(server, jadwal)
 
 # T2: label "Dibatalkan" hanya pada pertemuan yang dibatalkan, di detail kelas dan di Jadwal saya.
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_detail_kelas_beri_label_dibatalkan_hanya_pada_sesi_yang_batal(server, jadwal):
     _batalkan_admin(_sesi_kelompok(jadwal["kid_a"], 2)["id"])
     _batalkan_admin(_sesi_kelompok(jadwal["kid_a"], 5)["id"])
@@ -633,6 +657,7 @@ def test_detail_kelas_beri_label_dibatalkan_hanya_pada_sesi_yang_batal(server, j
     assert isi.count(LABEL_DIBATALKAN) == 2
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_jadwal_saya_beri_label_dibatalkan_untuk_mini_dan_privat_yang_batal(server, jadwal):
     _batalkan_admin(_sesi_kelompok(jadwal["kid_a"], 2)["id"])
     _batalkan_admin(_sesi_privat(jadwal["ord_beta"], 3)["id"])
@@ -646,6 +671,7 @@ def test_jadwal_saya_beri_label_dibatalkan_untuk_mini_dan_privat_yang_batal(serv
 
 # T5: latihan.db dibuka mode ro. Berkas yang belum ada tidak boleh terbuat; nama anak jadi placeholder.
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_latihan_belum_ada_tidak_dibuat_dan_nama_anak_jadi_placeholder(server, jadwal, monkeypatch, tmp_path):
     hilang = tmp_path / "latihan-tidak-ada.db"
     monkeypatch.setattr(database, "BAWAAN", hilang)
@@ -673,6 +699,7 @@ def test_tautan_tugas_tidak_tampil_saat_gerbang_mati(server, jadwal, monkeypatch
     assert "/guru/tugas" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tautan_tugas_tampil_saat_gerbang_menyala(server, jadwal, monkeypatch):
     # Arrange
     import guru_tugas_aturan
@@ -701,6 +728,7 @@ def test_tautan_jadwal_tetap_tidak_tampil_saat_gerbang_mati(server, jadwal, monk
     assert "/guru/jadwal-tetap" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tautan_jadwal_tetap_tampil_saat_gerbang_menyala(server, jadwal, monkeypatch):
     # Arrange
     import guru_jadwal_tetap_aturan

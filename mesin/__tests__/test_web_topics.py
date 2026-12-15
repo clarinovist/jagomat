@@ -44,6 +44,7 @@ def server(tmp_path, monkeypatch):
 # ── Rute POST /sesi-baru (socket sungguhan) ─────────────────────────────
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_post_sesi_baru_prg_ke_halaman_anak_dengan_banner(server):
     """PRG buat sesi kini mendarat di /anak/<id> (feedback no. 6) — banner
     sukses + sesi baru disorot di history anak, bukan dashboard semua anak."""
@@ -81,6 +82,7 @@ def test_post_sesi_baru_mempertahankan_lookup_runtime_fasad(server, monkeypatch)
     assert panggilan == [(siswa_id, "pola-bilangan", "diagnostik")]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_post_sesi_baru_menyimpan_topik_eksplisit(server):
     with server.buka() as kon:
         siswa_id = database.tambah_siswa(kon, "Topik Eksplisit", pemilik="guru")
@@ -102,6 +104,7 @@ def test_post_sesi_baru_menyimpan_topik_eksplisit(server):
     assert topik == "pola-bilangan"
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_post_sesi_baru_tanpa_topik_pakai_bawaan_kanonik(server):
     """Form tanpa pilihan topik tetap menyimpan id kanonik — bukan nilai
     lama 'pola bilangan' dengan spasi."""
@@ -185,6 +188,7 @@ def test_semua_topik_ditawarkan_tetapi_kombinasi_profil_tidak_tersedia_ditolak(s
     assert "tidak tersedia" in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_siswa_level_teks_lama_tetap_ditawari_dan_bisa_membuat_sesi(server):
     """Profil teks warisan tidak menghalangi pilihan konfigurasi eksplisit."""
     with server.buka() as kon:
@@ -369,6 +373,7 @@ def test_murid_daftar_sesi_memuat_topik(db):
 # ── Alur penuh: guru buat → murid jawab → laporan guru ──────────────────
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_alur_guru_murid_jawab_laporan_bertopik(server):
     """Sesi bertopik eksplisit dilalui ujung ke ujung lewat socket:
     laporan tetap utuh dan topiknya tampil, bukan tercampur diam-diam."""
@@ -440,6 +445,7 @@ def test_siswa_p3_melihat_geometri_datar_di_dropdown(server):
         assert f'value="{topik}"' in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_siswa_p5_bisa_membuat_sesi_geometri_datar(server):
     """POST /sesi-baru geometri-datar → sesi tersimpan, lembar valid."""
     with server.buka() as kon:

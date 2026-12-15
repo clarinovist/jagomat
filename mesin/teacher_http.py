@@ -50,7 +50,7 @@ def tangani_beranda_get(
         return True
 
     pesan = (q.get("pesan") or [""])[0][:200]
-    import guru_panel_http  # Panel Guru baru (sakelar panel_guru_aktif); mati = beranda latihan lama
+    import guru_panel_http  # Panel Guru untuk guru yang masuk; mode lokal tanpa sandi = beranda latihan lama di bawah
     if guru_panel_http.tangani_beranda(penangan, jalur_penuh, pesan):
         return True
     try:

@@ -33,8 +33,7 @@ AKSI_USUL = "usul"
 BLOK_SENIN = "1@480-600"  # Senin 08.00-10.00
 BLOK_SELASA = "2@480-600"
 BLOK_RABU = "3@960-1080"  # Rabu 16.00-18.00
-JUDUL_SENIN = "Senin 08.00-10.00 WIB"
-JUDUL_RABU = "Rabu 16.00-18.00 WIB"
+JUDUL_SENIN = "<li><span>Senin</span><b>08.00–10.00</b></li>"
 KABAR_TERSIMPAN = "Usulan jadwal sudah diterima."
 KABAR_TIDAK_BISA_BACA = "belum bisa dibaca"
 POLA_TOKEN = re.compile(r'name="token" value="([^"]+)"')
@@ -299,7 +298,7 @@ def test_galat_baca_tampil_halaman_aman_tanpa_formulir(menyala, monkeypatch):
 
     assert kode == 200
     assert KABAR_TIDAK_BISA_BACA in isi
-    assert 'name="token"' not in isi and 'name="h1a_m"' not in isi
+    assert 'action="%s"' % RUTE not in isi and 'name="h1a_m"' not in isi
     assert "galat rahasia" not in isi
 
 
@@ -374,7 +373,8 @@ def test_nol_blok_usulan_kosong_menunggu_lalu_disetujui_mengosongkan(menyala, ja
     dasar.putus(usulan_id=usulan, putusan=dasar.PUTUSAN_SETUJU, admin_akun=id_akun(AKUN_ADMIN), dibuat=KINI)
     isi = _halaman(menyala)
     # K1: berlaku sejak Senin mulainya (30 Nov); sebelum itu jadwal lama masih berlaku.
-    assert JUDUL_SENIN in isi and "Mulai 30 Nov (sudah disetujui)" in isi and "Jadwal tetap dikosongkan" in isi
+    assert JUDUL_SENIN in isi and "Jadwal tetap dikosongkan" in isi
+    assert '<b>Mulai 30 Nov</b> <span class="v2-chip v2-c-hijau">Sudah disetujui</span>' in isi
     jam.nilai = "2026-11-30T03:00:00"
     isi = _halaman(menyala)
     assert "Jadwal tetap dikosongkan" in isi

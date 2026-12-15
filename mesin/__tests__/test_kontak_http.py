@@ -25,6 +25,7 @@ import kontak_akun  # noqa: E402
 import kontak_http  # noqa: E402
 import registration_contact  # noqa: E402
 import sessions  # noqa: E402
+from csp_test_kit import assert_skrip_inline_berhash, assert_tanpa_handler_inline  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji, _basic  # noqa: E402
 
 RUTE = "/akun/kontak"
@@ -116,11 +117,10 @@ def test_guru_melihat_form_kosong_dengan_copy_dan_token(server):
     assert re.search(r'name="wa"[^>]*value="[^"]', isi) is None
 
 
-def test_halaman_tanpa_javascript(server):
-    _kode, isi, _t = server.minta(RUTE, auth=AKUN_A)
-    badan = isi.split("<body", 1)[1]
-    assert "<script" not in badan
-    assert "onclick" not in badan.lower()
+def test_halaman_tanpa_handler_inline_dan_semua_skrip_berhash(server):
+    _kode, isi, tajuk = server.minta(RUTE, auth=AKUN_A)
+    assert_skrip_inline_berhash(tajuk, isi)
+    assert_tanpa_handler_inline(isi)
 
 
 def test_get_menampilkan_nomor_milik_sendiri_saja(server):
@@ -132,7 +132,7 @@ def test_get_menampilkan_nomor_milik_sendiri_saja(server):
 
 
 def test_pesan_sukses_hanya_dari_kode_tetap(server):
-    sukses = "Nomor WhatsApp sudah disimpan."
+    sukses = "Nomor WhatsApp tersimpan."
     _k, polos, _t = server.minta(RUTE, auth=AKUN_A)
     assert sukses not in polos
     _k, isi, _t = server.minta(RUTE + "?pesan=tersimpan", auth=AKUN_A)
@@ -152,7 +152,7 @@ def test_post_sah_menyimpan_di_akun_sesi_dan_redirect_tanpa_nomor(server):
     kode, isi, tajuk = _kirim(server, AKUN_A, "0812 3456 7890")
     assert kode == 303
     lokasi = tajuk.get("Location", "")
-    assert lokasi == "/akun/kontak?pesan=tersimpan"
+    assert lokasi == "/akun?pesan=wa-tersimpan#wa"
     assert WA_A not in lokasi and "812" not in lokasi
     assert isi == ""
     baris = _kontak(server, AKUN_A)
@@ -350,9 +350,11 @@ def test_nomor_tidak_ada_di_log_stdout_stderr_dan_location(server, capsys, caplo
         assert bentuk not in gabung
 
 
-def test_nomor_tidak_tampil_di_halaman_akun_atau_peran_lain(server):
+def test_nomor_hanya_tampil_di_isian_milik_sendiri(server):
     _kirim(server, AKUN_A, WA_A)
-    for jalur, akun in (("/akun", AKUN_A), ("/guru", AKUN_A), ("/akun", AKUN_ADMIN)):
+    _k, milik, _t = server.minta("/akun", auth=AKUN_A)
+    assert milik.count(WA_A) == 1 and f'name="wa" value="{WA_A}"' in milik
+    for jalur, akun in (("/guru", AKUN_A), ("/akun", AKUN_B), ("/guru", AKUN_B), ("/akun", AKUN_ADMIN)):
         _k, isi, _t = server.minta(jalur, auth=akun)
         assert WA_A not in isi, jalur
     _k, isi, _t = server.minta("/murid", auth=AKUN_MURID)

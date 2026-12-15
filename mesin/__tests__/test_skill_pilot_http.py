@@ -29,6 +29,7 @@ def server(tmp_path,monkeypatch):
     s.berhenti()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_pilih_buat_cetak_tinjau_konfirmasi(server):
     s,siswa=server
     kode,body,_=s.minta('/anak/%d?section=rencana'%siswa,auth=('guru',SANDI_GURU))
@@ -102,6 +103,7 @@ def test_pilot_tautan_anak_kirim_dan_cetak(server):
         assert cetak and LANGSUNG not in cetak.decode()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize('pengguna', ('guru','pengelola'))
 def test_pemulihan_http_owner_checkbox_dan_status_terpisah(server,pengguna,monkeypatch):
     import domain_clock

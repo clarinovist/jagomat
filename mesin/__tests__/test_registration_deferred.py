@@ -49,6 +49,7 @@ def test_pending_tanpa_variasi_tidak_boleh_berubah_jadi_pilihan(kasus):
         assert kon.execute('SELECT tingkat FROM siswa').fetchone()[0] == ''
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_daftar_baru_dan_semua_halaman_profil(server):
     data = form(server)
     data.pop('profil_parameter', None)
@@ -221,6 +222,7 @@ def test_http_persiapan_origin_asing_dan_murid_ditolak(server):
         assert tuple(kon.iterdump()) == awal
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_pilot_tetap_boleh_tanpa_memilih_variasi_rencana(server):
     from skill_pilot import LANGSUNG
     from skill_pilot_service import revisi

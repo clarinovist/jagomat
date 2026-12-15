@@ -194,7 +194,7 @@ def test_mesin_belum_yakin_dan_lewati_aman(server):
     s = server
     isi_awal(s, "Cara tidak terpetakan", jawaban="999999")
     data, isi = form(s)
-    assert 'Penilaian yang dipakai saat disimpan' in isi
+    assert f'name="kode_{s.sid}"' in isi
     sebelum = keadaan(s)
     assert kirim(s, data)[0] == 400
     assert keadaan(s) == sebelum

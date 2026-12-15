@@ -1,4 +1,5 @@
-"""Regresi lintas rute: semua halaman guru memakai shell yang sama (keputusan pemilik 22 Nov 2026).
+"""Regresi lintas rute: semua halaman guru TAMPILAN LAMA memakai shell yang sama (keputusan pemilik 22 Nov 2026).
+Guru yang masuk kini memakai Panel Guru (test_panel_guru_bungkus.py); tampilan ini tersisa untuk mode lokal tanpa sandi.
 
 Halaman dirender lewat server HTTP sungguhan (ServerUji) dengan data sintetis. Yang dijaga:
 satu topbar (markup identik), satu menu akun (Ruang guru, Akun & Siswa, satu form Keluar
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
 import design_tokens as T  # noqa: E402
+import guru_panel_http  # noqa: E402
 import shell_guru_style  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
@@ -28,6 +30,7 @@ def halaman(tmp_path_factory):
     """Semua rute guru dirender sekali: {nama_rute: html}."""
     mp = MonkeyPatch()
     mp.setenv("OSN_LOMBA", "1")
+    mp.setattr(guru_panel_http, "PANEL_GURU_AKTIF", False)
     server = ServerUji(tmp_path_factory.mktemp("shell-guru"), mp)
     try:
         with server.buka() as kon:

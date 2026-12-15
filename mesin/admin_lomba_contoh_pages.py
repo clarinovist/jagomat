@@ -1,6 +1,6 @@
 """Renderer kartu Unggah contoh soal di tab Bank soal (P7g-2): tanpa warna hex; satu skrip kecil `SKRIP_UNGGAH` untuk zona seret.
 
-Pemanggil (`admin_lomba_contoh_http`) hanya merender bila sakelar `lomba_unggah_aktif` hidup. Tampilan Basic (tanpa
+Pemanggil (`admin_lomba_contoh_http`) hanya merender untuk pengelola. Tampilan Basic (tanpa
 cookie) menerima `token_*` None: tabel tampil, form tidak. Semua nilai dinamis di-escape dengan `admin_komponen.e`.
 """
 from __future__ import annotations

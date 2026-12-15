@@ -14,12 +14,10 @@ import admin_security
 import lomba_contoh_bentuk as B
 import lomba_contoh_dasar as dasar
 import lomba_contoh_unggah as unggah
-import pengaturan_les
 from admin_pesanan_kit import login_admin
 from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_MURID, minta_mentah, server  # noqa: F401
 from http_test_kit import _basic
 
-KINI = "2026-12-20T03:00:00"
 BATAS = "BATASUJI"
 MULTIPART = "multipart/form-data; boundary=" + BATAS
 RUTE_UNGGAH = "/admin/lomba/contoh/unggah"
@@ -39,11 +37,9 @@ def _db(tmp_path):
 
 
 @pytest.fixture()
-def contoh(server, tmp_path, monkeypatch):
+def contoh(tmp_path, monkeypatch):
     monkeypatch.setenv(B.ENV_FOLDER, str(_folder(tmp_path)))
     monkeypatch.setenv(B.ENV_DB, str(_db(tmp_path)))
-    with server.buka() as kon:
-        pengaturan_les.simpan(kon, {"lomba_unggah_aktif": "1"}, "uji", KINI)
     return tmp_path
 
 
@@ -149,40 +145,6 @@ def _sepi(tmp_path):
 
 def _jumlah_fd():
     return len(os.listdir("/dev/fd"))
-
-
-def test_sakelar_mati_tab_bank_tanpa_kartu_dan_tanpa_folder(server, tmp_path, monkeypatch):
-    # Arrange: sakelar dibiarkan mati (bawaan)
-    monkeypatch.setenv(B.ENV_FOLDER, str(_folder(tmp_path)))
-    monkeypatch.setenv(B.ENV_DB, str(_db(tmp_path)))
-    cookie = _cookie(server, AKUN_ADMIN)
-
-    # Act
-    isi = _halaman_bank(server, cookie)
-
-    # Assert
-    assert b"Unggah contoh soal" not in isi
-    assert not _folder(tmp_path).exists() and not _db(tmp_path).exists()
-
-
-def test_sakelar_mati_rute_baru_404_identik_tanpa_efek(server, tmp_path, monkeypatch):
-    # Arrange
-    monkeypatch.setenv(B.ENV_FOLDER, str(_folder(tmp_path)))
-    monkeypatch.setenv(B.ENV_DB, str(_db(tmp_path)))
-    cookie = _cookie(server, AKUN_ADMIN)
-    _kode, acuan, _h = _kirim(server, "GET", "/admin/tidak-ada-sama-sekali", b"", _kepala_admin(cookie))
-
-    # Act
-    unggah_ = _unggah(server, cookie, _formulir())
-    unduh = _kirim(server, "GET", "/admin/lomba/contoh/" + "a" * 32 + "/unduh", b"", _kepala_admin(cookie))
-    hapus = _kirim(server, "POST", "/admin/lomba/contoh/" + "a" * 32 + "/hapus", b"token=x",
-                   _kepala_admin(cookie, ("Content-Type", "application/x-www-form-urlencoded"),
-                                  ("Content-Length", "7")))
-
-    # Assert
-    for kode, isi, _h in (unggah_, unduh, hapus):
-        assert kode == 404 and isi == acuan
-    assert _sepi(tmp_path)
 
 
 @pytest.mark.parametrize("akun", [None, AKUN_A, AKUN_MURID], ids=["anonim", "guru", "murid"])

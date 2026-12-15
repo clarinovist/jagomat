@@ -155,6 +155,7 @@ def _snapshot_handoff(kon, sesi_id):
     }
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("punya_tautan", [False, True])
 @pytest.mark.parametrize("fetch", [False, True])
 def test_sesi_dibatalkan_tidak_bisa_dibagikan_baru(server, punya_tautan, fetch, monkeypatch):
@@ -188,6 +189,7 @@ def test_sesi_dibatalkan_tidak_bisa_dibagikan_baru(server, punya_tautan, fetch, 
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tautan_lama_sesi_dibatalkan_ditolak_get_dengan_404_identik(server):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -206,6 +208,7 @@ def test_tautan_lama_sesi_dibatalkan_ditolak_get_dengan_404_identik(server):
     )
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("aksi", ["mulai", "simpan", "selesai"])
 def test_tautan_lama_sesi_dibatalkan_ditolak_post_tanpa_efek(server, aksi):
     s, siswa, _ = server
@@ -229,6 +232,7 @@ def test_tautan_lama_sesi_dibatalkan_ditolak_post_tanpa_efek(server, aksi):
     )
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_profil_tidak_menawarkan_bagikan_sesi_dibatalkan(server):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -239,6 +243,7 @@ def test_profil_tidak_menawarkan_bagikan_sesi_dibatalkan(server):
     assert f'href="/sesi/{sesi}"' in isi, "riwayat tetap dapat dibuka guru"
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_status_tautan_dibatalkan_tidak_aktif(server):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -252,6 +257,7 @@ def test_status_tautan_dibatalkan_tidak_aktif(server):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("status", ["dibatalkan", "selesai"])
 def test_pembuat_token_menolak_sesi_nonaktif_tanpa_rotasi(server, status):
     s, siswa, _ = server
@@ -269,6 +275,7 @@ def test_pembuat_token_menolak_sesi_nonaktif_tanpa_rotasi(server, status):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_handler_bagikan_mengunci_status_sebelum_membuat_token(server, monkeypatch):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -321,6 +328,7 @@ def test_sesi_hilang_sebelum_kunci_bagikan_404_tanpa_token(server, monkeypatch):
         assert kon.execute("SELECT COUNT(*) FROM tautan_sesi").fetchone()[0] == 0
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_pembatalan_setelah_cek_keberadaan_tidak_menghasilkan_token(server, monkeypatch):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -364,6 +372,7 @@ def test_post_guru_keluarga_lain_404_identik_tanpa_efek(server, akhir):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("jalur", [
     "/siklus/{siswa}/buat",
     "/siklus/{siswa}/aksi",
@@ -389,6 +398,7 @@ def test_murid_tidak_bisa_memakai_endpoint_guru(server, jalur):
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_inventaris_handoff_menemukan_kontrol_di_html(server):
     """Profil → buat → halaman sesi harus mengekspos handoff native."""
     s, siswa, _ = server
@@ -400,6 +410,7 @@ def test_inventaris_handoff_menemukan_kontrol_di_html(server):
     assert form["fields"] == {}
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_manual_beda_level_dan_batal_tidak_mengambil_cta_rencana(server):
     s, siswa, _ = server
     sesi_batal = _buat_sesi_dari_form(s, siswa)
@@ -428,6 +439,7 @@ def test_manual_beda_level_dan_batal_tidak_mengambil_cta_rencana(server):
     assert len(forms) == 1
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_simpan_sementara_dan_review_belum_membuat_bukti(server):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)
@@ -455,6 +467,7 @@ def test_simpan_sementara_dan_review_belum_membuat_bukti(server):
         assert kon.execute("SELECT COUNT(*) FROM snapshot_outcome").fetchone()[0] == 0
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_gagal_konfirmasi_lengkap_tidak_membuat_bukti(server):
     s, siswa, _ = server
     sesi = _buat_sesi_dari_form(s, siswa)

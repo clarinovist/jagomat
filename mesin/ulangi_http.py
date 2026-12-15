@@ -1,7 +1,7 @@
 """Rute HTTP murid "Ulangi soal salah" (`/murid/latihan-harian/ulangi...`; Fase E, keputusan Pemilik 30 Nov 2026, P2).
 
-Dipanggil dari `harian_http` (sesudah sakelar `LATIHAN_HARIAN`); mengembalikan False bila sakelar Pengaturan les
-`ulangi_soal_aktif` mati, sehingga jalurnya 404 identik dengan jalur murid tak dikenal.
+Dipanggil dari `harian_http` sesudah sakelar `LATIHAN_HARIAN`: sakelar itu mati = jalurnya 404 identik dengan jalur
+murid tak dikenal. Bagian ini sendiri permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026).
 
 - GET  `/ulangi`                     303 ke layar awal Latihan Harian (halaman awal sendiri dihapus, P5 5b)
 - POST `/ulangi/mulai`               form `mulai` dari kartu di layar awal; buat/lanjutkan sesi -> 303 ke soal (non-pelanggan: 303 ke awal, tanpa tulis)
@@ -27,15 +27,15 @@ import harian_waktu
 import ulangi_pages as U
 import ulangi_salah as us
 
+ULANGI_AKTIF = True
 KOLOM_MULAI = frozenset({"mulai"})
 KOLOM_JAWAB = frozenset({"no", "pilihan"})
 _GET_AWAL, _GET_SESI, _GET_RINGKASAN, _POST_MULAI, _POST_JAWAB = "awal", "sesi", "ringkasan", "mulai", "jawab"
 
 
 def aktif() -> bool:
-    """Sakelar Pengaturan les `ulangi_soal_aktif` (bawaan MATI)."""
-    import pengaturan_les
-    return pengaturan_les.nilai("ulangi_soal_aktif") is True
+    """Gerbang rilis: konstanta kode, dibaca saat dipanggil. Pemanggil tetap memeriksa `LATIHAN_HARIAN` lebih dulu."""
+    return ULANGI_AKTIF is True
 
 
 def kenali(jalur: str, method: str) -> Optional[tuple]:

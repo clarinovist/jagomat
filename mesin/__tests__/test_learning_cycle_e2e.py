@@ -151,6 +151,7 @@ def test_gagal_pertama_intervensi_alternatif_bisa_dilanjutkan(alur):
     assert rencana(alur).tindakan == "eskalasi"
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kambuh_dapat_membuka_putaran_baru_lewat_http(alur):
     evaluasi = sampai_evaluasi(alur)
     konfirmasi(alur, evaluasi)

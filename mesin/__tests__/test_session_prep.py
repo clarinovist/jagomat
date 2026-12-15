@@ -223,4 +223,4 @@ def test_subrute_tak_dikenal_di_bawah_anak_404_identik_jalur_tak_dikenal(server)
         assert (kode, isi) == acuan[:2], jalur
         assert kode == 404 and "Yang perlu dilakukan sekarang" not in isi
     kode, isi, _ = s.minta(f"/anak/{anak}", auth=("guru", SANDI_GURU))
-    assert kode == 200 and "Yang perlu dilakukan sekarang" in isi
+    assert kode == 200 and isi != acuan[1]  # profil anaknya sendiri tetap terbuka

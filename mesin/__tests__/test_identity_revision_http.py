@@ -23,6 +23,7 @@ from http_test_kit import ServerUji  # noqa: E402
 SANDI_ADMIN = "sandi-admin-sintetis-123"
 SANDI_ORANG_TUA = "sandi-orang-tua-sintetis-123"
 SANDI_BARU = "sandi-orang-tua-baru-456"
+DAFTAR_ANAK = "/akun?section=siswa"  # halaman guru yang menyebut nama anaknya sendiri
 
 
 class _TanpaIkut(urllib.request.HTTPRedirectHandler):
@@ -120,22 +121,22 @@ def test_login_dan_daftar_menerbitkan_metadata_sesi_lengkap(server):
 def test_cookie_guru_ditolak_setelah_reset_delete_dan_recreate_http(server):
     kode, token, _ = _masuk(server, "ortu-sintetis", SANDI_ORANG_TUA)
     assert kode == 303 and token
-    assert "Anak Sintetis" in server.minta("/guru", cookie=token)[1]
+    assert "Anak Sintetis" in server.minta(DAFTAR_ANAK, cookie=token)[1]
 
     assert auth.setel_sandi_guru("Ortu-Sintetis", SANDI_BARU)
-    kode_reset, isi_reset, _ = server.minta("/guru", cookie=token)
+    kode_reset, isi_reset, _ = server.minta(DAFTAR_ANAK, cookie=token)
     assert kode_reset == 401
     assert "Anak Sintetis" not in isi_reset
 
     _, token_baru, _ = _masuk(server, "Ortu-Sintetis", SANDI_BARU)
     assert token_baru
     assert auth.hapus_akun_guru("Ortu-Sintetis")
-    kode_hapus, isi_hapus, _ = server.minta("/guru", cookie=token_baru)
+    kode_hapus, isi_hapus, _ = server.minta(DAFTAR_ANAK, cookie=token_baru)
     assert kode_hapus == 401
     assert "Anak Sintetis" not in isi_hapus
 
     auth.tambah_akun("Ortu-Sintetis", "sandi-recreate-789", "guru")
-    kode_recreate, isi_recreate, _ = server.minta("/guru", cookie=token_baru)
+    kode_recreate, isi_recreate, _ = server.minta(DAFTAR_ANAK, cookie=token_baru)
     assert kode_recreate == 401
     assert "Anak Sintetis" not in isi_recreate
 
@@ -200,7 +201,7 @@ def test_cookie_admin_stale_role_delete_legacy_ditolak_admin_dan_ai(server):
 
 def test_basic_casefold_memakai_username_kanonik_dan_kepemilikan(server):
     kode, isi, _ = server.minta(
-        "/guru", auth=("ortu-sintetis", SANDI_ORANG_TUA)
+        DAFTAR_ANAK, auth=("ortu-sintetis", SANDI_ORANG_TUA)
     )
     assert kode == 200
     assert "Anak Sintetis" in isi

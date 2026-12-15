@@ -105,6 +105,7 @@ def test_faq_sesuai_tab_tanpa_outbound_dan_tanpa_write(db, monkeypatch, section)
         assert tuple(kon.iterdump()) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_ownership_dan_murid_tetap_terjaga(tmp_path, monkeypatch):
     from http_test_kit import ServerUji, SANDI_GURU, SANDI_MURID
     monkeypatch.delenv('DEEPSEEK_API_KEY', raising=False)

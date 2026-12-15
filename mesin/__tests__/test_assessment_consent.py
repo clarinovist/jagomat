@@ -20,7 +20,7 @@ def test_usulan_konkret_dan_alasan_di_dekat_dropdown(server):
     data, isi = form(s)
     assert data[f'kode_{s.sid}'] == ''
     assert '<option value="" selected>Usulan: Jawaban benar</option>' in isi
-    sebelum_panduan = isi.split('<section class="koreksi-penilaian-st"', 1)[1]
+    sebelum_panduan = isi.split('class="v2-pilih-kode"', 1)[1]
     assert '<b>Alasan:</b> jawaban benar' in sebelum_panduan
     assert 'Tidak perlu mengubah pilihan' in isi
     assert 'Pilihan dropdown baru disimpan setelah menekan Simpan tinjauan atau Konfirmasi hasil.' in isi
@@ -148,7 +148,7 @@ def test_tanpa_usulan_tetap_perlu_tinjauan_dan_tidak_dikonfirmasi(server):
     assert 'Belum yakin — perlu ditinjau' in isi
     assert 'selected>Usulan: ' not in isi
     assert 'Jagomat belum dapat mengusulkan penilaian.' in isi
-    assert '<b>Alasan:</b>' in isi.split('<section class="koreksi-penilaian-st"', 1)[1]
+    assert '<b>Alasan:</b>' in isi.split('class="v2-pilih-kode"', 1)[1]
     sebelum = keadaan(s)
     assert kirim(s, data)[0] == 400
     assert keadaan(s) == sebelum
@@ -163,4 +163,4 @@ def test_alasan_di_escape_dan_tidak_digandakan(server):
     _, isi = form(s)
     assert '<script>contoh</script>' not in isi
     assert isi.count('&lt;script&gt;contoh&lt;/script&gt;') == 1
-    assert '&lt;script&gt;contoh&lt;/script&gt;' in isi.split('<section class="koreksi-penilaian-st"', 1)[1]
+    assert '&lt;script&gt;contoh&lt;/script&gt;' in isi.split('class="v2-pilih-kode"', 1)[1]

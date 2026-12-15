@@ -421,7 +421,7 @@ def test_harga_harian_buruk_ditolak_tanpa_tulis(siap, ubah):
 
 def test_pengaturan_lain_tetap_bisa_disimpan_walau_harga_tidak_berubah(siap):
     cookie = login_admin(siap)
-    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(wa_antrean_aktif="0")})
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(menit_buka_kelas="5")})
     assert kode == 303 and _jumlah() == 1
 
 
@@ -440,9 +440,9 @@ def test_form_usang_tidak_menimpa_penyimpanan_lain(siap):
     kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(harga_harian_bulanan="55000")})
     assert kode == 303 and pl.semua()["harga_harian_bulanan"] == 55_000
     sebelum = _jumlah()
-    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**usang, **_isian(wa_antrean_aktif="0")})   # A mengubah hal lain
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**usang, **_isian(menit_buka_kelas="5")})   # A mengubah hal lain
     assert kode == 409
-    assert pl.semua()["harga_harian_bulanan"] == 55_000 and pl.semua()["wa_antrean_aktif"] is True and _jumlah() == sebelum
+    assert pl.semua()["harga_harian_bulanan"] == 55_000 and pl.semua()["menit_buka_kelas"] == 10 and _jumlah() == sebelum
 
 
 def test_form_dengan_revisi_terkini_tetap_bisa_disimpan_berturut_turut(siap):

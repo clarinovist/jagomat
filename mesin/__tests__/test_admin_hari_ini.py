@@ -4,6 +4,7 @@ Data sintetis di DB sementara (bukan DB asli). Modul yang diuji hanya membaca: t
 """
 from __future__ import annotations
 
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -15,8 +16,12 @@ import admin_pages
 import admin_store
 import admin_transfer_menunggu as menunggu
 import database
+import guru_izin
+import guru_jadwal_tetap_dasar
+import guru_pengganti_tawar
 import harian_langganan_putusan as hp
 import harian_langganan_store as hs
+import jadwal_private_dasar
 import kelas_kit as kk
 from admin_transfer_kit import login_admin, minta_admin
 from kelas_kit import db_kelas, kon_kelas  # noqa: F401
@@ -333,16 +338,16 @@ def test_http_galat_antrean_menyembunyikan_lencana_dan_menampilkan_alert(transfe
     assert 'admin-nav-badge">' not in isi
 
 
-def test_http_galat_sumber_guru_tidak_menjatuhkan_halaman_hari_ini(transfer, monkeypatch):
-    import sqlite3
-
-    import guru_izin
-    import guru_izin_aturan
-
+@pytest.mark.parametrize("galat", [
+    sqlite3.OperationalError("database is locked"),
+    jadwal_private_dasar.GalatJadwalPrivate("berkas sintetis rusak"),
+    guru_jadwal_tetap_dasar.GalatTetap(guru_jadwal_tetap_dasar.KIND_UMUM, "berkas sintetis rusak"),
+    guru_pengganti_tawar.GalatTawaran("berkas sintetis rusak"),
+], ids=["sqlite", "jadwal_private", "jadwal_tetap", "tawaran_pengganti"])
+def test_http_galat_sumber_guru_tidak_menjatuhkan_halaman_hari_ini(transfer, monkeypatch, galat):
     def gagal(**_k):
-        raise sqlite3.OperationalError("database is locked")
+        raise galat
 
-    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
     monkeypatch.setattr(guru_izin, "izin_menunggu", gagal)
     admin = login_admin(transfer)
     kode, isi, _header = minta_admin(transfer, "/admin", admin)

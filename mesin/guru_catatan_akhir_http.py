@@ -1,6 +1,6 @@
 """Catatan guru akhir paket (Fase 7, K-F): `GET`/`POST /guru/catatan-akhir/<order_id>` + daftar "perlu diisi".
 
-Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar `laporan_lengkap_aktif` mati, id cacat, order
+Identitas HANYA dari sesi (principal peran guru). Bukan guru, id cacat, order
 bukan murid guru ini (`guru_murid_baca.murid_milik`), atau paket belum selesai = 404 byte-identik rute tak dikenal tanpa
 tulis. POST: laju, form persis {token, teks}, token terikat order (403), teks 1..600 (400). Sukses = PRG 303 ke
 `/guru/jadwal` (v1) atau beranda `/guru` saat Panel Guru v2 hidup (P8a). Catatan append-only; menulis lagi = versi baru (yang terbaru tampil di Laporan Perkembangan). Pratinjau Laporan Perkembangan di layar ini baca saja.

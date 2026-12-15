@@ -77,7 +77,8 @@ def test_query_host_existing_tetap_diterima_dan_query_bantuan_tetap_strict(serve
     token = _token_guru(server)
     anak, sesi, _, _ = server.ids_inline
     kode, isi, _ = server.minta(f"/anak/{anak}?pesan=Berhasil&sorot={sesi}", cookie=token)
-    assert kode == 200 and "Berhasil" in isi
+    assert kode == 200 and f'id="sesi-{sesi}"' in isi  # panel: pesan hanya lewat kode dikenal, teks bebas diabaikan
+    assert "Berhasil" not in isi
     assert server.minta(f"/anak/{anak}?bantuan=rencana&asing=1", cookie=token)[0] == 404
 
 

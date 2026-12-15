@@ -104,6 +104,7 @@ def test_sesi_mulai_menunggu_anak_dan_bagikan_ulang_sekunder(server):
     assert "pending_actions" not in blok_status.group(1)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_sesi_dibatalkan_tidak_bisa_dibagikan_atau_ditulis(server):
     uji, siswa_id, sesi_id = server
     with uji.buka() as kon:
@@ -163,6 +164,7 @@ def test_sesi_beda_level_adalah_riwayat_tanpa_memblokir_latihan_manual(server):
     assert f'action="/sesi/{sesi_id}/bagikan"' in manual
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_selesai_meminta_tinjau_lalu_satu_jalan_kembali_setelah_sah(server):
     uji, siswa_id, sesi_id = server
     with uji.buka() as kon:
@@ -208,6 +210,7 @@ def test_selesai_meminta_tinjau_lalu_satu_jalan_kembali_setelah_sah(server):
     assert ">Konfirmasi ulang hasil</button>" in detail_edit.group(1)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_koreksi_setelah_konfirmasi_meminta_konfirmasi_ulang(server):
     uji, _, sesi_id = server
     with uji.buka() as kon:
@@ -235,6 +238,7 @@ def test_koreksi_setelah_konfirmasi_meminta_konfirmasi_ulang(server):
     assert 'hidden disabled aria-hidden="true"' in halaman
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_sesi_dibatalkan_tetap_punya_backlink_saat_konfirmasi_tampak_aktif(server):
     uji, siswa_id, sesi_id = server
     with uji.buka() as kon:

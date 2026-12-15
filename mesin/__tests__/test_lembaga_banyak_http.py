@@ -54,8 +54,7 @@ def test_banyak_sukses_alihkan_dengan_jumlah_dan_tujuan_lalu_pesan_ramah(server)
         jejak = kon.execute("SELECT siswa_id,dari,ke,oleh FROM pindah_siswa ORDER BY siswa_id").fetchall()
     assert [tuple(r) for r in jejak] == [(a, GURU_A, GURU_B, PEMILIK), (o, PEMILIK, GURU_B, PEMILIK)]
     _, halaman, _ = server.minta(tajuk["Location"], auth=_sebagai(PEMILIK))
-    assert "2 anak dipindahkan ke " + GURU_B in halaman and 'role="status"' in halaman
-    assert 'class="st-banner-sukses"' in halaman and 'class="lembaga-galat-st"' not in halaman
+    assert '<p role="status">✓ 2 anak dipindahkan ke ' + GURU_B in halaman and 'role="alert"' not in halaman
 
 
 def test_banyak_nama_kembar_antar_anak_dan_dengan_tujuan_diberi_pembeda(server):
@@ -119,7 +118,7 @@ def test_banyak_sesi_berjalan_menolak_seluruh_permintaan_dengan_jumlah(server):
     _, halaman, _ = server.minta(tajuk["Location"], auth=_sebagai(PEMILIK))
     assert "1 anak yang Anda pilih masih punya sesi" in halaman
     # Penolakan tampil sebagai peringatan merah (role=alert), bukan banner hijau bertanda centang.
-    assert 'class="lembaga-galat-st" role="alert"' in halaman and 'class="st-banner-sukses"' not in halaman
+    assert 'class="v2-k v2-galat" role="alert"' in halaman and 'role="status"' not in halaman
 
 
 def test_banyak_anak_sudah_di_tujuan_menolak_seluruh_permintaan(server):
@@ -239,7 +238,7 @@ class _Struktur(HTMLParser):
         self._seksi = None
         self._form = None
         self._kedalaman_form = 0
-        self._dalam_h2 = False
+        self._dalam_judul = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -254,8 +253,8 @@ class _Struktur(HTMLParser):
         elif tag == "section":
             self._seksi = {"judul": "", "teks": "", "forms": [], "kotak": []}
             self.seksi.append(self._seksi)
-        elif tag == "h2":
-            self._dalam_h2 = True
+        elif tag == "h3":
+            self._dalam_judul = True
         elif tag == "form":
             self._buka_form(a)
         elif tag == "option" and self._form is not None:
@@ -270,8 +269,8 @@ class _Struktur(HTMLParser):
             self._dalam_main = False
         elif tag == "section":
             self._seksi = None
-        elif tag == "h2":
-            self._dalam_h2 = False
+        elif tag == "h3":
+            self._dalam_judul = False
         elif tag == "form" and self._kedalaman_form:
             self._kedalaman_form -= 1
             if not self._kedalaman_form:
@@ -281,7 +280,7 @@ class _Struktur(HTMLParser):
         if self._seksi is None:
             return
         self._seksi["teks"] += data
-        if self._dalam_h2:
+        if self._dalam_judul:
             self._seksi["judul"] += data
 
     def _buka_form(self, a):
@@ -305,7 +304,7 @@ def _form_banyak(seksi):
 
 
 def _seksi_guru(struktur, guru):
-    cocok = [s for s in struktur.seksi if s["judul"].strip().replace(" (pemilik les)", "") == guru]
+    cocok = [s for s in struktur.seksi if s["judul"].split()[:1] == [guru]]  # sisanya chip "pemilik les" atau "N anak"
     assert len(cocok) == 1, "seksi guru %s tidak tepat satu" % guru
     return cocok[0]
 

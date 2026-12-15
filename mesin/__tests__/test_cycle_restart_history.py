@@ -63,6 +63,7 @@ def _kambuh_kedua(alur):
     return evaluasi_b
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("koreksi_histori", [False, True])
 def test_restart_kedua_tetap_berjalan_setelah_koreksi_histori(alur, koreksi_histori):
     evaluasi_b = _kambuh_kedua(alur)

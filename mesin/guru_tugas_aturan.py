@@ -1,5 +1,4 @@
-"""Aturan murni tugas guru: tanpa I/O berkas, tanpa DB (kecuali gerbang, yang juga membaca sakelar admin
-`pengaturan_les`). Gerbang rilis, validasi tenggat, dan daftar topik tugas.
+"""Aturan murni tugas guru: tanpa I/O berkas, tanpa DB. Gerbang rilis, validasi tenggat, dan daftar topik tugas.
 
 Tenggat berupa tanggal `YYYY-MM-DD` menurut kalender WIB. Pemanggil yang memberi `hari_ini` (tanggal WIB), karena
 modul ini tidak membaca jam. Topik yang boleh ditugaskan adalah semua topik terdaftar, tanpa paket sintetis `campuran`.
@@ -14,8 +13,8 @@ from typing import List, Optional, Tuple
 import guru_pertemuan_aturan as pertemuan
 import topics
 
-# Gerbang rilis tugas guru. MATI = rute tugas tidak ada (404 identik). Dinyalakan di commit rilis; tes yang butuh
-# keadaan aktif menyalakannya lewat monkeypatch.
+# Gerbang rilis tugas guru: permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026). MATI = rute tugas tidak ada
+# (404 identik); hanya bisa dimatikan lewat rilis.
 GURU_TUGAS_AKTIF = True
 
 BATAS_TUGAS_AKTIF = 5
@@ -28,11 +27,8 @@ _POLA_TANGGAL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # --- gerbang ----------------------------------------------------------------------------
 
 def guru_tugas_aktif() -> bool:
-    """Gerbang rilis: konstanta kode DAN sakelar admin Pengaturan les. Dibaca saat dipanggil (monkeypatch tes berlaku)."""
-    if GURU_TUGAS_AKTIF is not True:
-        return False
-    import pengaturan_les
-    return pengaturan_les.nilai("guru_tugas_aktif") is True
+    """Gerbang rilis: konstanta kode, dibaca saat dipanggil (monkeypatch tes berlaku)."""
+    return GURU_TUGAS_AKTIF is True
 
 
 # --- tenggat ----------------------------------------------------------------------------

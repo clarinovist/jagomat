@@ -2,9 +2,9 @@
 `/guru/murid/<order_id>/laporan` (laporan Peta terbit, sama dengan yang dilihat orang tua; Panel Guru 30 Nov).
 
 `/guru/anak/<siswa_id>` (P3 3b, K2): profil anak untuk pemilik keluarga atau penugasan aktif (`guru_akses`);
-sakelar v2 mati / bukan guru / id cacat / tidak berhak = 404 identik.
+bukan guru / id cacat / tidak berhak = 404 identik.
 
-Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar mati, id cacat, order bukan murid guru ini
+Identitas HANYA dari sesi (principal peran guru). Bukan guru, id cacat, order bukan murid guru ini
 (termasuk guru pengganti karena izin), atau order tidak aktif = 404 byte-identik dengan rute tak dikenal
 (`lembaga_http._tidak_ada`), tanpa membaca DB belajar. Tanpa tulis apa pun.
 """
@@ -42,10 +42,8 @@ _GALAT = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
 
 
 def aktif() -> bool:
-    if PROFIL_MURID_AKTIF is not True:
-        return False
-    import pengaturan_les
-    return pengaturan_les.nilai("profil_murid_guru_aktif") is True
+    """Gerbang rilis: konstanta kode (sakelar adminnya dipensiunkan 15 Des 2026), dibaca saat dipanggil."""
+    return PROFIL_MURID_AKTIF is True
 
 
 def _panel_aktif() -> bool:

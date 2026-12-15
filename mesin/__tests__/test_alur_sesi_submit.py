@@ -161,12 +161,9 @@ def test_simpan_sementara_tidak_mendiagnosis_atau_masuk_laporan(server):
         assert database.ringkasan(kon, siswa_id) == []
     kode, isi, _ = s.minta(f"/anak/{siswa_id}", auth=("guru", SANDI_GURU))
     assert kode == 200
-    assert f'href="/sesi/{sesi_id}"' not in isi
-    _, riwayat, _ = s.minta(f"/anak/{siswa_id}?section=riwayat", auth=("guru", SANDI_GURU))
-    assert "Sedang Dikerjakan" in riwayat
-    assert f'href="/sesi/{sesi_id}"' in riwayat
-    assert "Benar 1/" not in isi
-    assert "Benar —" not in isi
+    assert "Sedang dikerjakan" in isi and f'href="/sesi/{sesi_id}"' in isi
+    assert ">Tinjau</a>" not in isi  # belum dikirim: belum ada yang perlu ditinjau guru
+    assert "Benar 1/" not in isi and "Benar —" not in isi
 
 
 def test_simpan_sementara_bisa_mengosongkan_jawaban_lama(server):
@@ -325,8 +322,8 @@ def test_host_pendamping_bagikan_sesi_native_tanpa_skrip_salin(server):
     assert assistant_browser.SKRIP_PILIHAN_ISI not in isi
     assert assistant_browser.SKRIP_BAGIKAN not in isi
     assert f"'sha256-{assistant_browser.HASH_BAGIKAN}'" not in header['Content-Security-Policy']
-    # connect-src tidak dipakai lagi: skrip chat Pendamping (pemakai fetch) sudah dicabut.
-    assert "connect-src" not in header['Content-Security-Policy']
+    # Skrip panel hanya boleh memanggil server sendiri.
+    assert "connect-src 'self';" in header['Content-Security-Policy']
 
 
 def test_endpoint_bagikan_inline_mengembalikan_json_no_store(server):

@@ -118,8 +118,8 @@ def test_pemilik_melihat_ringkasan_per_guru(server):
     assert tajuk["Cache-Control"] == "no-store"
     assert "<script" not in isi.split("<main", 1)[1].split("</main>")[0]
     # Urutan: pemilik dulu, lalu anggota terurut abjad.
-    assert re.findall(r"<h2>([^<]*)</h2>", isi) == [
-        PEMILIK + " (pemilik les)", GURU_A, GURU_B]
+    assert re.findall(r'<h3>([^<]*) <span class="v2-chip [^"]*">([^<]*)</span></h3>', isi) == [
+        (PEMILIK, "pemilik les"), (GURU_A, "1 anak"), (GURU_B, "1 anak")]
 
 
 def test_halaman_pemilik_hanya_agregat_tanpa_jawaban_kode_kunci(server):
@@ -288,7 +288,7 @@ def test_penolakan_bisnis_303_dengan_kode_tanpa_tulis(server):
         assert _snapshot(server) == sebelum
         _, halaman, _ = server.minta(tajuk["Location"], auth=_sebagai(PEMILIK))
         # Penolakan = peringatan (role=alert), bukan banner sukses hijau.
-        assert 'class="lembaga-galat-st" role="alert"' in halaman and 'class="st-banner-sukses"' not in halaman
+        assert 'class="v2-k v2-galat" role="alert"' in halaman and 'role="status"' not in halaman
 
 
 @pytest.mark.parametrize("data", [
@@ -384,7 +384,7 @@ def test_pemilik_les_tidak_mendapat_akses_anak_anggota_sebelum_pindah(server):
 
 def test_beranda_guru_menautkan_lembaga_hanya_untuk_pemilik(server):
     _, pemilik, _ = server.minta("/guru", auth=_sebagai(PEMILIK))
-    assert pemilik.count('href="/lembaga"') == 1 and "Lembaga les" in pemilik
+    assert 'href="/lembaga"' in pemilik
     for nama in (GURU_A, LUAR):
         _, isi, _ = server.minta("/guru", auth=_sebagai(nama))
         assert 'href="/lembaga"' not in isi
@@ -410,6 +410,7 @@ def test_akun_admin_tidak_pernah_diperlakukan_pemilik_meski_baris_rusak(server):
     assert _snapshot(server) == sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tata_letak_ponsel_kartu_bertumpuk_dan_gaya_tautan_kembali(server):
     _, isi, _ = server.minta("/lembaga", auth=_sebagai(PEMILIK))
     assert "@media (max-width: 560px)" in isi

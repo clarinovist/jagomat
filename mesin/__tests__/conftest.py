@@ -142,6 +142,15 @@ def cache_sinyal_nav_bersih():
     admin_sinyal_cache.kosongkan()
 
 
+@pytest.fixture()
+def tata_letak_guru_lama(monkeypatch):
+    """Tampilan guru sebelum Panel Guru. Sejak 15 Des 2026 hanya tersisa di mode lokal tanpa sandi; kodenya masih ada,
+    jadi tesnya tetap dijaga sampai kode itu dihapus. Tes perilaku yang dipakai guru sungguhan tidak memakai fixture ini."""
+    import guru_panel_http
+
+    monkeypatch.setattr(guru_panel_http, "PANEL_GURU_AKTIF", False)
+
+
 # Berkas yang menguji permukaan kode anak lewat HTTP. KODE_ANAK_AKTIF kini True di kode (live sejak c25453b); berkas-berkas
 # ini tetap dipatok menyala di sini supaya tesnya tidak bergantung pada nilai bawaan. Berkas gerbang sendiri
 # (test_guru_tautan_gerbang) SENGAJA tidak termasuk: ia mengatur gerbang sendiri lewat monkeypatch dan membuktikan

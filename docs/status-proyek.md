@@ -13,9 +13,10 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 - **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
   admin lewat lembaga ([spec.md](spec.md)). Penjualan yang aktif: Peta Kemampuan Rp49.000, Paket Belajar (Private,
   Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin.
-- **Sakelar yang masih mati di produksi:** `private_otomatis_aktif`, `pengganti_tawar_aktif`, `honor_guru_aktif`,
-  `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. `lomba_unggah_aktif`
-  dinyalakan 4 Des 2026 atas izin Pemilik (berkas contoh di `/data`, tidak ikut bundle cadangan); `lomba_fokus_aktif` dinyalakan 7 Des 2026 atas izin Pemilik.
+- **Sakelar yang masih mati di produksi** (dibaca 15 Des 2026): `pengganti_tawar_aktif`, `honor_guru_aktif`,
+  `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. Enam belas sakelar lain
+  dipensiunkan 15 Des 2026: fiturnya selalu hidup ([katalog sakelar](katalog-sakelar.md)). Berkas contoh soal Lomba
+  ada di `/data` dan tidak ikut bundle cadangan.
 - **Belum dibangun:** notifikasi email lewat Resend (plan lokal 25 Nov); momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.

@@ -58,6 +58,7 @@ def _post(uji, sesi, payload):
         koneksi.close()
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_ringkasan_sementara_mendahului_koreksi_tanpa_mengesahkan(server):
     uji, _, sesi, _ = server
     isi = _halaman(uji, sesi)
@@ -70,6 +71,7 @@ def test_ringkasan_sementara_mendahului_koreksi_tanpa_mengesahkan(server):
         assert kon.execute("SELECT COUNT(*) FROM konfirmasi_hasil").fetchone()[0] == 0
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_konfirmasi_menuju_hasil_dengan_satu_rekomendasi_dan_koreksi_sekunder(server):
     uji, _, sesi, payload = server
     status, _, tujuan = _post(uji, sesi, payload)

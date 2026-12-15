@@ -74,7 +74,7 @@ def test_login_ke_beranda_peran_dengan_kuki_sah(server, nama, sandi, tujuan):
     token = tajuk["Set-Cookie"].split(";", 1)[0].split("=", 1)[1]
     assert sessions.ambil(token)[0] == nama
     if tujuan == "/guru":
-        assert 'id="judul-guru"' in _minta(server, tujuan, token=token)[1]
+        assert 'href="/guru/jadwal-mengajar"' in _minta(server, tujuan, token=token)[1]
 
 
 def test_fixture_sesi_beranda_terisolasi(server, tmp_path):
@@ -98,9 +98,11 @@ def test_daftar_langsung_ke_langkah_berikutnya_anak(server):
     assert tajuk["Location"] == f"/anak/{siswa_id}?section=rencana"
     assert "HttpOnly" in tajuk["Set-Cookie"]
     token = tajuk["Set-Cookie"].split(";", 1)[0].split("=", 1)[1]
-    kode_profil, profil, _ = _minta(server, tajuk["Location"], token=token)
+    kode_alih, _, alih = _minta(server, tajuk["Location"], token=token)
+    assert (kode_alih, alih["Location"]) == (303, f"/guru/anak/{siswa_id}?tab=diagnosis")
+    kode_profil, profil, _ = _minta(server, alih["Location"], token=token)
     assert kode_profil == 200
-    assert "Yang perlu dilakukan sekarang" in profil and "Siapkan latihan awal" in profil
+    assert "Profil Sintetis" in profil and f'action="/guru/anak/{siswa_id}/sesi"' in profil
 
 
 def test_gagal_login_tidak_menerbitkan_kuki(server):
@@ -140,6 +142,7 @@ def test_pengelola_tetap_menuju_panel_sendiri(server, jalur):
     assert tajuk["Location"] == "/admin"
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("jalur", ["/guru", "/guru/", "/ortu", "/"])
 def test_beranda_hanya_anak_sendiri_dan_get_tidak_menulis(server, jalur):
     with server.buka() as kon:
@@ -244,6 +247,7 @@ def test_status_campuran_tetap_memisahkan_sesi_belum_dikirim(server):
     assert "2 latihan tercatat" in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("keadaan_batal", ["baru", "selesai", "direview", "warisan"])
 @pytest.mark.parametrize("keadaan_lain", [None, "baru", "selesai", "direview", "warisan"])
 def test_sesi_dibatalkan_dipisah_dari_antrean(server, keadaan_batal, keadaan_lain):
@@ -315,6 +319,7 @@ def test_rekap_pembatalan_tidak_tercampur_antar_anak(server):
     assert "dibatalkan" not in kartu[str(kosong)]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_nama_dan_pesan_http_tetap_di_escape(server):
     with server.buka() as kon:
         kon.execute("UPDATE siswa SET nama=? WHERE pemilik='guru'", ('<b>Nama & Uji</b>',))
@@ -326,6 +331,7 @@ def test_nama_dan_pesan_http_tetap_di_escape(server):
     assert '<script>alert(1)</script>' not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_gagal_renderer_tidak_menyamar_sebagai_landing(server, monkeypatch):
     import web
 
@@ -389,6 +395,7 @@ def test_tambah_anak_sekunder_saat_ada_anak_dan_primer_saat_kosong():
     assert T.AKSEN_KORAL_HOVER not in _blok_css(".guru-tambah-st:hover")
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_beranda_guru_satu_chevron_dan_tautan_internal_tanpa_panah_keluar(server):
     kode, isi, _ = server.minta("/guru", auth=("guru", SANDI_GURU))
     assert kode == 200

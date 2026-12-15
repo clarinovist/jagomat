@@ -1,11 +1,12 @@
 # Katalog sakelar fitur
 
 Kolom produksi = pembacaan read-only 15 Des 2026 pagi di host `nugrohopramono` (setelah pindah VPS 14 Des), kecuali
-dicatat lain. Enam sakelar materi dipensiunkan 15 Des 2026: fiturnya selalu hidup (lihat [Sakelar pensiun](#sakelar-pensiun)).
+dicatat lain. Enam sakelar materi dan sepuluh sakelar Pengaturan les dipensiunkan 15 Des 2026: fiturnya selalu hidup
+(lihat [Sakelar pensiun](#sakelar-pensiun) dan [Pengaturan les pensiun](#pengaturan-les-pensiun)).
 
 Ada **tiga lapis** yang menentukan apakah sebuah fitur hidup:
 
-1. **Konstanta kode** (misalnya `GURU_TUGAS_AKTIF = True`). Mengubahnya butuh rilis.
+1. **Konstanta kode** (misalnya `PRIVATE_OTOMATIS_AKTIF = True`). Mengubahnya butuh rilis.
 2. **Sakelar admin**, dua jenis:
    - **Sakelar fitur** (`feature_switch.NAMA_SAKELAR`, halaman `/admin/sakelar`): baris DB `sakelar.db` menang;
      tanpa baris, nilai dibaca dari env lama; env tidak sah = mati (`feature_switch.aktif`, `sakelar_registry`).
@@ -59,21 +60,11 @@ pemulihan memuat kode pensiun ini.
 
 | Kunci | Membuka | Konstanta kode | Bawaan | Produksi 15 Des |
 | --- | --- | --- | --- | --- |
-| `guru_tugas_aktif` | Ruang Anak les: tugas guru, Masuk kelas, lencana, Paket selesai | `GURU_TUGAS_AKTIF = True` | hidup | hidup (bawaan) |
-| `cek_ulang_aktif` | Cek ulang gratis setelah paket + Laporan Perkembangan | `CEK_ULANG_AKTIF = True` | hidup | hidup (bawaan) |
-| `wa_antrean_aktif` | Antrean Pesan WhatsApp admin | `WA_ANTREAN_AKTIF = True` | hidup | hidup (bawaan) |
-| `jadwal_tetap_aktif` | Jadwal tetap guru + peta kapasitas | `GURU_JADWAL_TETAP_AKTIF = True` | hidup | hidup (bawaan) |
-| `izin_guru_aktif` | Izin guru + penanganan sesi | `IZIN_GURU_AKTIF = True` | mati | hidup (DB) |
-| `profil_murid_guru_aktif` | Panel Guru: Murid saya + profil murid | `PROFIL_MURID_AKTIF = True` | mati | hidup (DB) |
-| `laporan_lengkap_aktif` | Laporan Perkembangan lengkap + catatan akhir paket | — | mati | hidup (DB) |
-| `panel_guru_aktif` | Panel Guru v2 (beranda, menu samping, Jadwal Mengajar, Lomba, cari) | — | mati | hidup (DB) |
-| `ulangi_soal_aktif` | Ulangi soal salah di Latihan Harian (Jagoan Plus) | — | mati | hidup (DB, sejak 2 Des) |
 | `private_otomatis_aktif` | Jadwal Private otomatis (guru dipilih sistem) | `PRIVATE_OTOMATIS_AKTIF = True` | mati | **hidup** (DB, sejak 8 Des) |
 | `pengganti_tawar_aktif` | Tawar-terima-konfirmasi guru pengganti | — | mati | mati (bawaan) |
 | `honor_guru_aktif` | Honor guru: aturan admin, rekening, Riwayat & Honor | — | mati | mati (bawaan) |
 | `notifikasi_guru_aktif` | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
 | `xp_level_aktif` | XP dan Level anak | — | mati | mati (bawaan) |
-| `lomba_unggah_aktif` | Admin mengunggah contoh soal Lomba | — | mati | **hidup** (DB, dinyalakan 4 Des 2026 atas izin Pemilik) |
 | `lomba_fokus_aktif` | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | **hidup** (DB `pengaturan_les`, 7 Des 2026 atas izin Pemilik) |
 | `ortu_bantu_ai_aktif` | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah"; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | **hidup** (DB `pengaturan_les`, 15 Des 2026 atas izin Pemilik; rilis eca68276) |
 | `honor_mini_izin_dihitung` | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | live 7 Des 2026 (d729f292), bawaan Tidak |
@@ -86,6 +77,30 @@ bawaan). Bawaan dan batasnya ada di `pengaturan_les.DEFINISI`.
 
 **Baris yatim:** produksi masih punya baris `ganti_paket_status_aktif = 1`. Kunci itu sudah dihapus dari kode
 (ganti paket berstatus dipensiunkan 2 Des 2026) dan diabaikan.
+
+## Pengaturan les pensiun
+
+Dipensiunkan 15 Des 2026 atas keputusan Pemilik. Fiturnya selalu hidup (sama dengan keadaan produksi saat itu) dan
+barisnya tidak tampil lagi di `/admin/sakelar`. Mematikannya butuh rilis.
+
+| Kunci lama | Sekarang selalu hidup | Gerbang di kode |
+| --- | --- | --- |
+| `guru_tugas_aktif` | Ruang Anak les: tugas guru, Masuk kelas, lencana, Paket selesai | `guru_tugas_aturan.GURU_TUGAS_AKTIF` |
+| `cek_ulang_aktif` | Cek ulang gratis setelah paket + Laporan Perkembangan (tetap butuh `PAKET_BELAJAR` dan `FUNNEL_AKTIF`) | `cek_ulang_aturan.CEK_ULANG_AKTIF` |
+| `wa_antrean_aktif` | Antrean Pesan WhatsApp admin | `wa_antrean_aturan.WA_ANTREAN_AKTIF` |
+| `jadwal_tetap_aktif` | Jadwal tetap guru + peta kapasitas | `guru_jadwal_tetap_aturan.GURU_JADWAL_TETAP_AKTIF` |
+| `izin_guru_aktif` | Izin guru + penanganan sesi | `guru_izin_aturan.IZIN_GURU_AKTIF` |
+| `profil_murid_guru_aktif` | Panel Guru: Murid + profil murid | `guru_murid_http.PROFIL_MURID_AKTIF` |
+| `laporan_lengkap_aktif` | Laporan Perkembangan lengkap + catatan akhir paket | `orang_tua_http.LAPORAN_LENGKAP_AKTIF` |
+| `panel_guru_aktif` | Panel Guru (beranda, menu samping, Jadwal Mengajar, Lomba, cari) | `guru_panel_http.PANEL_GURU_AKTIF` |
+| `ulangi_soal_aktif` | Ulangi soal salah di Latihan Harian (tetap butuh `LATIHAN_HARIAN`) | `ulangi_http.ULANGI_AKTIF` |
+| `lomba_unggah_aktif` | Unggah contoh soal Lomba, hanya untuk pengelola | tanpa konstanta |
+
+Nama-nama ini tercatat di `pengaturan_les.KUNCI_PENSIUN` dan tidak boleh dipakai ulang (modul menolak dimuat bila
+sebuah setelan baru memakainya). Baris lamanya di tabel `pengaturan_les` produksi **jangan dihapus**: kode baru
+mengabaikannya, tetapi image pemulihan lama masih membacanya. Enam di antaranya berbawaan mati di kode lama
+(`izin_guru_aktif`, `profil_murid_guru_aktif`, `laporan_lengkap_aktif`, `panel_guru_aktif`, `ulangi_soal_aktif`,
+`lomba_unggah_aktif`), jadi tanpa baris itu fiturnya ikut mati saat kembali ke image lama.
 
 ## Hanya konstanta kode (tanpa sakelar admin)
 

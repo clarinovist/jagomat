@@ -8,6 +8,8 @@ import teacher_home_priority as P
 from http_test_kit import ServerUji, SANDI_GURU
 from test_teacher_home_priority import _sesi_terpandu, _kirim
 
+pytestmark = pytest.mark.usefixtures("tata_letak_guru_lama")  # beranda latihan lama
+
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):

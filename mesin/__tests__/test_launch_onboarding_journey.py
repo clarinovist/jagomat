@@ -173,6 +173,7 @@ def _jalan(server, viewport, nomor):
     )
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("viewport", ("desktop", "mobile"))
 @pytest.mark.parametrize("nomor", range(1, 6))
 def test_sepuluh_perjalanan_onboarding_lengkap(server, viewport, nomor):

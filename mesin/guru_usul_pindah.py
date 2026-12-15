@@ -4,9 +4,9 @@ Anak "jauh di depan" (`guru_kelompok_tabel.jauh_di_depan`, ambang 25 poin) -> gu
 -> satu baris terbuka di antrean Perlu admin Penempatan Murid (`private_minta_admin`, jenis `lainnya`, rincian berawalan
 `AWALAN`; tabel yang sudah ada, tanpa skema baru). Admin yang memindah anak dan mengabari orang tua, lalu Tandai selesai.
 Idempoten per order (indeks unik baris terbuka). Rincian tanpa nama/kontak: hanya angka persen.
-POST `/guru/kelas/<klp>/usul-pindah` {token, anak}: guru dari sesi, kelompok milik guru (`detail_kelas`), sakelar
-`panel_guru_aktif` hidup, `anak` = handle HMAC buram (bukan order_id), dan syarat jauh di depan DIHITUNG ULANG di server.
-Selain itu 404 identik (bukan pemilik/sakelar mati) atau 400 tanpa tulis.
+POST `/guru/kelas/<klp>/usul-pindah` {token, anak}: guru dari sesi, kelompok milik guru (`detail_kelas`),
+`anak` = handle HMAC buram (bukan order_id), dan syarat jauh di depan DIHITUNG ULANG di server.
+Selain itu 404 identik (bukan pemilik) atau 400 tanpa tulis.
 """
 from __future__ import annotations
 

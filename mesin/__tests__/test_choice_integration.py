@@ -205,6 +205,7 @@ def test_http_pg_kirim_dan_arsip(server,tautan):
         assert kon.execute('SELECT COUNT(*) FROM pengiriman_pilihan').fetchone()[0]==3
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_buat_manual_dan_gabungan(server):
     s,siswa,_=server
     for jalur,data in [(f'/sesi-baru/{siswa}',{'topik':'pola-bilangan','mode':'diagnostik','jumlah_soal':'10'}),

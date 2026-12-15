@@ -109,8 +109,8 @@ def test_guru_pemilik_melihat_halaman_awal_dengan_ringkasan_per_materi_dan_tombo
     assert kode == 200 and kepala["Cache-Control"] == "no-store"
     assert "Buat draf laporan" in teks and "Janji laporan terbit" in teks
     assert "Skor 50 dari 100" in teks and "Data per materi dihapus otomatis dalam 29 hari" in teks
-    assert len(re.findall(r'<th scope="row">', isi)) == 5 and "<meter" in isi  # lima materi cek 20 soal
-    assert f'action="{_url(server, "/buat")}"' in isi and "<script" not in isi.split("<main", 1)[1]
+    assert isi.count('<div class="v2-bar-m">') == 5  # lima materi cek 20 soal
+    assert f'action="{_url(server, "/buat")}"' in isi and "<script" not in _utama(isi)
 
 
 def test_bukan_pemilik_404_byte_identik_dengan_anak_tak_ada_dan_tanpa_efek(lunas):
@@ -144,8 +144,13 @@ def test_get_dengan_sufiks_aksi_404_dan_rute_lain_tak_ditangkap(lunas):
 
 # --- order ada tetapi belum lunas / ditahan / direfund --------------------------------------------
 
+def _utama(isi: str) -> str:
+    """Isi elemen main saja: skrip halaman dan menu panel berada di luarnya."""
+    return isi.split("<main", 1)[-1].split("</main>", 1)[0]
+
+
 def _tanpa_form_dan_data(isi: str) -> None:
-    assert "<form" not in POLA_GAYA_SKRIP.sub("", isi).split("<main", 1)[-1]
+    assert 'method="post"' not in _utama(isi)  # kotak cari murid di panel memakai GET
     teks = _teks(isi)
     assert "Skor" not in teks and "Materi" not in teks and "Buat draf" not in teks
 
@@ -210,7 +215,7 @@ def test_siklus_penuh_buat_catatan_terbit_dan_purna_tercatat_oleh_guru(lunas, ja
     assert terbit[:3] == (oid, jam(), "guru")                  # waktu terbit = waktu laporan terbit, pelaku = Guru sesi
     kode, isi, _t = _get(server)
     teks = _teks(isi)
-    assert kode == 200 and "<form" not in isi.split("<main", 1)[-1] and "sudah terbit dan tidak bisa diubah" in teks
+    assert kode == 200 and 'method="post"' not in _utama(isi) and "sudah terbit dan tidak bisa diubah" in teks
     assert CATATAN in isi and "Laporan terbit:" in teks
 
 
@@ -378,7 +383,7 @@ def test_admin_hanya_melihat_post_403_tanpa_efek(lunas):
     sebelum = _efek(server)
     kode, isi, _t = _get(server, AKUN_ADMIN)
     assert kode == 200 and "Admin hanya dapat melihat" in _teks(isi) and "<textarea" not in isi
-    assert "<form" not in POLA_GAYA_SKRIP.sub("", isi).split("<main", 1)[-1]
+    assert 'method="post"' not in _utama(isi)
     for aksi in ("buat", "catatan", "terbitkan", "hapus"):
         assert _post(server, aksi, {"catatan": "x", "konfirmasi": "1"}, AKUN_ADMIN)[0] == 403, aksi
     assert _efek(server) == sebelum
@@ -432,6 +437,7 @@ def _anak(server, akun=AKUN_A, bagian="perkembangan", anak=None):
     return minta_mentah(server, "/anak/%d?section=%s" % (anak or server.anak_a, bagian), akun)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_muncul_hanya_di_tab_perkembangan_untuk_order_lunas_satu_tautan(lunas):
     server, _admin, _oid = lunas
     kode, isi, _t = _anak(server)
@@ -444,6 +450,7 @@ def test_kartu_muncul_hanya_di_tab_perkembangan_untuk_order_lunas_satu_tautan(lu
     assert "Laporan sudah terbit" in _teks(_anak(server)[1])
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_tidak_ada_tanpa_order_atau_belum_lunas(bayar_purna):
     kode, isi, _t = _anak(bayar_purna)
     assert kode == 200 and "/peta" not in isi                 # belum ada order
@@ -452,6 +459,7 @@ def test_kartu_tidak_ada_tanpa_order_atau_belum_lunas(bayar_purna):
     assert kode == 200 and "/peta" not in isi                 # order belum lunas
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_tidak_ada_untuk_order_ditahan_dan_direfund(lunas, jam):
     server, admin, oid = lunas
     jadikan_ditahan(server, oid, jam)
@@ -460,6 +468,7 @@ def test_kartu_tidak_ada_untuk_order_ditahan_dan_direfund(lunas, jam):
     assert "/peta" not in _anak(server)[1]
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize("galat", [admin_store.StoreBelumSiap("x"), sqlite3.OperationalError("x"), OSError("x"),
                                    pesanan.PesananError("x")])
 def test_kartu_toleran_galat_ledger_halaman_anak_tetap_200_tanpa_kartu(lunas, monkeypatch, galat):
@@ -473,6 +482,7 @@ def test_kartu_toleran_galat_ledger_halaman_anak_tetap_200_tanpa_kartu(lunas, mo
     assert kode == 200 and "/peta" not in isi and "Traceback" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_galat_apa_pun_dari_ledger_halaman_anak_tetap_200_tanpa_kartu_dan_log_hanya_tipe(
         lunas, monkeypatch, caplog):
     server, _admin, _oid = lunas
@@ -487,6 +497,7 @@ def test_kartu_galat_apa_pun_dari_ledger_halaman_anak_tetap_200_tanpa_kartu_dan_
     assert "KeyError" in caplog.text and "RAHASIA-SINTETIS-123" not in caplog.text
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_galat_apa_pun_dari_toko_laporan_halaman_anak_tetap_200_tanpa_kartu(lunas, monkeypatch):
     server, _admin, _oid = lunas
 
@@ -498,6 +509,7 @@ def test_kartu_galat_apa_pun_dari_toko_laporan_halaman_anak_tetap_200_tanpa_kart
     assert kode == 200 and "/peta" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_kartu_tidak_menulis_purna_walau_laporan_terbit_belum_tercatat(lunas, monkeypatch):
     server, _admin, _oid = lunas
     _siapkan_draf(server)

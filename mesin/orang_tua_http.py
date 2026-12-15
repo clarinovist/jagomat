@@ -47,6 +47,7 @@ from support_pages import halaman_pesan_murid
 
 _log = logging.getLogger(__name__)
 RUTE_POST = (halaman.RUTE_PIN, halaman.RUTE_ATUR, halaman.RUTE_HAPUS)
+LAPORAN_LENGKAP_AKTIF = True  # gerbang rilis: permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026)
 RUTE_PETA = halaman.RUTE_PETA
 RUTE_PETA_PDF = halaman.RUTE_PETA + "/pdf"
 RUANG_LAJU = "pin-orang-tua"
@@ -178,9 +179,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
 
 
 def laporan_lengkap_aktif() -> bool:
-    """Sakelar Pengaturan les "laporan_lengkap_aktif" (Fase 7, bawaan MATI): riwayat skor, aspek, perilaku, catatan guru."""
-    import pengaturan_les
-    return pengaturan_les.nilai("laporan_lengkap_aktif") is True
+    """Riwayat skor, aspek, perilaku, catatan guru di laporan (Fase 7). Konstanta kode, dibaca saat dipanggil."""
+    return LAPORAN_LENGKAP_AKTIF is True
 
 
 def _perkembangan(kon, ctx: _Konteks, baca_saja: bool) -> Optional[dict]:

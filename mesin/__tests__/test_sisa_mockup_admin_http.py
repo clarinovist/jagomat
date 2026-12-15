@@ -151,12 +151,6 @@ def test_penempatan_kunci_tinjauan_tanpa_order_400_tanpa_tulis(siap, admin):
 
 # --- Fase 5: profil murid Panel Guru ---------------------------------------------------------------
 
-@pytest.fixture()
-def profil_hidup(monkeypatch):
-    import guru_murid_http
-    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
-
-
 def _ditempatkan_ke_guru_b() -> str:
     import jadwal_private_otomatis as oto
     import jadwal_store as js
@@ -166,28 +160,22 @@ def _ditempatkan_ke_guru_b() -> str:
     return oid
 
 
-def test_profil_murid_untuk_guru_pemilik(siap, profil_hidup):
+def test_profil_murid_untuk_guru_pemilik(siap):
     oid = _ditempatkan_ke_guru_b()
     kode, isi, _ = minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)
     _simpan("profil-murid.html", isi)
-    assert kode == 200 and "<h2>Kehadiran</h2>" in isi and "<h2>Peta Kemampuan</h2>" in isi
+    assert kode == 200 and "Kehadiran" in isi and "Peta Kemampuan" in isi and "/guru/murid/%s?tab=" % oid in isi
     kode, isi, _ = minta_mentah(siap, "/guru/murid", AKUN_B)
     assert kode == 200 and oid in isi
 
 
-def test_profil_murid_guru_lain_404_identik(siap, profil_hidup):
+def test_profil_murid_guru_lain_404_identik(siap):
     oid = _ditempatkan_ke_guru_b()
     acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
     assert minta_mentah(siap, "/guru/murid/" + oid, AKUN_A)[:2] == acuan
     assert minta_mentah(siap, "/guru/murid/kor_" + "0" * 32, AKUN_B)[:2] == minta_mentah(
         siap, "/guru/tidak-ada-sama-sekali", AKUN_B)[:2]
     assert oid not in minta_mentah(siap, "/guru/murid", AKUN_A)[1]
-
-
-def test_profil_murid_sakelar_mati_404(siap):
-    oid = _ditempatkan_ke_guru_b()
-    acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_B)[:2]
-    assert minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)[:2] == acuan
 
 
 def test_admin_penempatan_tanpa_kartu_ganti_paket_dan_aksi_lama_bukan_aksi(siap, admin):

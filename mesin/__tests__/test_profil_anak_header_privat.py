@@ -89,6 +89,7 @@ def test_profil_anak_asing_tetap_404_tanpa_data(profil):
     assert kode == 404 and "Anak keluarga lain" not in isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_rute_profil_memanggil_renderer_dengan_shell_privat(profil, monkeypatch):
     # shell privat: tanpa skrip sandi/kirim-ganda dan tanpa CDN font, yang akan diblokir CSP privat
     import web

@@ -8,7 +8,6 @@ import auth
 import guru_izin
 import guru_izin_aturan
 import guru_kalender_baca
-import guru_panel_http
 import guru_pertemuan_dasar as dasar
 import jadwal_private_dasar as dsr
 import schema_jadwal
@@ -33,18 +32,7 @@ def jadwal(server, jam):  # noqa: F811
     return _isi_contoh(server)
 
 
-@pytest.fixture()
-def v2_hidup(monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-
-
-def test_sakelar_v2_mati_kalender_404_identik(server, jadwal):
-    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
-    kode, isi, _ = server.minta("/guru/jadwal-mengajar", auth=AKUN_A)
-    assert (kode, isi) == acuan[:2]
-
-
-def test_kalender_minggu_bulan_filter_dan_sesi_asing_404(server, jadwal, jam, v2_hidup):
+def test_kalender_minggu_bulan_filter_dan_sesi_asing_404(server, jadwal, jam):
     jam.nilai = "2026-11-24T01:55:00"
     k, isi, _ = server.minta("/guru/jadwal-mengajar?minggu=2026-W48&tampil=minggu&f=semua", auth=AKUN_A)
     assert k == 200 and "Jadwal Mengajar" in isi and "Mini Alfa" in isi and "Anak Sintetis Beta" in isi
@@ -69,7 +57,7 @@ def test_kalender_minggu_bulan_filter_dan_sesi_asing_404(server, jadwal, jam, v2
         assert (kode_b, isi_b) == acuan[:2]
 
 
-def test_pengganti_tampil_di_pelaksana_tanpa_profil_dan_hilang_dari_asal(server, jadwal, jam, v2_hidup, monkeypatch):
+def test_pengganti_tampil_di_pelaksana_tanpa_profil_dan_hilang_dari_asal(server, jadwal, jam, monkeypatch):
     jam.nilai = "2026-11-24T01:55:00"
     monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
     import jadwal_store as js
@@ -93,7 +81,7 @@ def test_pengganti_tampil_di_pelaksana_tanpa_profil_dan_hilang_dari_asal(server,
     assert (k_a, isi_a) == acuan[:2]
 
 
-def test_mutation_guard_detail_sesi_kalender(server, jadwal, jam, v2_hidup, monkeypatch):
+def test_mutation_guard_detail_sesi_kalender(server, jadwal, jam, monkeypatch):
     """Mutation test: jika kepemilikan detail_sesi dimatikan, sesi guru B bocor ke guru A."""
     jam.nilai = "2026-11-24T01:55:00"
     import jadwal_store as js
@@ -125,7 +113,7 @@ def test_dampak_izin_di_ketersediaan(server, jadwal, jam, monkeypatch):
     assert kode == 200 and "sesi terdampak" in isi
 
 
-def test_ketersediaan_v2_lewat_http_memakai_markup_mockup(server, jadwal, jam, v2_hidup, monkeypatch):
+def test_ketersediaan_v2_lewat_http_memakai_markup_mockup(server, jadwal, jam, monkeypatch):
     """Jalur Panel Guru v2: kartu bergaya v2 (grid, izin, pengajuan), bukan markup v1 tanpa CSS."""
     jam.nilai = "2026-11-24T01:55:00"
     monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
@@ -139,7 +127,7 @@ def test_ketersediaan_v2_lewat_http_memakai_markup_mockup(server, jadwal, jam, v
     assert 'class="kt-' not in badan
 
 
-def test_ketersediaan_v2_http_grid_ketuk_dengan_skrip_berhash(server, jadwal, jam, v2_hidup):
+def test_ketersediaan_v2_http_grid_ketuk_dengan_skrip_berhash(server, jadwal, jam):
     """Fase 4 (K1): form v2 memuat grid ketuk; skrip disuntik dan hash-nya ada di CSP respons."""
     import guru_jadwal_grid_browser as gb
     jam.nilai = "2026-11-24T01:55:00"
@@ -150,7 +138,7 @@ def test_ketersediaan_v2_http_grid_ketuk_dengan_skrip_berhash(server, jadwal, ja
     assert "'sha256-%s'" % gb.HASH_GRID_JADWAL in csp
 
 
-def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam, v2_hidup):
+def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam):
     """BUG-3: navigasi minggu menampilkan rentang tanggal, bukan 'Minggu 2026-W48'."""
     jam.nilai = "2026-11-24T01:55:00"
     kode, isi, _ = server.minta("/guru/jadwal-mengajar?minggu=2026-W48", auth=AKUN_A)

@@ -2,7 +2,7 @@
 
 Kartu yang tampil memakai `laporan_perkembangan.kartu_html`, renderer yang sama dengan halaman orang tua.
 Data dibangun di kode dari angka per materi; tidak ada akses DB, sakelar, atau data anak nyata. Halaman 2 cetak
-(`lengkap`) sengaja tidak ditampilkan karena fiturnya di balik `laporan_lengkap_aktif`.
+(`lengkap`) sengaja tidak ditampilkan: isi contoh ini yang disetujui Pemilik (3 Des 2026).
 """
 from __future__ import annotations
 

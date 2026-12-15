@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import auth
 import database
 import offline_browser as O
+from csp_test_kit import assert_skrip_inline_berhash
 from http_test_kit import SANDI_GURU, ServerUji
 
 
@@ -78,23 +79,18 @@ def test_daftar_dan_masuk_memuat_banner_dengan_csp_ketat(server):
                 assert "'sha256-" + digest + "'" in csp
 
 
-def test_guru_csp_mengizinkan_offline_dan_catatan_sinyal(server):
+def test_guru_csp_mengizinkan_offline(server):
     kode, isi, header = server.minta("/guru", auth=("guru", SANDI_GURU))
     assert kode == 200
     assert _skrip(isi).count(O.SKRIP_OFFLINE) == 1
     assert "'sha256-" + O.HASH_OFFLINE + "'" in header["Content-Security-Policy"]
-    assert O.CATATAN_SINYAL in isi
 
 
-def test_akun_hash_gabungan_mencakup_offline(server):
+def test_akun_memuat_offline_dan_semua_skripnya_berhash(server):
     kode, isi, header = server.minta("/akun", auth=("guru", SANDI_GURU))
     assert kode == 200
-    skrip = _skrip(isi)
-    assert len(skrip) == 1 and O.SKRIP_OFFLINE in skrip[0]
-    digest = base64.b64encode(
-        hashlib.sha256(skrip[0].encode()).digest()
-    ).decode("ascii")
-    assert "script-src 'sha256-" + digest + "'" in header["Content-Security-Policy"]
+    assert sum(O.SKRIP_OFFLINE in skrip for skrip in _skrip(isi)) == 1
+    assert_skrip_inline_berhash(header, isi)
 
 
 def test_halaman_anak_privat_memuat_offline_dan_hashnya(server):

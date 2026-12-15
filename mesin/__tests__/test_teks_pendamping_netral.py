@@ -65,6 +65,7 @@ def test_label_penilaian_kosong_memakai_pendamping():
     assert teacher_corrections.label_penilaian(None) == "Perlu penilaian guru"
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_beranda_guru_tanpa_bahasa_orang_tua(server):
     uji, _, _ = server
     isi = _ambil(uji, "/guru")
@@ -97,6 +98,7 @@ def test_sesi_siap_memakai_giliran_pendamping(tmp_path, monkeypatch):
     _tanpa_larangan(isi)
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_panduan_saat_sulit_netral(server):
     uji, siswa_id, _ = server
     isi = _ambil(uji, f"/anak/{siswa_id}?section=rencana")

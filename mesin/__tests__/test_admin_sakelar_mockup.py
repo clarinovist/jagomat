@@ -52,7 +52,7 @@ def test_judul_area_memakai_nama_pendek_mockup():
     isi = _tabel()
     assert "<h2>Penjualan</h2>" in isi
     assert "<h2>Kelas &amp; jadwal</h2>" in isi
-    assert "<h2>Ruang Anak &amp; laporan</h2>" in isi
+    assert "<h2>Fitur belajar</h2>" in isi
 
 
 def test_cari_punya_label_tampak_placeholder_dan_tombol_cari_hapus():

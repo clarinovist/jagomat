@@ -81,14 +81,14 @@ def test_ui_latihan_baru_tidak_meminta_variasi_atau_bandingkan(server, topik):
     kode, isi, _ = server.minta('/anak/%d?section=latihan' % server.siswa,
                                 auth=('guru', SANDI_GURU))
     assert kode == 200
-    manual = isi.split('id="form-latihan-manual-', 1)[1].split('</form>', 1)[0]
+    manual = isi.split('action="/guru/anak/%d/sesi"' % server.siswa, 1)[1].split('</form>', 1)[0]
     for panel in (manual,):
         assert 'name="profil_parameter"' not in panel
         assert 'Bandingkan isi' not in panel
         assert 'Tampilkan pilihan isi' not in panel
         # Cocokkan A–D utuh; label Variasi Dasar bukan Variasi D.
         assert not re.search(r'\bVariasi [ABCD]\b', panel)
-    assert f'<option value="{topik}" selected' in manual
+    assert f'<option value="{topik}">' in manual
     if not question_context.topik_dasar(topik):
         assert not re.search(r'<input\b(?=[^>]*type="radio")(?=[^>]*name="profil_parameter")[^>]*>', manual)
     # Tidak ada marker refresh pilihan isi, sehingga halaman tidak memuat JS khusus itu.

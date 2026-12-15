@@ -1,5 +1,5 @@
 """Bagian bawah Laporan Perkembangan mengikuti mockup Ruang Kerja (4 Des 2026): aspek berpikir dan perilaku belajar
-(kunci `lengkap`, sakelar `laporan_lengkap_aktif`), kartu guru + kehadiran, urutan belajar berikutnya, dan penutup.
+(kunci `lengkap`), kartu guru + kehadiran, urutan belajar berikutnya, dan penutup.
 
 Semua kalimat memakai templat tetap yang dipilih dari data (tanpa AI); bila data tidak mendukung kalimat mockup, dipakai
 kalimat netral. Grafik SVG server-side tanpa JS dan tanpa atribut gaya. Tanpa kunci, jawaban, malrule, atau kode diagnosis.

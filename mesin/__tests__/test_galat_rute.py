@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import auth  # noqa: E402
 import database  # noqa: E402
-import profile_history  # noqa: E402
+import guru_diagnosis_baca  # noqa: E402
 import session_http  # noqa: E402
 import web  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
@@ -107,7 +107,7 @@ def test_get_yang_meledak_juga_500(server, monkeypatch):
     def peledak(*a, **k):
         raise RuntimeError("gagal baca")
 
-    monkeypatch.setattr(profile_history, "jumlah_sesi", peledak)
+    monkeypatch.setattr(guru_diagnosis_baca, "data_tab", peledak)
 
     kode, _, _ = server.minta(
         f"/anak/{sid}?section=latihan", auth=("guru", SANDI_GURU)

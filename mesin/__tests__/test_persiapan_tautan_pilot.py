@@ -44,6 +44,7 @@ def _mulai_pilot(s, siswa):
     assert kode == 200, isi
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_beranda_guru_tanpa_pilot_satu_tautan_berlabel_baru(server):
     s, anak, _ = server
     halaman = _isi(
@@ -54,6 +55,7 @@ def test_beranda_guru_tanpa_pilot_satu_tautan_berlabel_baru(server):
     assert "Cetak persiapan sesi" not in halaman
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_beranda_guru_dengan_pilot_tetap_satu_tautan_berlabel_baru(server):
     s, _, pilot = server
     _mulai_pilot(s, pilot)

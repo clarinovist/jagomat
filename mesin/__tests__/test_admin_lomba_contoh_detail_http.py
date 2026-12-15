@@ -548,22 +548,6 @@ def test_tampilan_basic_tanpa_tombol_buat(server, tmp_path, contoh):
     assert "Buat jenis soal 2" not in teks and "Belum diputus" in teks
 
 
-def test_putusan_sakelar_mati_404_identik_tanpa_menyentuh_db(server, tmp_path, monkeypatch):
-    # Arrange
-    monkeypatch.setenv(B.ENV_FOLDER, str(_folder(tmp_path)))
-    monkeypatch.setenv(B.ENV_DB, str(_db(tmp_path)))
-    cookie = _cookie(server, AKUN_ADMIN)
-    acuan = _acuan(server, cookie)
-
-    # Act
-    kode, isi, _h = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, "a" * 32),
-                          {"token": "x", "putusan_3": "buat"})
-
-    # Assert
-    assert kode == 404 and _teks(isi) == acuan
-    assert not _db(tmp_path).exists()
-
-
 @pytest.mark.parametrize("pemohon", [None, AKUN_A, AKUN_MURID], ids=["anonim", "guru", "murid"])
 def test_putusan_non_pengelola_404_identik_tanpa_efek(server, tmp_path, contoh, pemohon):
     # Arrange: berkas sudah terkirim sehingga putusan valid bila pemohonnya pengelola

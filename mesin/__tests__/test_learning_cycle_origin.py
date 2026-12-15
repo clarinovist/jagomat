@@ -82,7 +82,7 @@ def test_asal_privat_same_origin_menyimpan_hasil(server, aksi):
     kode, _, tajuk = _post(s, jalur, urllib.parse.urlencode(data).encode(),
                           {"Origin": "null", "Sec-Fetch-Site": "same-origin"})
     assert kode == 303
-    assert tajuk["Location"].startswith(("/sesi/", "/anak/"))
+    assert tajuk["Location"].startswith(("/sesi/", "/anak/", "/guru/anak/"))
     with s.buka() as kon:
         assert kon.execute(kueri, parameter).fetchone()[0] == 1
 

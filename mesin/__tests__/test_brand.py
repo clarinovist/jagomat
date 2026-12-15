@@ -358,15 +358,14 @@ def test_warna_wordmark_satu_nilai():
 
 
 def test_mark_dipakai_di_semua_permukaan_brand(server):
-    """Landing, masuk, dashboard guru, dan halaman anak memakai mark yang
-    SAMA — satu lambang, bukan empat."""
+    """Landing, masuk, halaman anak, dan admin memakai mark yang SAMA — satu lambang, bukan empat.
+    Panel Guru memakai lambang garis dari mockup-nya (`guru_v2_shell.merek`), diuji terpisah di bawah."""
     from http_test_kit import SANDI_MURID
 
     permukaan = (
         ("/", None),
         ("/masuk", None),
         ("/daftar", None),
-        ("/", ("guru", SANDI_GURU)),
         ("/murid", ("feby", SANDI_MURID)),
         ("/admin", ("pengelola-brand", "sandi-brand-sintetis-123")),
     )
@@ -374,6 +373,8 @@ def test_mark_dipakai_di_semua_permukaan_brand(server):
         kode, isi, _ = server.minta(jalur, auth=kred)
         assert kode == 200, f"{jalur} -> {kode}"
         assert "/aset/mark-" in isi, f"{jalur} tanpa mark brand"
+    kode, isi, _ = server.minta("/", auth=("guru", SANDI_GURU))
+    assert kode == 200 and '<div class="v2-merek"><svg' in isi
 
 
 def test_topbar_guru_legacy_punya_mark():
@@ -683,9 +684,8 @@ def test_maskot_terlayani_lewat_rute_aset(server, versi):
     ("/", "menunjuk", None),
     ("/masuk", "menyapa", None),
     ("/daftar", "menyapa", None),
-    ("/", "membaca", ("guru", SANDI_GURU)),
 ))
-def test_halaman_publik_dan_guru_pakai_pose_baru(server, jalur, pose, kred):
+def test_halaman_publik_pakai_pose_baru(server, jalur, pose, kred):
     """Tak ada URL maskot lama di halaman baru; logo identitas tetap terpisah."""
     import re
 

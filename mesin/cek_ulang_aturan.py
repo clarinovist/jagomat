@@ -14,8 +14,5 @@ CEK_ULANG_AKTIF = True
 
 
 def aktif() -> bool:
-    if not CEK_ULANG_AKTIF:
-        return False
-    import pengaturan_les
-    return (pengaturan_les.nilai("cek_ulang_aktif") is True and guru_tugas_aturan.guru_tugas_aktif()
+    return (CEK_ULANG_AKTIF is True and guru_tugas_aturan.guru_tugas_aktif()
             and paket_belajar_gate.aktif() and funnel_flag.funnel_aktif())

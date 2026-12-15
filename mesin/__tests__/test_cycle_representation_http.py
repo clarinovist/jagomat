@@ -1,9 +1,12 @@
 """Rantai HTTP melintasi aktivasi visual tanpa mewariskan kelulusan teks."""
+import pytest
+
 import database
 from http_test_kit import SANDI_GURU
 from test_learning_cycle_e2e import alur, buat, hari, intervensi, kirim, konfirmasi, rencana
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_http_checkpoint_visual_memerlukan_evaluasi_visual_sendiri(alur):
     server, siswa, monkeypatch = alur
     monkeypatch.delenv("OSN_VISUAL_KELUARGA", raising=False)

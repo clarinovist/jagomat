@@ -21,7 +21,7 @@ import guru_panel_http
 import student_submissions
 import tugas_lampiran as tl
 from cek_gratis_kit import ID_A, mulai_cek, tambah_anak
-from cek_http_kit import AKUN_A, AKUN_B, AKUN_MURID, id_akun, minta_mentah, server  # noqa: F401
+from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, AKUN_MURID, id_akun, minta_mentah, server  # noqa: F401
 from test_tugas_lampiran import png_besar, png_sintetis
 
 NAMA_ANAK = "feby"
@@ -347,9 +347,10 @@ def test_skrip_papan_mengisi_field_setiap_goresan_selesai():
     assert "dicoret = false; isi();" in skrip and "papanSemua.push(isi);" in skrip
 
 
-def test_tinjau_lama_menautkan_papan_coret_saat_panel_v2_mati(server):
+def test_tinjau_admin_menautkan_papan_coret(server):
+    """Pengelola membuka layar sesi tanpa bungkus Panel Guru; tautan papan coretnya harus tetap ada."""
     sesi, lid1, lid2 = _coretan_di_sesi_guru(server)
-    kode, isi, _ = minta_mentah(server, f"/sesi/{sesi}", akun=AKUN_A)
+    kode, isi, _ = minta_mentah(server, f"/sesi/{sesi}", akun=AKUN_ADMIN)
     assert kode == 200
     assert f'<a href="/lampiran/berkas/{lid1}">Lihat papan coret soal 1</a>' in isi
     assert f'<a href="/lampiran/berkas/{lid2}">Lihat papan coret soal 2</a>' in isi

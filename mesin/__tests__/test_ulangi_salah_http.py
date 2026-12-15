@@ -61,18 +61,6 @@ def _sumber(uji, sesi_u, nomor):
                (sesi_u, nomor))[0]
 
 
-@pytest.mark.parametrize("jalur", [U, U + "/sesi/1?no=1", U + "/sesi/1/ringkasan"])
-def test_sakelar_mati_get_identik_dengan_jalur_tak_dikenal(server, jalur):
-    assert _get(server, jalur).sidik() == _tidak_ada(server).sidik()
-
-
-def test_sakelar_mati_post_identik_dan_tanpa_tabel(server):
-    _salah_semua(server)
-    for jalur, data in ((U + "/mulai", {"mulai": "1"}), (U + "/sesi/1/jawab", {"no": "1", "pilihan": "A"})):
-        assert _post(server, jalur, data).sidik() == _post(server, "/murid/tidak-ada", data).sidik()
-    assert not _ada_tabel_u(server)
-
-
 def test_anak_gratis_melihat_jumlah_dan_ajakan_tetapi_tidak_bisa_mulai(hidup):
     _salah_semua(hidup)
     teks = _hapus_html(_get(hidup, DASAR).isi)       # kartu ada di layar awal Latihan Harian (P5 5b)

@@ -130,7 +130,7 @@ def _belum_terhubung(penangan, pengguna: str) -> None:
 # --- GET -----------------------------------------------------------------------------------------
 
 def _rute_ulangi(jalur: str, method: str) -> Optional[tuple]:
-    """Rute `/ulangi...` (Fase E) bila kedua sakelar hidup; None bila bukan rute ulangi atau sakelar mati."""
+    """Rute `/ulangi...` (Fase E) bila `LATIHAN_HARIAN` hidup; None bila bukan rute ulangi atau sakelar itu mati."""
     rute = ulangi_http.kenali(jalur, method)
     if rute is None or not akses_harian.aktif() or not ulangi_http.aktif():
         return None

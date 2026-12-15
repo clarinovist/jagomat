@@ -251,14 +251,11 @@ def _riwayat(daftar: List[dict], sesi_id_kini: Optional[int] = None) -> str:
 
 
 def _komentar_guru(siswa_id: int, sesi_id: int, sapaan: str) -> str:
-    """Soal yang ditandai dibahas + komentar guru (keputusan Pemilik 30 Nov 2026; sakelar `panel_guru_aktif`).
+    """Soal yang ditandai dibahas + komentar guru (keputusan Pemilik 30 Nov 2026).
 
     Hanya setelah guru menandai selesai diperiksa (`guru_periksa_baca.tinjauan_untuk_anak`: milik anak ini dari sesi
     murid, tertutup saat galat). Tanpa kunci, jawaban benar, malrule, atau kode diagnosis; komentar di-escape.
     """
-    import pengaturan_les
-    if pengaturan_les.nilai("panel_guru_aktif") is not True:
-        return ""
     import guru_periksa_baca
     tinjauan = guru_periksa_baca.tinjauan_untuk_anak(siswa_id, sesi_id)
     if not tinjauan:

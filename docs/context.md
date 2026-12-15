@@ -59,6 +59,8 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   (Aturan les), kadang ditambah konstanta kode; lihat [katalog sakelar](katalog-sakelar.md). Sakelar yang
   fiturnya sudah permanen dipensiunkan (contoh 15 Des 2026): nama keluar dari `NAMA_SAKELAR` tetapi tetap di CHECK
   `sakelar.db` (`_NAMA_SKEMA`), dan barisnya tidak dihapus supaya image pemulihan lama membaca nilai yang sama.
+  Kunci `pengaturan_les` yang pensiun pindah dari `DEFINISI` ke `KUNCI_PENSIUN` (tidak boleh dipakai ulang); fungsi
+  gerbangnya tetap ada dan hanya membaca konstanta kode.
 - Stdlib runtime; dev dependency hanya pytest/pytest-xdist. Python lokal 3.9.6 dan
   CI/container 3.12. Nama modul Inggris; fungsi/docstring/UI/commit Bahasa Indonesia.
 - JS boleh dipakai bebas sejak keputusan Pemilik 2 Des 2026 (lihat CLAUDE.md); validasi
