@@ -79,11 +79,15 @@ def test_blueprint_dua_puluh_template_berbeda_tiap_sel_satu(kelas):
     assert set(cek_materi.urutan_template(kelas)) <= set(topics.registri())
 
 
+# Kelas 6 (tabel disetujui Pemilik 15 Des 2026): dua jenis ditaruh di tingkat 2 walau peta global menilainya 3 dan 4.
+TINGKAT_KHUSUS_KELAS = {(6, "urutan_operasi_1"), (6, "sudut_luar_segitiga")}
+
+
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
 def test_tingkat_blueprint_sama_dengan_peta_aspek(kelas):
     for tingkat, _materi, tid in cek_materi.BLUEPRINT[kelas]:
         assert peta_aspek.tingkat_untuk(tid, kelas) == tingkat, tid
-        if kelas >= 3:
+        if kelas >= 3 and (kelas, tid) not in TINGKAT_KHUSUS_KELAS:
             # Kelas 3-6: peta global sama dengan sel blueprint (perilaku sebelum tingkat per kelas).
             assert peta_aspek.TINGKAT_TEMPLATE[tid] == tingkat, tid
 
@@ -169,16 +173,53 @@ def test_blueprint_kelas_5_sesuai_tabel_disetujui():
 
 
 def test_blueprint_kelas_6_sesuai_tabel_disetujui():
-    # docs/plan/2026-11-29-peta-b-kelas-3-5-6.md: kelas 6 opsi b = tabel kelas 5 + kecepatan dan lingkaran (tingkat 3).
+    # Tabel 29 Nov 2026 (kecepatan dan lingkaran) + delapan slot khas kelas 6 (keputusan Pemilik 15 Des 2026).
     kelas5, kelas6 = cek_materi.BLUEPRINT[5], cek_materi.BLUEPRINT[6]
     beda = {(tk, m): (a, b) for (tk, m, a), (_, _, b) in zip(kelas5, kelas6) if a != b}
-    assert beda == {(3, "pengukuran"): ("jam_selesai", "kecepatan_jarak_waktu"),
-                    (3, "geometri"): ("luas_segiempat_lain", "lingkaran_keliling_luas")}
+    assert beda == {(2, "bilangan"): ("urutkan_bilangan", "urutan_operasi_1"),
+                    (2, "pengukuran"): ("satuan_konversi", "satuan_luas_volume"),
+                    (2, "geometri"): ("jumlah_sudut_segitiga", "sudut_luar_segitiga"),
+                    (3, "bilangan"): ("pembulatan_taksiran", "fpb_dua_bilangan"),
+                    (3, "pecahan"): ("pecahan_jumlah_cerita", "pecahan_kali_bagi"),
+                    (3, "pengukuran"): ("jam_selesai", "kecepatan_jarak_waktu"),
+                    (3, "geometri"): ("luas_segiempat_lain", "lingkaran_keliling_luas"),
+                    (4, "pecahan"): ("pecahan_dari_jumlah_cerita", "pecahan_operasi_campuran"),
+                    (4, "pengukuran"): ("tangga_satuan_campuran", "berpapasan"),
+                    (4, "geometri"): ("luas_arsiran", "perbandingan_ukuran")}
+
+
+def test_sesi_cek_kelas_6_susunan_lama_tetap_dikenali(kon, hidup):
+    # Cek kelas 6 yang dibuat sebelum 15 Des 2026 memakai id gabungan dan jenis soal lama; harus tetap terbaca.
+    (lama,) = cek_materi.BLUEPRINT_LAMA[6]
+    id_lama = topics.gabungan(list(cek_materi._pemilik(t for _, _, t in lama))).id
+    assert id_lama != cek_materi.id_topik_sesi(6) and id_lama == cek_materi.id_topik_sesi(5)
+    assert cek_materi.kelas_dari_topik_sesi(id_lama, "P6") == 6
+    assert cek_materi.kelas_dari_topik_sesi(id_lama, "P5") == 5
+    peta = cek_materi.peta_template_materi(6)
+    for _tk, materi, tid in lama + cek_materi.BLUEPRINT[6]:
+        assert peta[tid] == cek_materi.NAMA_MATERI[materi], tid
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 6)
+    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=4)["sesi_id"]
+    kon.execute("UPDATE sesi SET topik = ? WHERE id = ?", (id_lama, sesi_id))
+    assert cek_materi.kelas_untuk_sesi(kon, sesi_id) == 6
+
+
+def test_p6_slot_baru_selalu_punya_tiga_pengecoh(hidup):
+    # Pembuat lembar mengundi ulang bila pengecoh kurang; delapan slot baru kelas 6 harus selalu jadi.
+    import cek_sesi_blueprint
+
+    paket, _id, level = cek_sesi_blueprint.paket_blueprint(6)
+    baru = set(cek_materi.urutan_template(6)) - set(cek_materi.urutan_template(5))
+    for seed in range(300):
+        for soal in buat_lembar_pilihan(seed, level=level, topik=paket).soal:
+            if soal.template_id in baru:
+                assert len(kandidat(soal)[2]) == 3, (seed, soal.template_id)
 
 
 def test_kelas_5_dan_6_id_topik_sama_dibedakan_level(kon, hidup):
-    # Regresi: id gabungan kelas 5 dan 6 sama; tanpa level, sesi kelas 6 terbaca sebagai kelas 5 (lingkaran tanpa materi).
-    assert cek_materi.id_topik_sesi(5) == cek_materi.id_topik_sesi(6)
+    # Regresi: id gabungan kelas 5 sama dengan id kelas 6 susunan lama; tanpa level, sesi kelas 6 lama terbaca
+    # sebagai kelas 5 (lingkaran tanpa materi).
+    assert cek_materi.id_topik_sesi(5) in cek_materi._id_topik_dikenal(6)
     assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(6), "P6") == 6
     assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(5), "P5") == 5
     assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(5), "P3") is None

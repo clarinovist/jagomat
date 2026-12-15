@@ -50,10 +50,10 @@ NAMA_BOLEH = MappingProxyType({
     "baca_jam_awal": ("P2",),
     "tambah_kurang_100": ("P2",),
     "pecahan_bagian_dasar": ("P3", "P4"),
-    "pecahan_jumlah_cerita": ("P3", "P4", "P5", "P6"),
+    "pecahan_jumlah_cerita": ("P3", "P4", "P5"),
     "lama_kegiatan_cerita": ("P3",),
     "hitung_dua_langkah_cerita": ("P3", "P4", "P5", "P6"),
-    "pecahan_dari_jumlah_cerita": ("P4", "P5", "P6"),
+    "pecahan_dari_jumlah_cerita": ("P4", "P5"),
     "rata_rata_nilai_hilang": ("P4",),
 })
 
@@ -150,8 +150,8 @@ RANGKA = MappingProxyType({
     **_per_level("keliling_sisi_hilang", ("P3",), "", KELILING_SISI),
     **_per_level("keliling_luas_persegi_panjang_cerita", ("P4",), "", KELILING_LUAS),
     **_per_level("ukur_campuran_cerita", ("P3",), "", UKUR_CAMPURAN),
-    **_per_level("pecahan_dari_jumlah_cerita", ("P4", "P5", "P6"), "", PECAHAN_DARI_JUMLAH),
-    **_per_level("pecahan_jumlah_cerita", ("P3", "P4", "P5", "P6"), "", PECAHAN_JUMLAH),
+    **_per_level("pecahan_dari_jumlah_cerita", ("P4", "P5"), "", PECAHAN_DARI_JUMLAH),
+    **_per_level("pecahan_jumlah_cerita", ("P3", "P4", "P5"), "", PECAHAN_JUMLAH),
     **_per_level("rata_rata_nilai_hilang", ("P4",), "", RATA_HILANG),
     **_per_level("lama_kegiatan_cerita", ("P3",), "", LAMA_KEGIATAN),
 })

@@ -154,22 +154,48 @@ BLUEPRINT = {
         (1, "pengukuran", "satuan_baku_ingat"),
         (1, "data", "jangkauan_data"),
         (1, "geometri", "sudut_pelurus_berpenyiku"),
-        (2, "bilangan", "urutkan_bilangan"),
+        (2, "bilangan", "urutan_operasi_1"),
         (2, "pecahan", "urut_pecahan_desimal_persen"),
-        (2, "pengukuran", "satuan_konversi"),
+        (2, "pengukuran", "satuan_luas_volume"),
         (2, "data", "diagram_batang_garis"),
-        (2, "geometri", "jumlah_sudut_segitiga"),
-        (3, "bilangan", "pembulatan_taksiran"),
-        (3, "pecahan", "pecahan_jumlah_cerita"),
+        (2, "geometri", "sudut_luar_segitiga"),
+        (3, "bilangan", "fpb_dua_bilangan"),
+        (3, "pecahan", "pecahan_kali_bagi"),
         (3, "pengukuran", "kecepatan_jarak_waktu"),
         (3, "data", "rata_rata"),
         (3, "geometri", "lingkaran_keliling_luas"),
         (4, "bilangan", "hitung_dua_langkah_cerita"),
-        (4, "pecahan", "pecahan_dari_jumlah_cerita"),
-        (4, "pengukuran", "tangga_satuan_campuran"),
+        (4, "pecahan", "pecahan_operasi_campuran"),
+        (4, "pengukuran", "berpapasan"),
         (4, "data", "rata_rata_gabungan"),
-        (4, "geometri", "luas_arsiran"),
+        (4, "geometri", "perbandingan_ukuran"),
     ),
+}
+# Susunan sebelum diganti (kelas 6 sampai 15 Des 2026: hampir sama dengan kelas 5). Tidak dipakai menyusun cek
+# baru; hanya supaya sesi cek yang sudah ada tetap dikenali sebagai sesi blueprint dan materinya terpetakan.
+BLUEPRINT_LAMA = {
+    6: ((
+            (1, "bilangan", "nilai_tempat_besar"),
+            (1, "pecahan", "desimal_persen_ingat"),
+            (1, "pengukuran", "satuan_baku_ingat"),
+            (1, "data", "jangkauan_data"),
+            (1, "geometri", "sudut_pelurus_berpenyiku"),
+            (2, "bilangan", "urutkan_bilangan"),
+            (2, "pecahan", "urut_pecahan_desimal_persen"),
+            (2, "pengukuran", "satuan_konversi"),
+            (2, "data", "diagram_batang_garis"),
+            (2, "geometri", "jumlah_sudut_segitiga"),
+            (3, "bilangan", "pembulatan_taksiran"),
+            (3, "pecahan", "pecahan_jumlah_cerita"),
+            (3, "pengukuran", "kecepatan_jarak_waktu"),
+            (3, "data", "rata_rata"),
+            (3, "geometri", "lingkaran_keliling_luas"),
+            (4, "bilangan", "hitung_dua_langkah_cerita"),
+            (4, "pecahan", "pecahan_dari_jumlah_cerita"),
+            (4, "pengukuran", "tangga_satuan_campuran"),
+            (4, "data", "rata_rata_gabungan"),
+            (4, "geometri", "luas_arsiran"),
+    ),),
 }
 LEVEL_KELAS = {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
@@ -186,15 +212,18 @@ def urutan_template(kelas: int) -> tuple:
 
 def peta_template_materi(kelas: int) -> dict:
     """template_id -> nama materi awam untuk kelas ini."""
-    return {t: NAMA_MATERI[m] for _, m, t in BLUEPRINT[kelas]}
+    peta = {t: NAMA_MATERI[m] for _, m, t in BLUEPRINT[kelas]}
+    for susunan in BLUEPRINT_LAMA.get(kelas, ()):
+        for _, m, t in susunan:
+            peta.setdefault(t, NAMA_MATERI[m])
+    return peta
 
 
-def pemilik_topik(kelas: int) -> tuple:
-    """Topik pemilik template blueprint, urut kemunculan pertama (untuk id `gabungan:`)."""
+def _pemilik(template_ids) -> tuple:
     import topics
 
     hasil = []
-    for t in urutan_template(kelas):
+    for t in template_ids:
         pemilik = topics.pemilik_template(t)
         if pemilik is None:
             raise ValueError("template blueprint tanpa topik pemilik")
@@ -203,11 +232,25 @@ def pemilik_topik(kelas: int) -> tuple:
     return tuple(hasil)
 
 
+def pemilik_topik(kelas: int) -> tuple:
+    """Topik pemilik template blueprint, urut kemunculan pertama (untuk id `gabungan:`)."""
+    return _pemilik(urutan_template(kelas))
+
+
 def id_topik_sesi(kelas: int) -> str:
     """Nilai `sesi.topik` sesi blueprint kelas ini (id gabungan yang asli)."""
     import topics
 
     return topics.gabungan(list(pemilik_topik(kelas))).id
+
+
+def _id_topik_dikenal(kelas: int) -> tuple:
+    """Id `sesi.topik` susunan sekarang dan susunan lama kelas ini."""
+    import topics
+
+    lama = tuple(topics.gabungan(list(_pemilik(t for _, _, t in susunan))).id
+                 for susunan in BLUEPRINT_LAMA.get(kelas, ()))
+    return (id_topik_sesi(kelas),) + lama
 
 
 def kelas_dari_topik_sesi(topik_sesi, level) -> "int | None":
@@ -218,7 +261,7 @@ def kelas_dari_topik_sesi(topik_sesi, level) -> "int | None":
     if not isinstance(topik_sesi, str):
         return None
     for kelas in BLUEPRINT:
-        if level == LEVEL_KELAS[kelas] and topik_sesi == id_topik_sesi(kelas):
+        if level == LEVEL_KELAS[kelas] and topik_sesi in _id_topik_dikenal(kelas):
             return kelas
     return None
 

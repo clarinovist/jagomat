@@ -113,6 +113,9 @@ Cek kemampuan 20 soal memvariasikan kalimat cerita dan nama tokoh saat sesi dibu
 soal); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)). Soal pembuka
 cek memakai angka lebih ringan daripada latihan: perkalian nomor 1 kelas 3 (sampai 25 × 6) dan kelas 4 (sampai
 40 × 9), serta pecahan nomor 2 kelas 2 tanpa bentuk dua langkah (`cek_sesi_blueprint.SYARAT_PARAMETER`).
+Cek kelas 6 berbeda dari kelas 5 di 10 dari 20 nomor (FPB, hitung campuran, kali-bagi dan campuran pecahan, satuan
+luas/volume, berpapasan, sudut luar, pembesaran, kecepatan, lingkaran); cek kelas 6 lama tetap terbaca
+(`cek_materi.BLUEPRINT_LAMA`).
 Batch katalog aktif dan bank kalimat tidak mengesahkan seluruh katalog. Revisi
 penilaian1/pilot bank dan [draf koreksi lanjutan2](catalog-followup.md) tetap
 offline/default0; playbook masih draf; efektivitas
