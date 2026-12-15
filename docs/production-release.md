@@ -30,6 +30,15 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 15 Des 2026 17:41 WIB: dc3cebd2** (`dc3cebd2b6dcca878fbcd569b0d8d0c1b049fcd8`, digest `sha256:9e821d86…9f7e`): nama dan
+penjelasan enam belas sakelar fitur dalam bahasa sehari-hari, dengan tiga peringatan keliru dibetulkan (cara kerja sakelar tidak
+berubah), serta a8337977 (kartu Bank soal Lomba dan warna tema gelap panel admin). Rilis rutin ke-4: CI dispatch 49520001530,
+recovery rev c38618ff `sha256:9b736173…be72`, backup online `20261215-174005`, deployer exit 0, smoke publik lulus, total 137 dtk;
+situs tidak bisa dibuka ±20 dtk saat container ditukar. Sesudahnya container sehat, revisi cocok, dan tanpa galat DB (dua
+`BrokenPipeError` di log = sambungan yang ditutup klien). Tes terarah: 15 berkas sakelar 332 lolos, 12 berkas Lomba dan tema admin
+221 lolos; tampilan terang dan gelap dilihat dengan data sintetis. Belum diuji: full suite, dan halaman admin live dengan login.
+Menggantikan f2458919 (di atas).
+
 **Live 15 Des 2026 04:53 WIB: eca68276** (`eca682760fdb77d5147ea31374f4d88ed58c33c7`, digest `sha256:72c1d2bd…feb9`): tombol salin
 pertanyaan "Bantu jelaskan dengan AI" di contoh "Sering salah" halaman orang tua (akun anak dan tautan WA) di balik sakelar
 `ortu_bantu_ai_aktif` (bawaan mati; dibaca read-only setelah rilis: tanpa baris DB, jadi mati), barisnya di Admin Sakelar, dan
@@ -56,7 +65,9 @@ Untuk rilis **tanpa perubahan kontrak skema** (kandidat, recovery, dan container
 1. Push ke `main` (izin push), lalu dispatch build: `gh workflow run 'CI Hybrid' --repo clarinovist/jagomat --ref main`;
    tunggu hijau (`gh run watch <id> --repo clarinovist/jagomat --exit-status`).
 2. Periksa: `python3 scripts/rilis_rutin.py --sha <sha40>` (dry-run: unduh manifest CI, cek `compatible`/`pair_verified`,
-   pull dua digest di host).
+   pull dua digest di host). Manifest bertanda `requires_controlled_migration: true` dan `siap_pasang: false` itu normal selama
+   mode di `release-metadata.json` masih `migrasi`: `release_metadata.py` hanya menyalin mode itu. Yang menentukan rutin atau
+   bukan adalah kesamaan kontrak.
 3. Pasang (izin deploy): `python3 scripts/rilis_rutin.py --sha <sha40> --terapkan` — backup online `backup_harian.py`,
    `osn-deploy 'deploy-rutin-v1 <kandidat> <recovery>'`, smoke publik. Exit 0 sukses; 1 kandidat gagal tetapi recovery sehat;
    2 ditolak/intervensi manual; 3 smoke gagal.
@@ -68,7 +79,7 @@ Tanpa Caddy, hold, approval sekali pakai, atau kit per rilis. Container layanan 
 `--health-start-interval 2s` (selama 60 dtk pertama) (terukur pada rilis rutin pertama: ±10 dtk 502 saat container ditukar, lalu ±45 dtk respons lambat >2 dtk selama aplikasi baru panas; total gangguan ±1 menit); selama jeda nginx menyajikan
 `/opt/osn/halaman-galat/502.html` (`error_page 502 504`, tanpa `proxy_intercept_errors`, jadi halaman galat aplikasi tetap).
 Preflight deployer (probe kontrak tiga image) memakan ±2–3 menit sambil situs tetap jalan.
-Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0"; argv `docker run` baru dicoba lewat `docker create` di daemon host (diterima, lalu dihapus). Swap nyata belum pernah dijalankan lewat jalur ini.
+Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0"; argv `docker run` baru dicoba lewat `docker create` di daemon host (diterima, lalu dihapus). Swap nyata lewat jalur ini sudah dijalankan empat kali (rilis rutin ke-1 sampai ke-4).
 
 **Kapan bukan rutin:** perubahan kontrak skema (CI menolak pasangan, atau deployer menolak di preflight exit 2). Saat itu:
 naikkan pin recovery (`scripts/release-metadata.json` + checkout recovery di workflow), dan pakai kit migrasi (backup,

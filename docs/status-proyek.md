@@ -5,8 +5,9 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **f2458919**, live 15 Des 2026 sore: Lomba berbayar, enam belas sakelar pensiun, dan perbaikan Panel Guru.
-  Sebelumnya **eca68276** (15 Des pagi: tombol salin pertanyaan AI untuk orang tua). Rincian dan bukti tiap rilis ada di
+- **Rilis terakhir:** **dc3cebd2**, live 15 Des 2026 17.41 WIB: teks enam belas sakelar fitur dalam bahasa sehari-hari, kartu Bank
+  soal Lomba, dan warna tema gelap panel admin. Sebelumnya **f2458919** (15 Des sore: Lomba berbayar, enam belas sakelar
+  pensiun, dan perbaikan Panel Guru). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
