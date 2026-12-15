@@ -29,6 +29,7 @@ INTI_SOAL = frozenset({
     "adegan_awal_jam_data",
     "adegan_awal_tumpukan_data",
     "adegan_awal_data",
+    "adegan_awal_tabel_data",
     "assessment_revision",
     "awal_baca_diagram_gambar",
     "awal_baca_jam_awal",
