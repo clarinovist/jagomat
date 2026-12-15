@@ -40,15 +40,16 @@ backup online `20261215-193805`, deployer exit 0, smoke publik lulus. Sesudahnya
 `/akun` 401, `/murid/` 303. Uji: `test_family_deletion` 23, mutasi family deletion 13 (3 mutasi baru merah→hijau), laporan
 ortu/KPI 12, `test_admin_backup` 12, semuanya `-W error`.
 
-**Operasi data sesudah rilis (izin Pemilik, cakupan 12 akun tanpa keluarga-a):** 12 keluarga lama dihapus tuntas
-19.41–19.43 WIB lewat primitive yang sudah diperbaiki, pada jendela tulis ditahan 76 detik (container berhenti, snapshot
-coherent 5 berkas, 12 operasi `succeeded`, cutover 5 berkas, container sehat 21 detik setelah dinyalakan). Sesudahnya:
-akun 98 → 72 (12 guru jadi tombstone nonaktif berseudonim, 26 login anak terhapus), 35 profil dianonimkan, jawaban aktif
-keluarga itu 0, bukti belajar tetap 8 konfirmasi + 89 snapshot (6 konfirmasi milik keluarga dihapus dipertahankan),
-24 sesi terlindungi tetap, ledger `paket_akun` 4 / `langganan_invoice` 1 utuh, 6 kelompok jadwal dan guru kelompok "Filia"
-tidak disentuh, integritas + FK bersih di 11 berkas, `validasi_bundle` pada cadangan pasca-operasi `20261215-194428` lolos.
-Cadangan sebelum: `20261215-194057`; snapshot pra-operasi disimpan privat di `/opt/osn/hapus-akun-lama-20261215/pasang-20261215-1941`.
-Keluarga-a sengaja dipertahankan. Belum diuji: halaman admin dengan login sungguhan.
+**Operasi data sesudah rilis (izin Pemilik):** 13 keluarga lama dihapus tuntas hari itu — 12 akun pada 19.41–19.43 WIB dan
+keluarga-a pada 20.07 WIB — lewat primitive yang sudah diperbaiki, masing-masing pada jendela tulis ditahan (container berhenti,
+snapshot coherent 5 berkas, operasi `succeeded`, cutover 5 berkas, container sehat ±21–26 detik setelah dinyalakan; jendela
+76 detik lalu 54 detik). Ditambah Putri lewat jalur admin biasa, akun 99 → **70**. Keadaan akhir: 13 tombstone nonaktif
+berseudonim (tidak bisa login, tanpa sesi sah), 37 profil dianonimkan, jawaban aktif keluarga itu 0, bukti belajar tetap
+8 konfirmasi + 89 snapshot (semuanya milik keluarga yang dihapus, sengaja dipertahankan), sesi 156 → 70, kontak 54 → 48,
+ledger `paket_akun` 4 / `langganan_invoice` 1 utuh, 6 kelompok jadwal dan guru kelompok "Filia" tidak disentuh, integritas +
+FK bersih di 11 berkas, `validasi_bundle` pada cadangan pasca-operasi `20261215-194428` dan `20261215-200759` lolos, dan daftar
+"Akun lama" di panel kini kosong. Cadangan sebelum tiap operasi: `20261215-194057` dan `20261215-200508`; snapshot pra-operasi
+disimpan privat di `/opt/osn/hapus-akun-lama-20261215/pasang-*/`. Belum diuji: halaman admin dengan login sungguhan.
 
 **Live 15 Des 2026 19:04 WIB: cc3b39ee** (`cc3b39eef3dfdfd7e01555493b58900e342c383a`, digest `sha256:68c403cc…fb15`):
 tab "Pembayaran dan layanan" halaman Sakelar fitur ditulis ulang dengan bahasa sehari-hari (lipatan Detail teknis dibuang,
