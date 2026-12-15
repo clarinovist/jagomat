@@ -14,6 +14,20 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Rilis migrasi: Lomba berbayar, 16 sakelar pensiun, perbaikan Panel Guru — LIVE 15 Desember 2026 sore (f2458919)
+
+**Deploy:** `deploy-v2` memasang **f2458919** (`f24589190e51742b913105801ff80af137f59ff3`, digest `sha256:a6ad23a3…6b9d`) menggantikan **eca68276**. Recovery **BARU c38618ff** (branch `recovery-lomba-berbayar-20261215` = eca68276 + lapisan data Paket Lomba byte-identik main + pengenal susunan cek kelas 6 baru; digest `sha256:8b03a275…1320`). **Kontrak berubah `5bff514b…` → `d634fe2d…`**: tujuh tabel `lombapaket_*` dan `lomba_akses_manual`, semuanya aditif. CI dispatch `49493612627` hijau (pasangan terverifikasi, mode migrasi). Deployer host tidak diubah (`e82e98cf…`).
+
+**Isi:** Lomba berbayar (paket per event, bukti bayar, akses gratis beralasan, penutupan penugasan gratis lama); enam belas sakelar dipensiunkan; halaman Topik Cek mengikuti susunan 20 soal; perbaikan layar Periksa dan Laporan sesi di Panel Guru; pop-up sandi sekali tampil; kalender jadwal guru; variasi kalimat, soal pembuka lebih ringan, dan susunan kelas 6 baru di cek kemampuan. Gambar soal cek kelas 1–2 ikut di kode tetapi belum tampil: `matematika-awal` belum ada di `OSN_VISUAL_KELUARGA`, dan recovery c38618ff tidak mengenal gambar itu.
+
+**Cara:** kit ramping pertama untuk host nginx, `docs/plan/deploy-rilis-lomba-20261215/kit.py` (lokal), langkah `siap` → `gladi` → `pasang` → `periksa` → `tutup`. nginx tidak disentuh: container dihentikan dan nginx menyajikan `502.html`. Empat cron penulis dijeda dengan akhiran `.tahan`. Backup akhir `20261215-152131` diambil setelah container berhenti. Situs berhenti 74 detik.
+
+**Verifikasi:** gladi pada salinan backup tanpa jaringan (kandidat, recovery, kandidat lagi, lalu image lama) sehat dalam 21–28 detik dan data lama identik. Setelah rilis: integritas dan foreign key bersih, tabel lama utuh, `lomba_penugasan` aktif 4 → 0 (log `lomba gratis lama ditutup: 4 penugasan`), smoke publik lulus. Jelajah GET dengan akun login pada salinan: admin 165 jenis halaman, guru 139 (8 akun), murid 19 (15 akun), tanpa galat baru. Satu 500 sudah ada sejak eca68276: `/admin?section=langganan&id=…` untuk akun paket v2 (`FiturNonaktif`).
+
+**Belum diuji:** berkas tes yang disesuaikan di 532153de dan 3a19b8c9 tidak dijalankan ulang dan full suite tidak dijalankan (permintaan Pemilik 15 Des: berhenti uji lokal). Anchor `JUMLAH_RECOVERY` untuk c38618ff di `test_pytest_shard.py` belum diukur, jadi tes lokal itu merah sampai diukur. Layar Periksa belum dilihat dengan tugas sungguhan: data produksi belum punya tugas guru.
+
+**Kembali versi:** `kit.py mundur` (recovery) atau `kit.py darurat` (image eca68276). Keduanya tidak menyalakan lagi penugasan lomba gratis; itu lewat akses gratis admin.
+
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
 **Live 15 Des 2026 04:53 WIB: eca68276** (`eca682760fdb77d5147ea31374f4d88ed58c33c7`, digest `sha256:72c1d2bd…feb9`): tombol salin
@@ -48,8 +62,8 @@ Untuk rilis **tanpa perubahan kontrak skema** (kandidat, recovery, dan container
    2 ditolak/intervensi manual; 3 smoke gagal.
 
 Deployer (`/usr/local/bin/osn-deploy` = `scripts/deploy.py`, sha256 `e82e98cf…`) menegakkan sendiri policy
-`/opt/osn/routine-policy.json` (root 0600: `enabled`, `schema_target` 4, `deployer_sha256`, `contract_sha256` `5bff514b…`,
-`recovery_revision` 44c1c0e2), kontrak ketiga image, health container lama sebelum swap, dan fallback otomatis ke recovery.
+`/opt/osn/routine-policy.json` (root 0600: `enabled`, `schema_target` 4, `deployer_sha256`, sejak 15 Des 2026 sore `contract_sha256`
+`d634fe2d…` dan `recovery_revision` c38618ff), kontrak ketiga image, health container lama sebelum swap, dan fallback otomatis ke recovery.
 Tanpa Caddy, hold, approval sekali pakai, atau kit per rilis. Container layanan kini `--log-opt max-size=10m/max-file=5` dan
 `--health-start-interval 2s` (selama 60 dtk pertama) (terukur pada rilis rutin pertama: ±10 dtk 502 saat container ditukar, lalu ±45 dtk respons lambat >2 dtk selama aplikasi baru panas; total gangguan ±1 menit); selama jeda nginx menyajikan
 `/opt/osn/halaman-galat/502.html` (`error_page 502 504`, tanpa `proxy_intercept_errors`, jadi halaman galat aplikasi tetap).
@@ -58,8 +72,8 @@ Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate
 
 **Kapan bukan rutin:** perubahan kontrak skema (CI menolak pasangan, atau deployer menolak di preflight exit 2). Saat itu:
 naikkan pin recovery (`scripts/release-metadata.json` + checkout recovery di workflow), dan pakai kit migrasi (backup,
-rehearsal). Hold/halaman galat di kit lama (`tahan_akses.py`, `operations.py`) masih menulis Caddyfile dan **harus
-di-port ke nginx** sebelum rilis migrasi berikutnya. Setelah pin recovery atau deployer berubah, perbarui
+rehearsal). Turunkan dari `docs/plan/deploy-rilis-lomba-20261215/kit.py`: tanpa hold proxy, cukup container dihentikan dan nginx
+menyajikan `502.html`. Kit lama (`tahan_akses.py`, `operations.py`) menulis Caddyfile dan tidak berlaku di host ini. Setelah pin recovery atau deployer berubah, perbarui
 `routine-policy.json` (`recovery_revision`, `contract_sha256` dari probe deployer, `deployer_sha256`). CI tetap:
 job `pasang` literal false, `OSN_DEPLOY_RUTIN_SIAP` 0, secret `VPS_*` tidak dipakai. Pencabutan: hapus policy atau
 pulihkan deployer lama `/opt/osn/osn-deploy.bak-87854d90`.
@@ -89,7 +103,7 @@ anak, root 0700; hapus setelah rekonsiliasi host lama selesai, paling lambat 28 
 **Data:** Pemilik menyatakan data produksi masih dummy (14 Des), jadi tulisan host lama setelah 13 Des 21.45 WIB, `lampiran/`
 (13 baris) dan `bukti-transfer/` tidak direkonsiliasi. **Masih terbuka:** rahasia Midtrans (sakelar mati), forced-command SSH deploy dan
 secret GitHub `VPS_*` (masih host lama; tidak dipakai selama `pasang` false); DNS `osn.lesprivate.id` masih ke host lama.
-Rilis rutin kini tanpa Caddy (lihat bagian di atas); hold Caddy di kit migrasi masih perlu di-port ke nginx.
+Rilis rutin dan rilis migrasi kini tanpa Caddy (lihat dua bagian di atas).
 
 ## Rilis: sakelar admin Simulasi SASMO + recovery 44c1c0e2 — LIVE 14 Desember 2026 pagi (39a6a1b0)
 

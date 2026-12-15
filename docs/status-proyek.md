@@ -1,18 +1,19 @@
 # Status proyek dan pekerjaan tersisa
 
-**Diperbarui 7 Desember 2026.** Indeks status, bukan perubahan keputusan produk atau izin aktivasi. Kontrak detail
+**Diperbarui 15 Desember 2026.** Indeks status, bukan perubahan keputusan produk atau izin aktivasi. Kontrak detail
 tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan bertanggal dibaca menurut tanggalnya.
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **4fd844cc**, live 9 Des 2026 sore: baris "kelas X" di bawah nama Kelompok Mini (ikut mockup).
-  Sebelumnya **5cb63e13** (9 Des sore: Kelompok Mini rapi, pemilih guru kotak cari, Private terkunci ke Terdaftar). Rincian dan bukti tiap rilis ada di
+- **Rilis terakhir:** **f2458919**, live 15 Des 2026 sore: Lomba berbayar, enam belas sakelar pensiun, dan perbaikan Panel Guru.
+  Sebelumnya **eca68276** (15 Des pagi: tombol salin pertanyaan AI untuk orang tua). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
 - **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
   admin lewat lembaga ([spec.md](spec.md)). Penjualan yang aktif: Peta Kemampuan Rp49.000, Paket Belajar (Private,
-  Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin.
+  Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin. Paket Lomba sudah live
+  tetapi belum bisa dibeli: admin perlu membuat event yang belum lewat tanggalnya, lalu mengisi paket dan harganya.
 - **Sakelar yang masih mati di produksi** (dibaca 15 Des 2026): `pengganti_tawar_aktif`, `honor_guru_aktif`,
   `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. Enam belas sakelar lain
   dipensiunkan 15 Des 2026: fiturnya selalu hidup ([katalog sakelar](katalog-sakelar.md)). Berkas contoh soal Lomba
