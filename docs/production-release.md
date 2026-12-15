@@ -30,6 +30,18 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 15 Des 2026 19:04 WIB: cc3b39ee** (`cc3b39eef3dfdfd7e01555493b58900e342c383a`, digest `sha256:68c403cc…fb15`):
+tab "Pembayaran dan layanan" halaman Sakelar fitur ditulis ulang dengan bahasa sehari-hari (lipatan Detail teknis dibuang,
+baris QRIS berlabel Siap hanya bila terbuka DAN keempat syaratnya siap) dan halaman Langganan lama betul: detail akun yang
+sudah memakai paket baru tidak lagi galat 500, daftar hanya memuat akun yang masih ada, kode internal K9 tidak tampil, menunya
+hilang sendiri bila tak ada akun tersisa. Rilis rutin ke-5: CI dispatch 49532485992 (dan push 49532478619) hijau pada SHA yang
+sama, manifest `compatible`/`pair_verified` true, kontrak `d634fe2d…` sama dengan kebijakan host, recovery c38618ff
+`sha256:d51017b0…8124`, backup online `20261215-185928`, deployer exit 0, smoke publik lulus, total ±5,7 menit (sebagian besar
+preflight probe tiga image). Sesudahnya container `healthy`, revisi `cc3b39ee` cocok dengan digest, log tanpa galat DB (dua
+`BrokenPipeError` = sambungan ditutup klien), lalu cek publik langsung: `/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`.
+Menggantikan dc3cebd2 (di bawah). **Belum diuji:** halaman Langganan lama dan tab "Pembayaran dan layanan" belum dibuka dengan
+login admin sungguhan di live; bukti tab hanya uji lokal 13 uji baru + penjaga istilah. Full suite tidak dijalankan.
+
 **Live 15 Des 2026 17:41 WIB: dc3cebd2** (`dc3cebd2b6dcca878fbcd569b0d8d0c1b049fcd8`, digest `sha256:9e821d86…9f7e`): nama dan
 penjelasan enam belas sakelar fitur dalam bahasa sehari-hari, dengan tiga peringatan keliru dibetulkan (cara kerja sakelar tidak
 berubah), serta a8337977 (kartu Bank soal Lomba dan warna tema gelap panel admin). Rilis rutin ke-4: CI dispatch 49520001530,
