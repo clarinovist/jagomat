@@ -150,7 +150,7 @@ def _baris_event(baris: Mapping, jumlah_anak: int, hari_ini: datetime.date) -> s
     """Satu event: nama adalah tautan ke detail (Ubah, atau Lihat bila arsip); tanpa kolom Aksi (mockup)."""
     kini = baris["status"]
     sisa = "" if kini == st.STATUS_ARSIP else _hari_lagi(baris["tanggal"], hari_ini)
-    nama = '<a class="admin-tautan" href="%s/%s"><b>%s</b></a>' % (RUTE, e(baris["id"]), e(baris["nama"]))
+    nama = '<a class="admin-tautan-teks" href="%s/%s"><b>%s</b></a>' % (RUTE, e(baris["id"]), e(baris["nama"]))
     return ('<tr><td data-l="Event">%s%s</td>'
             '<td data-l="Tanggal lomba">%s%s</td>'
             '<td data-l="Bank soal">%s</td>'
@@ -192,8 +192,8 @@ def aksi_kepala_daftar() -> str:
 def _kartu_bank(ringkas: Mapping) -> str:
     """Kartu ringkas bank soal di bawah tabel event (mockup): jumlah jenis soal dan sebarannya dari katalog."""
     sebaran = " · ".join("%s %d" % (BANK.label_topik(t), n) for t, n in ringkas["sebaran"])
-    return ('<section class="admin-kartu admin-ringkas-bank" id="bank-ringkas"><b>Bank soal</b>'
-            '<span class="admin-meta">%s: %d jenis soal (%s). %s</span></section>'
+    return ('<section class="admin-kartu admin-ringkas-bank" id="bank-ringkas"><h2>Bank soal</h2>'
+            '<p class="admin-meta">%s: %d jenis soal (%s). %s</p></section>'
             % (e(ringkas["nama"]), ringkas["jenis"], e(sebaran), e(COPY_BANK_RINGKAS)))
 
 

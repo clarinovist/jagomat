@@ -126,6 +126,23 @@ def test_daftar_kosong_menampilkan_pesan_tanpa_tabel():
     assert "<table" not in isi
 
 
+def test_kartu_bank_judul_punya_elemen_sendiri_terpisah_dari_ringkasan():
+    """Regresi: judul 'Bank soal' dulu <b> inline yang menempel ke ringkasan ("Bank soalLomba Level 1")."""
+    ringkas = {"nama": "Lomba Level 1", "jenis": 3, "sebaran": []}
+
+    isi = halaman.halaman_daftar([], {}, HARI_INI, ringkas)
+    kartu = re.search(r'<section[^>]*id="bank-ringkas"[^>]*>(.*?)</section>', isi, re.S).group(1)
+
+    assert kartu.startswith("<h2>Bank soal</h2><p ")
+    assert "<b>Bank soal</b>" not in kartu
+
+
+def test_nama_event_di_tabel_tautan_teks_bukan_tombol():
+    isi = halaman.halaman_daftar([_event("aktif_uji", "Aktif Uji", "aktif", "2026-12-12")], {}, HARI_INI)
+
+    assert f'<a class="admin-tautan-teks" href="{RUTE}/aktif_uji">' in _baris_html(isi, "aktif_uji")
+
+
 # --- E3: tombol simpan (pages) ------------------------------------------------------------------
 
 def test_form_baru_punya_simpan_sebagai_draf_di_depan_lalu_simpan_dan_aktifkan():
