@@ -1,6 +1,7 @@
 # Peta layar → rute → modul → sakelar
 
-Per 4 Des 2026 siang, kode = rilis live 47502613. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026.
+Disusun 4 Des 2026 (rilis 47502613, nilai sakelar produksi 3 Des), lalu diperbarui per baris; perubahan terakhir mengikuti
+rilis live f2458919 (15 Des 2026).
 Sepuluh sakelar Pengaturan les dipensiunkan 15 Des 2026, jadi layarnya selalu hidup dan kolom sakelarnya "—" (lihat
 [katalog sakelar](katalog-sakelar.md#pengaturan-les-pensiun)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
 [spec.md](spec.md) dan dokumen fitur; batas akses di [matriks akses](matriks-akses.md). Mockup ada di artifact
