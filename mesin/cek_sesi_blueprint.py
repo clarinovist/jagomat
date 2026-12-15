@@ -48,6 +48,14 @@ def paket_blueprint(kelas: int):
                                parameter_untuk=_parameter_bersyarat(dasar.parameter_untuk)), dasar.id, level
 
 
+def _bervariasi(soal):
+    """Soal yang sama dengan kalimat/nama bervariasi untuk snapshot cek baru (parameter, kunci, malrule tetap)."""
+    import variasi_kalimat
+
+    teks = variasi_kalimat.untuk_snapshot_baru(soal)
+    return soal if teks is None else dataclasses.replace(soal, teks=teks)
+
+
 def buat_sesi(kon, siswa_id: int, kelas: int, seed: int) -> int:
     """Buat sesi PG 20 soal berurutan blueprint; mengembalikan sesi_id. Gagal = tidak ada yang tertulis."""
     import choice_store
@@ -71,7 +79,7 @@ def buat_sesi(kon, siswa_id: int, kelas: int, seed: int) -> int:
         )
         sesi_id = int(cur.lastrowid)
         for nomor, soal in enumerate(lembar.soal, start=1):
-            database._simpan_butir_sesi(kon, sesi_id, nomor, soal)
+            database._simpan_butir_sesi(kon, sesi_id, nomor, _bervariasi(soal))
         choice_store.lengkapi_sesi(kon, siswa_id, sesi_id, lembar)
     except Exception:
         kon.execute("ROLLBACK TO " + _SAVEPOINT)

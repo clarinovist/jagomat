@@ -53,6 +53,7 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   diturunkan dari baris terakhir ([alur status](alur-status.md)).
 - Namespace `pengembalian_*` (catatan refund kelas) SENGAJA terpisah dari `kelas_*`: validasi `schema_kelas` membandingkan semua objek `kelas_*` persis, jadi objek baru di sana menolak DB pada image lama. Pola sama dengan `nominal_*`.
 - Inti soal tidak mengimpor modul di luar inti. Setiap titik masuk (server, skrip, probe image) wajib `import pasang_inti` sebelum inti dipakai, supaya pembaca sakelar dan topik cek-blueprint terpasang. `sakelar_port` melempar galat bila pembaca belum terpasang (fail-loud, tanpa fallback env).
+- Variasi kalimat/nama cek (`variasi_kalimat.py`) dikaitkan di `cek_sesi_blueprint.buat_sesi`, bukan di `question_views.py`: berkas bersidik kontrak pemulihan (`PROBE_KONTRAK` di `scripts/deploy.py`) tidak berubah, jadi rilisnya tetap rutin. Nama/benda yang menjadi indeks `parameter` tidak diperpanjang di modul topik (menggeser angka dan tanda tangan bank).
 - Fitur baru di balik sakelar: `feature_switch` (Pengaturan layanan) atau `pengaturan_les`
   (Aturan les), kadang ditambah konstanta kode; lihat [katalog sakelar](katalog-sakelar.md).
 - Stdlib runtime; dev dependency hanya pytest/pytest-xdist. Python lokal 3.9.6 dan

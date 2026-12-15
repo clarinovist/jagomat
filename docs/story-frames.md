@@ -54,6 +54,21 @@ Sebelum aktivasi produksi: tinjauan manusia atas 18 contoh, gate kandidat/recove
 exact, lalu perubahan konfigurasi dalam rollout terkontrol. Menonaktifkan bank
 menghentikan penggunaan baru, tidak merender ulang atau mengubah riwayat.
 
+## Variasi kalimat dan nama (variasi-2026-12-v1)
+
+- Apa: `variasi_kalimat.py` mengganti teks **sesi cek kemampuan baru** (blueprint 20 soal, termasuk cek ulang). Rangka kalimat
+  untuk 12 pola cerita (11 templat, kelas 3-6) dan nama tokoh untuk 17 jenis (`NAMA_BOLEH`) dipilih dari sha256 atas
+  `(versi, template, level, parameter)`. Latihan, tugas, dan cetak guru di luar cek tidak terpengaruh.
+- Kait: `cek_sesi_blueprint.buat_sesi` memvariasikan teks sebelum butir disimpan. `question_views.py` dan berkas kontrak
+  pemulihan lain tidak diubah, jadi sidik kontrak rilis tetap.
+- Sakelar: memakai `OSN_BANK_KALIMAT` yang sama dengan bank di atas; tidak ada sakelar baru. Sakelar mati = teks bawaan.
+- Invariant: parameter, kunci, malrule, pembahasan, pilihan jawaban, tanda tangan, dan fingerprint matematis tidak berubah.
+  Angka teks baru harus sama multiset-nya dengan teks asal; bila tidak, teks asal dipakai. Nama tidak diganti pada templat
+  yang namanya muncul di kunci, pembahasan, atau malrule. Templat yang mendapat visual tetap memakai teks proyektornya.
+- Sesi lama tidak dirender ulang; `test_variasi_kalimat.py` mengunci ini beserta mutation tiga palangnya.
+- Rollback: matikan `OSN_BANK_KALIMAT` (cek baru kembali teks bawaan; bank di atas ikut mati) atau revert commit. Tanpa migrasi.
+- Isi kalimat dan nama ditinjau Pemilik sebelum rilis; teks yang berubah memerlukan versi baru dan tinjauan.
+
 ## Fase 4B — paket cetak mandiri
 
 Pemilik memilih **6 tantangan dua langkah KPK dan pencacahan untuk kelas 5**,

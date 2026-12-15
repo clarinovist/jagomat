@@ -108,6 +108,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
 
 ## Batas dan keputusan
 
+Cek kemampuan 20 soal memvariasikan kalimat cerita dan nama tokoh saat sesi dibuat (sakelar Bank kalimat
+soal); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)).
 Batch katalog aktif dan bank kalimat tidak mengesahkan seluruh katalog. Revisi
 penilaian1/pilot bank dan [draf koreksi lanjutan2](catalog-followup.md) tetap
 offline/default0; playbook masih draf; efektivitas
