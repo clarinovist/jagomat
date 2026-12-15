@@ -28,7 +28,7 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
   Di balik `ortu_bantu_ai_aktif` (bawaan mati; Pemilik 14 Des 2026) contoh itu membawa tombol "Bantu jelaskan dengan
   AI" yang hanya menyalin pertanyaan (contoh, langkah, jawaban, kelas; tanpa nama dan tanpa jawaban anak) ke papan
   klip; aplikasi tidak memanggil AI.
-- **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali sebagai pop-up (tanpa redirect, `no-store`; tombol Salin sandi dan Salin pesan untuk guru, sama untuk Reset sandi guru), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Sandi admin salah membuat form tampil lagi dengan isian dibawa dan pesan jelas. Replay token yang sama tidak membuat akun lagi.
+- **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali sebagai pop-up (tanpa redirect, `no-store`; tombol Salin sandi dan Salin pesan untuk guru, sama untuk Reset sandi guru), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Sandi admin salah membuat form tampil lagi dengan isian dibawa dan pesan jelas; Reset sandi guru yang ditolak (sandi admin salah, belum verifikasi, sandi baru pendek) tetap di tinjauan dengan pesan sebabnya. Replay token yang sama tidak membuat akun lagi.
 - Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
 
 
@@ -49,7 +49,8 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   Kemampuan (otomatis, dengan jalur Guru sebagai cadangan), tagihan, jadwal, laporan, tugas.
   Satu halaman Masuk untuk anak, guru, dan admin; lupa sandi anak: admin memverifikasi pemohon
   lewat jalur terpisah lalu membuat **sandi sementara** dari tab Login detail anak (dibuat sistem,
-  tampil sekali, `no-store`, perlu sandi admin; tanpa reset otomatis). Persetujuan awal: tombol utama
+  tampil sekali sebagai pop-up dengan Salin pesan untuk orang tua, `no-store`, perlu sandi admin; tanpa reset
+  otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya.
@@ -109,7 +110,9 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
 ## Batas dan keputusan
 
 Cek kemampuan 20 soal memvariasikan kalimat cerita dan nama tokoh saat sesi dibuat (sakelar Bank kalimat
-soal); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)).
+soal); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)). Soal pembuka
+cek memakai angka lebih ringan daripada latihan: perkalian nomor 1 kelas 3 (sampai 25 × 6) dan kelas 4 (sampai
+40 × 9), serta pecahan nomor 2 kelas 2 tanpa bentuk dua langkah (`cek_sesi_blueprint.SYARAT_PARAMETER`).
 Batch katalog aktif dan bank kalimat tidak mengesahkan seluruh katalog. Revisi
 penilaian1/pilot bank dan [draf koreksi lanjutan2](catalog-followup.md) tetap
 offline/default0; playbook masih draf; efektivitas

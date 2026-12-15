@@ -21,15 +21,30 @@ _SAVEPOINT = "cek_sesi_blueprint"
 # Syarat parameter khusus cek PG (keputusan Pemilik 29 Nov 2026, kelas 6 opsi b): lingkaran hanya
 # jari-jari kelipatan 7 sampai 42 cm, jadi π = 22/7 dan kunci bulat. Parameter tetap dibuat sampler
 # topik pemilik (penanda versi katalog ikut), hanya undian yang tidak memenuhi syarat diulang.
+#
+# Soal pembuka (tingkat 1) memakai angka lebih ringan (keputusan Pemilik 15 Des 2026): perkalian
+# nomor 1 kelas 3 dan 4, serta pecahan nomor 2 kelas 2 tanpa bentuk dua langkah ("sisa"). Kunci
+# `(template, level)` berlaku untuk kelas itu saja dan menang atas kunci template polos.
+MAKS_KALI_PEMBUKA = {"P3": (25, 6), "P4": (40, 9)}
+
+
+def _kali_pembuka(level):
+    maks_a, maks_b = MAKS_KALI_PEMBUKA[level]
+    return lambda p: p["a"] <= maks_a and p["b"] <= maks_b
+
+
 SYARAT_PARAMETER = {
     "lingkaran_keliling_luas": lambda p: p["r"] % 7 == 0 and p["r"] <= 42,
+    ("perkalian_dasar", "P3"): _kali_pembuka("P3"),
+    ("perkalian_dasar", "P4"): _kali_pembuka("P4"),
+    ("pecahan_setengah", "P2"): lambda p: p["varian"] != "sisa",
 }
 BATAS_UNDI_SYARAT = 2000
 
 
 def _parameter_bersyarat(parameter_untuk):
     def parameter(template_id, rng, level):
-        syarat = SYARAT_PARAMETER.get(template_id)
+        syarat = SYARAT_PARAMETER.get((template_id, level)) or SYARAT_PARAMETER.get(template_id)
         for _ in range(BATAS_UNDI_SYARAT if syarat else 1):
             hasil = parameter_untuk(template_id, rng, level)
             if syarat is None or syarat(hasil):
