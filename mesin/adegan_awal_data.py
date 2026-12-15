@@ -19,13 +19,15 @@ from typing import Any
 
 # Nama ikon = berkas `mesin/aset/ikon-<nama>-v1.webp`; APPEND-ONLY.
 # Tambahan 21 Nov 2026 (buku, karpet, lemari, meja, payung, sapu, sendok, tongkat) dibuat dengan model gambar lain.
+# Tambahan 15 Des 2026 (gelas, jam, jambu, mangga, semangka, sepatu, tas, topi) untuk gambar soal cek kelas 1-2.
 IKON_DIDUKUNG = (
-    "apel", "ayam", "balok", "bebek", "bola", "boneka", "buku", "bunga", "jeruk",
-    "kancing", "karpet", "kelereng", "kelinci", "klip", "kue", "lemari", "meja",
-    "mobil", "payung", "pensil", "permen", "pisang", "pizza", "roti", "sapu",
-    "sendok", "stiker", "tongkat", "ubin",
+    "apel", "ayam", "balok", "bebek", "bola", "boneka", "buku", "bunga", "gelas", "jam", "jambu", "jeruk",
+    "kancing", "karpet", "kelereng", "kelinci", "klip", "kue", "lemari", "mangga", "meja",
+    "mobil", "payung", "pensil", "permen", "pisang", "pizza", "roti", "sapu", "semangka",
+    "sendok", "sepatu", "stiker", "tas", "tongkat", "topi", "ubin",
 )
-ADEGAN_DIDUKUNG = ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur", "tumpukan_kubus", "tabel")
+ADEGAN_DIDUKUNG = ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur", "tumpukan_kubus", "tabel",
+                   "banding_satuan", "deret_benda", "pola", "penggaris", "pita_potong", "susun_bangun")
 BARIS_MIN, BARIS_MAKS = 2, 4
 BARIS_MAKS_DERET = 5  # hanya deret_ikon: piktogram P5 sampai lima kategori; turus tetap BARIS_MAKS
 JUMLAH_MIN, JUMLAH_MAKS = 0, 12
@@ -274,6 +276,12 @@ def _validasi_tabel(data: Mapping[str, Any]) -> None:
     validasi_tabel(data)
 
 
+def _validasi_cek(data: Mapping[str, Any]) -> None:
+    """Enam sub-adegan gambar cek kelas 1-2; impor malas karena alasan yang sama dengan `_validasi_bentuk`."""
+    from adegan_awal_cek_data import VALIDATOR
+    VALIDATOR[data["adegan"]](data)
+
+
 _VALIDATOR = {
     "deret_ikon": _validasi_deret_ikon,
     "turus": _validasi_turus,
@@ -283,6 +291,8 @@ _VALIDATOR = {
     "busur": _validasi_busur,
     "tumpukan_kubus": _validasi_tumpukan_kubus,
     "tabel": _validasi_tabel,
+    **{nama: _validasi_cek for nama in (
+        "banding_satuan", "deret_benda", "pola", "penggaris", "pita_potong", "susun_bangun")},
 }
 
 

@@ -92,7 +92,8 @@ def _tabel():
 
 def test_delapan_adegan_terdaftar_dan_masing_masing_sah():
     assert data_modul.ADEGAN_DIDUKUNG == ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur",
-                                          "tumpukan_kubus", "tabel")
+                                          "tumpukan_kubus", "tabel", "banding_satuan", "deret_benda", "pola",
+                                          "penggaris", "pita_potong", "susun_bangun")
     for data in (_turus(), _ukur(), _sambung(), _bentuk(), _jam(), _busur(), _tumpukan(), _tabel()):
         validasi_adegan_awal(data)
         DescriptorVisual("adegan_awal", 1, data)

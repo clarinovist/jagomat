@@ -765,5 +765,5 @@ def test_inventaris_menandai_kenali_bangun_awal_wajib_visual_dengan_benda_ruang_
     assert {d["status"] for d in baris} == {"wajib_visual"}
     assert {d["varian"] for d in baris} == {f"varian={v}" for v in sumber.VARIAN}
     assert {d["level"] for d in baris} == {"P1", "P2"}
-    assert VARIAN_SENGAJA_TEKS == {TID: ("varian=benda_ruang",)}
+    assert VARIAN_SENGAJA_TEKS[TID] == ("varian=benda_ruang",)
     assert "benda_ruang" in baris[0]["bukti_klasifikasi"]["observasi"]

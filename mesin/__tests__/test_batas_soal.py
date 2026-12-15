@@ -26,6 +26,7 @@ ALLOWLIST = frozenset({"design_tokens"})
 INTI_SOAL = frozenset({
     "adegan_awal_bentuk_data",
     "adegan_awal_busur_data",
+    "adegan_awal_cek_data",
     "adegan_awal_jam_data",
     "adegan_awal_tumpukan_data",
     "adegan_awal_data",

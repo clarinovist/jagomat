@@ -29,6 +29,14 @@ from adegan_awal_busur_svg import render_busur, ringkasan_busur
 from adegan_awal_data import validasi_adegan_awal
 from adegan_awal_jam_svg import render_jam_analog, ringkasan_jam_analog
 from adegan_awal_tabel_svg import render_tabel, ringkasan_tabel
+from adegan_awal_cek_bangun_svg import (
+    render_penggaris, render_pola, render_susun_bangun, ringkasan_penggaris, ringkasan_pola,
+    ringkasan_susun_bangun,
+)
+from adegan_awal_cek_baris_svg import (
+    render_banding_satuan, render_deret_benda, render_pita_potong, ringkasan_banding_satuan,
+    ringkasan_deret_benda, ringkasan_pita_potong,
+)
 from adegan_awal_tumpukan_svg import render_tumpukan, ringkasan_tumpukan
 from adegan_awal_turus_svg import render_turus, ringkasan_turus
 from adegan_awal_ukur_svg import render_pita_ukur, ringkasan_pita_ukur
@@ -122,6 +130,12 @@ _RENDERER = {
     "busur": render_busur,
     "tumpukan_kubus": render_tumpukan,
     "tabel": render_tabel,
+    "banding_satuan": render_banding_satuan,
+    "deret_benda": render_deret_benda,
+    "pola": render_pola,
+    "penggaris": render_penggaris,
+    "pita_potong": render_pita_potong,
+    "susun_bangun": render_susun_bangun,
 }
 _RINGKASAN = {
     "deret_ikon": _ringkasan_deret_ikon,
@@ -132,6 +146,12 @@ _RINGKASAN = {
     "busur": ringkasan_busur,
     "tumpukan_kubus": ringkasan_tumpukan,
     "tabel": ringkasan_tabel,
+    "banding_satuan": ringkasan_banding_satuan,
+    "deret_benda": ringkasan_deret_benda,
+    "pola": ringkasan_pola,
+    "penggaris": ringkasan_penggaris,
+    "pita_potong": ringkasan_pita_potong,
+    "susun_bangun": ringkasan_susun_bangun,
 }
 
 

@@ -161,9 +161,9 @@ def test_jenis_versi_lain_tidak_terdaftar():
 
 # ── aset ikon ────────────────────────────────────────────────────────────
 
-def test_dua_puluh_sembilan_ikon_terdaftar_tanpa_duplikat():
-    assert len(IKON_DIDUKUNG) == 29
-    assert len(set(IKON_DIDUKUNG)) == 29
+def test_tiga_puluh_tujuh_ikon_terdaftar_tanpa_duplikat():
+    assert len(IKON_DIDUKUNG) == 37
+    assert len(set(IKON_DIDUKUNG)) == 37
     assert list(IKON_DIDUKUNG) == sorted(IKON_DIDUKUNG)
 
 

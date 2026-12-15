@@ -120,6 +120,22 @@ ADEGAN_JEDA_BARIS = 8
 ADEGAN_GARIS = 1
 
 # Adegan awal sub-adegan `turus`: garis tegak per unit, unit kelima = satu coretan miring.
+# Gambar soal cek kelas 1-2 (banding satuan, deret benda, pola, penggaris, potongan pita, susunan bangun).
+ADEGAN_ISI_MERAH = "#f28b82"  # isi pastel; teks gelap di atasnya tetap berkontras tinggi
+ADEGAN_ISI_BIRU = "#8ab4f8"
+ADEGAN_ISI_HIJAU = "#81c995"
+ADEGAN_ISI_KUNING = "#fdd663"
+ADEGAN_ISI_UNGU = "#c58af9"
+ADEGAN_ISI_PUTIH = "#ffffff"
+ADEGAN_MEJA_ISI = "#c79a6b"
+ADEGAN_CEK_BARIS = 32  # tinggi satu baris banding satuan dan potongan pita
+ADEGAN_CEK_ISI_X = 108  # tepi kiri isi baris (setelah kolom nama)
+ADEGAN_CEK_TEBAL = 2
+ADEGAN_CEK_FONT_KECIL = 12
+ADEGAN_BENDA_IKON = 56  # sisi ikon pada deret benda
+ADEGAN_POLA_ISI = 40  # sisi gambar satu suku pola
+ADEGAN_PENGGARIS_FONT = 10
+ADEGAN_PITA_CM = 13  # lebar satu cm potongan pita
 ADEGAN_TABEL_BARIS = 30  # tinggi satu baris tabel (kepala dan isi)
 ADEGAN_TABEL_KIRI = 60  # tepi kiri tabel
 ADEGAN_TABEL_LEBAR = 240
