@@ -722,6 +722,9 @@ def tangani_get(penangan, jalur):
     import admin_lomba_contoh_http
     if admin_lomba_contoh_http.tangani_get(penangan, jalur):
         return True
+    import admin_lomba_paket_http
+    if admin_lomba_paket_http.tangani_get(penangan, jalur):
+        return True
     import admin_lomba_http
     if admin_lomba_http.tangani_get(penangan, jalur):
         return True
@@ -1655,6 +1658,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import admin_lomba_contoh_http
     if admin_lomba_contoh_http.tangani_post(penangan, jalur):
+        return True
+    import admin_lomba_paket_http
+    if admin_lomba_paket_http.tangani_post(penangan, jalur):
         return True
     import admin_lomba_http
     if admin_lomba_http.tangani_post(penangan, jalur):

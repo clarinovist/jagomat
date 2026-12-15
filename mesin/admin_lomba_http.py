@@ -29,7 +29,9 @@ import admin_lomba_store as store
 import admin_security
 import contest_bank as BANK
 import contest_format as FMT
+import database
 import form_token
+import lomba_paket_katalog
 
 _log = logging.getLogger(__name__)
 
@@ -125,7 +127,8 @@ def _hasil_query(penangan) -> Optional[str]:
         raise _TidakAda() from None
     if KUNCI_HASIL not in kueri:
         return None
-    if kueri[KUNCI_HASIL] not in halaman.KODE_HASIL:
+    import admin_lomba_paket_pages as paket_ui
+    if kueri[KUNCI_HASIL] not in halaman.KODE_HASIL and kueri[KUNCI_HASIL] not in paket_ui.COPY_HASIL:
         raise _TidakAda()
     return kueri[KUNCI_HASIL]
 
@@ -202,7 +205,13 @@ def _kirim(penangan, principal, isi: str, kode: int = 200, aksi_header: str = ""
 
 def _isi_ubah(penangan, principal, baris: Mapping, nilai: Mapping, *, hasil: Optional[str] = None,
               pesan: str = "") -> str:
-    return halaman.halaman_ubah(baris, nilai, _tokens_ubah(penangan, principal, baris), hasil, pesan)
+    import admin_lomba_paket_pages as paket_ui
+    tokens = _tokens_ubah(penangan, principal, baris)
+    with database.buka() as kon:
+        paket = lomba_paket_katalog.daftar(kon, baris["id"])
+    kartu = paket_ui.kartu(baris["id"], paket,
+                           boleh_ubah=tokens is not None and baris["status"] != store.STATUS_ARSIP)
+    return paket_ui.umpan_balik(hasil) + halaman.halaman_ubah(baris, nilai, tokens, hasil, pesan, kartu)
 
 
 def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:

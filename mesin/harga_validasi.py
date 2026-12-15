@@ -93,13 +93,25 @@ def periksa_pita(entri):
                 % (modul_a, label_a, nilai_a, modul_b, label_b, nilai_b, KODE_MAKS))
 
 
+def periksa_jarak_lomba(entri, harga_lomba):
+    """Tiap harga Paket Lomba harus berjarak lebih dari KODE_MAKS dari semua nominal produk lain.
+
+    Antar harga Lomba tidak diperiksa: semua tagihan Lomba memakai satu pengalokasi kode unik.
+    """
+    for nilai in harga_lomba:
+        for _modul, label, lain in entri:
+            if abs(nilai - lain) <= KODE_MAKS:
+                raise ValueError("harga Paket Lomba Rp%d terlalu dekat dengan %s Rp%d; beri jarak lebih dari Rp%d"
+                                 % (nilai, label, lain, KODE_MAKS))
+
+
 def periksa_batas_atas(entri):
     tertinggi = max(nilai for _, _, nilai in entri)
     if tertinggi + KODE_MAKS > BATAS_RUPIAH:
         raise ValueError("nominal tertinggi ditambah kode unik melewati batas %d rupiah" % BATAS_RUPIAH)
 
 
-def validasi_harga(kode, rupiah, harga_lain, harian_aktif=None):
+def validasi_harga(kode, rupiah, harga_lain, harian_aktif=None, harga_lomba=()):
     """Lolos (None) atau ValueError berbahasa Indonesia. harga_lain: harga aktif produk lain.
 
     `harian_aktif` = harga harian yang dibaca KETAT oleh pemanggil (kode paket -> rupiah). Tanpa itu, harga harian
@@ -115,6 +127,7 @@ def validasi_harga(kode, rupiah, harga_lain, harian_aktif=None):
     periksa_nominal_positif(harga)
     entri = nominal_per_modul(harga, harian_aktif)
     periksa_pita(entri)
+    periksa_jarak_lomba(entri, harga_lomba)
     periksa_batas_atas(entri)
 
 
@@ -127,7 +140,7 @@ def periksa_hubungan_paket_harian(kandidat):
                          % harian.PAKET[harian.PAKET_TAHUNAN].bulan)
 
 
-def validasi_harga_harian(kandidat, harga_kelas):
+def validasi_harga_harian(kandidat, harga_kelas, harga_lomba=()):
     """Harga Latihan Harian kandidat (kode paket -> rupiah) terhadap harga kelas dan Peta aktif; ValueError berbahasa Indonesia.
 
     Aturan sama dengan harga kelas (bilangan bulat, rentang, kelipatan, pita nominal tak beririsan, batas atas), supaya
@@ -144,4 +157,5 @@ def validasi_harga_harian(kandidat, harga_kelas):
     harga = {kode: harga_kelas[kode] for kode in KODE_PRODUK}
     entri = nominal_per_modul(harga, kandidat)
     periksa_pita(entri)
+    periksa_jarak_lomba(entri, harga_lomba)
     periksa_batas_atas(entri)

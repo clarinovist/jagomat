@@ -29,6 +29,7 @@ import harga_aturan
 import harga_validasi
 import guru_honor_dasar as hd
 import jadwal_admin_http as jah
+import lomba_paket_katalog
 import pengaturan_les as pl
 import pesanan_alur as alur
 
@@ -324,7 +325,7 @@ def _periksa_harga_harian(data) -> None:
         return
     _periksa_lonjakan(sekarang, kandidat, _yakin(data))
     try:
-        harga_validasi.validasi_harga_harian(kandidat, _harga_kelas_aktif())
+        harga_validasi.validasi_harga_harian(kandidat, _harga_kelas_aktif(), lomba_paket_katalog.harga_ketat())
     except ValueError as galat:
         raise _PesanHarga("%s Tidak ada yang diubah." % galat) from None
 

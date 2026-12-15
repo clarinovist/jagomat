@@ -389,13 +389,17 @@ def _kartu_ubah(baris: Mapping, nilai: Mapping, tokens: Optional[Mapping]) -> st
 
 
 def halaman_ubah(baris: Mapping, nilai: Mapping, tokens: Optional[Mapping], hasil: Optional[str] = None,
-                 pesan: str = "") -> str:
-    """Isi halaman ubah satu event. `nilai` = isian form (dari baris, atau isian salah yang dikirim ulang)."""
+                 pesan: str = "", kartu_paket: str = "") -> str:
+    """Isi halaman ubah satu event. `nilai` = isian form (dari baris, atau isian salah yang dikirim ulang).
+
+    `kartu_paket` = HTML kartu Paket Lomba yang sudah jadi (`admin_lomba_paket_pages.kartu`).
+    """
     return "".join((
         galat_isian(pesan) if pesan else "",
         _umpan_balik(hasil),
         '<p class="admin-meta">%s</p>' % e("Id event %s. %s" % (baris["id"], COPY_ID_TIDAK_BISA_DIUBAH)),
         _kartu_status(baris, tokens),
+        kartu_paket,
         _kartu_ubah(baris, nilai, tokens),
         KEMBALI_DAFTAR,
     ))
