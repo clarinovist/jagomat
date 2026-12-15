@@ -33,6 +33,8 @@ RUTE_SESUDAH_KELUAR = "/masuk?keluar=1"
 COPY_KELUAR_JUDUL = "Kamu sudah keluar"
 COPY_KELUAR_ISI = "Sampai jumpa lagi. Masuk lagi kapan saja dengan nama dan sandimu."
 COPY_PETUNJUK_NAMA = "Nama login anak, atau nama pengguna guru dan admin."
+# Netral untuk anak, guru, dan admin; tautan "Lupa sandi?" sudah ada di bawah form.
+COPY_SANDI_SALAH = "Nama atau sandi belum cocok. Coba lagi."
 COPY_BELUM_PUNYA = "Belum punya akun?"
 COPY_TAUTAN_DAFTAR = "Daftarkan anak, cek kemampuan gratis"
 COPY_CATATAN_ORTU = (
@@ -229,7 +231,7 @@ def proses_masuk(penangan, data: dict) -> None:
         laju_masuk.catat_gagal(nama, ip)
         penangan._kirim(
             penangan._halaman_masuk_stitch(
-                "Nama atau sandi belum cocok. Coba lagi, atau minta gurumu.",
+                COPY_SANDI_SALAH,
                 lanjut=lanjut,
             )
         )

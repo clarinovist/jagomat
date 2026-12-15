@@ -107,6 +107,7 @@ def test_gagal_login_tidak_menerbitkan_kuki(server):
     kode, isi, tajuk = _minta(server, "/masuk", {"nama": "guru", "sandi": "salah"})
     assert kode == 200
     assert "belum cocok" in isi
+    assert "gurumu" not in isi  # pesan netral: guru/admin juga memakai halaman ini
     assert "Set-Cookie" not in tajuk
 
 
