@@ -30,7 +30,6 @@ PETA_SECTION_AKUN = {
     "akun_murid_tambah": "siswa",
     "akun_murid_hapus": "siswa",
     "akun_murid_sandi": "siswa",
-    "mode_lomba": "siswa",
 }
 
 def _kartu_akun_murid(kon, pengguna: str | None = None, peran: str = "guru") -> str:
@@ -805,9 +804,5 @@ def proses_akun(
         if not ok:
             return "", f"Akun {nama} tidak ditemukan."
         return f"Sandi {nama} diperbarui.", ""
-
-    if aksi == "mode_lomba":
-        import contest_account
-        return contest_account.proses(kon, data, pengguna_kini, peran)
 
     return "", "Aksi tidak dikenal."

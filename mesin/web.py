@@ -138,7 +138,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/periksa", "guru"),  # Antrean periksa tugas (exact): gerbang mati = 404 identik rute tak dikenal
     ("/guru/periksa/", "guru"),  # Periksa satu tugas (GET): gerbang mati / bukan guru pemilik = 404 identik
     ("/guru/tugas-penilaian", "guru"),  # Panel Guru v2: hub Tugas & Penilaian (3 tab); sakelar v2 mati / selain guru = 404 identik
-    ("/guru/lomba", "guru"),  # Panel Guru v2: Lomba (ringkasan, daftar, Tugaskan); gerbang mati / bukan guru / tanpa anak ditugaskan = 404 identik
+    ("/guru/lomba", "guru"),  # Panel Guru v2: Lomba (ringkasan, daftar, panel anak); gerbang mati / bukan guru / tanpa anak ditugaskan = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid", "guru"),  # Murid saya (exact, baca-saja): sakelar mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
@@ -247,7 +247,6 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/periksa/", "guru"),
     ("/guru/tugas-penilaian/buat", "guru"),  # Panel Guru v2: buat tugas minimal K1; sakelar v2 mati / selain guru = 404 identik  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
-    ("/guru/lomba/tugaskan", "guru"),  # POST Tugaskan Lomba: guard asal + token; anak bukan milik guru = 404 identik tanpa tulis
     ("/guru/lomba/hasil", "guru"),  # POST Catat hasil resmi Lomba (7f): guard asal + token; anak bukan milik guru = 404 identik tanpa tulis
     ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
     ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
@@ -1145,7 +1144,7 @@ class Penangan(BaseHTTPRequestHandler):
         import guru_jadwal_tetap_http  # POST usulan jadwal tetap; setelah _lolos_sandi dan guard asal
         if guru_jadwal_tetap_http.tangani_post(self, jalur):
             return
-        import guru_lomba_http  # POST Tugaskan Lomba; setelah _lolos_sandi dan guard asal
+        import guru_lomba_http  # POST Catat hasil Lomba; setelah _lolos_sandi dan guard asal
         if guru_lomba_http.tangani_post(self, jalur):
             return
         import guru_izin_http  # POST ajukan/batal izin guru; setelah _lolos_sandi dan guard asal

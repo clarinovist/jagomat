@@ -81,8 +81,9 @@ def _tabel(s):
         return [tuple(b) for b in kon.execute("SELECT * FROM lomba_penugasan ORDER BY siswa_id")]
 
 
-def _post(s, siswa_id, data, **kw):
-    return raw(s, f"/anak/{siswa_id}/lomba/pengaturan", data=data, **kw)
+def _post(s, siswa_id, data, auth=ADMIN, **kw):
+    """Bawaan admin: sejak 15 Des 2026 hanya admin yang bisa menyalakan/mematikan (jalur guru: test_lomba_guru_tanpa_akses_nyala)."""
+    return raw(s, f"/anak/{siswa_id}/lomba/pengaturan", data=data, auth=auth, **kw)
 
 
 def _404_get(s):
@@ -92,7 +93,7 @@ def _404_get(s):
 
 # --- kartu Mode Lomba di halaman /anak/<id>/lomba --------------------------------------------------
 
-def _halaman(s, jalur="", auth=GURU):
+def _halaman(s, jalur="", auth=ADMIN):
     kode, _, isi = raw(s, f"/anak/{s.anak}/lomba{jalur}", auth=auth)
     assert kode == 200
     return isi.decode()
@@ -147,7 +148,7 @@ def test_post_sukses_menyimpan_dan_mengalihkan_303_dengan_pesan(s):
     tersimpan = _pengaturan(s, s.anak)
     assert (tersimpan.aktif, tersimpan.target_harian) == (True, 3)
     assert tersimpan.tampil_hitung_mundur is False          # kotak tidak dicentang, paket menampilkan -> eksplisit False
-    assert (tersimpan.diubah_epoch, tersimpan.diubah_oleh) == (SEKARANG_UJI, "guru")
+    assert (tersimpan.diubah_epoch, tersimpan.diubah_oleh) == (SEKARANG_UJI, "admin-uji")
     halaman = raw(s, header["location"])[2].decode()
     assert PESAN_TERSIMPAN in halaman and "Aktif untuk" in halaman
 
@@ -194,6 +195,10 @@ def test_admin_boleh_mengatur_anak_semua_keluarga_dan_tercatat_sebagai_pengubah(
 
 
 def test_guru_pemilik_anak_keluarga_sendiri_lain_dapat_mengatur(s):
+    with s.buka() as kon:
+        AS.atur(kon, s.asing, aktif=True, target_harian=None, tampil_hitung_mundur=None, durasi_latihan_detik=None,
+                durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None, sekarang=1, oleh="admin-uji")
+
     kode, _, _ = _post(s, s.asing, FORM_SAH, auth=GURU_LAIN)
 
     assert kode == 303 and _pengaturan(s, s.asing).diubah_oleh == "guru-lain"
@@ -288,7 +293,7 @@ def test_post_lintas_situs_ditolak_403_tanpa_tulis(s):
     "",
 ))
 def test_isian_tidak_sah_dijawab_400_generik_tanpa_tulis(s, tubuh):
-    kode, _, isi = raw(s, f"/anak/{s.anak}/lomba/pengaturan", tubuh=tubuh)
+    kode, _, isi = raw(s, f"/anak/{s.anak}/lomba/pengaturan", tubuh=tubuh, auth=ADMIN)
 
     assert kode == 400 and b"Form tidak bisa dikirim" in isi and b"ngawur" not in isi
     assert _tabel(s) == []
@@ -320,7 +325,7 @@ def test_nama_akun_pengubah_dipotong_enam_puluh_empat_karakter(s, monkeypatch):
                         lambda p, sid: contest_guru_http._Pengaturan(True, None, None))
     monkeypatch.setattr(contest_guru_http, "_token_sah", lambda *a: True)
     penangan = _Penangan(panjang)
-    penangan._identitas = lambda: (penangan.nama, "guru")
+    penangan._identitas = lambda: (penangan.nama, "admin")
     with s.buka() as kon:
         assert contest_guru_http._simpan(penangan, kon, s.anak) == ("tersimpan", None)
         assert len(AS.ambil(kon, s.anak).diubah_oleh) == AS.MAKS_PANJANG_OLEH
@@ -525,7 +530,7 @@ def test_tanpa_kolom_token_403_tanpa_tulis(s):
 
 
 def test_token_milik_anak_lain_ditolak_403(s):
-    token_lain = _token_dari(raw(s, f"/anak/{s.lain}/lomba")[2].decode())
+    token_lain = _token_dari(raw(s, f"/anak/{s.lain}/lomba", auth=ADMIN)[2].decode())
 
     kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_lain))
 
@@ -533,16 +538,18 @@ def test_token_milik_anak_lain_ditolak_403(s):
 
 
 def test_token_milik_akun_lain_ditolak_403(s):
+    _tabel_lama_dengan(s)                       # sudah aktif: hanya token yang bisa menolak guru
+    sebelum = _tabel(s)
     token_admin = _token_dari(_halaman(s, auth=ADMIN))
 
-    kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_admin))
+    kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_admin), auth=GURU)
 
-    assert kode == 403 and _tabel(s) == []
+    assert kode == 403 and _tabel(s) == sebelum
 
 
 def test_bukan_pemilik_tetap_404_identik_walau_token_tidak_sah(s):
     acuan = _404_get(s)
 
-    hasil = sidik(_post(s, s.asing, dict(FORM_SAH, token="tidak-sah")))
+    hasil = sidik(_post(s, s.asing, dict(FORM_SAH, token="tidak-sah"), auth=GURU))
 
     assert hasil == acuan and _tabel(s) == []

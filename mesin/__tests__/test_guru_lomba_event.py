@@ -17,7 +17,7 @@ import contest_paket as PK
 import guru_lomba_baca as baca
 import guru_lomba_http as lomba_http
 from test_guru_lomba_v2 import (  # noqa: F401 - `s` adalah fixture 7d, dipakai ulang
-    EVENT_ID, GURU_LAIN, _aktifkan, _ambil, _penugasan, _tidak_ada, _token, _token_halaman, raw, s,
+    EVENT_ID, GURU_LAIN, _aktifkan, _tidak_ada, _token, _token_halaman, raw, s,
 )
 
 UTC = datetime.timezone.utc
@@ -27,7 +27,6 @@ DRAF = "uji_draf"
 LAIN = "uji_arsip_lain"
 EPOCH_UJI = int(datetime.datetime(2026, 12, 2, 3, 0, tzinfo=UTC).timestamp())
 EPOCH_HARI_LOMBA = int(datetime.datetime(2026, 12, 13, 3, 0, tzinfo=UTC).timestamp())
-RUTE_TUGASKAN = "/guru/lomba/tugaskan"
 RUTE_HASIL = "/guru/lomba/hasil"
 MENU_LOMBA = b'href="/guru/lomba"'
 
@@ -43,7 +42,7 @@ def _tambah_event(s, event_id: str, status: str, tanggal, nama: str) -> None:
 
 
 def _token_hasil_event(s, event_id: str) -> str:
-    """Token form Catat hasil di halaman event itu (token Tugaskan, bila ada, tampil sebelum form ini)."""
+    """Token form Catat hasil di halaman event itu (token Atur panel anak bisa tampil sebelum form ini)."""
     _, _, isi = raw(s, f"/guru/lomba?event={event_id}")
     awal = isi.index(b'action="' + RUTE_HASIL.encode() + b'"')
     cocok = re.search(rb'name="token" value="([^"]+)"', isi[awal:])
@@ -112,15 +111,13 @@ def test_tanpa_parameter_jatuh_ke_arsip_bila_guru_tidak_punya_anak_di_event_akti
     teks = isi.decode("utf-8")
 
     assert f'<option value="{ARSIP}" selected>' in teks
-    assert 'action="/guru/lomba/tugaskan"' not in teks
 
 
-def test_event_arsip_dibuka_tanpa_kartu_tugaskan_dan_tanpa_tautan_atur(dunia):
+def test_event_arsip_dibuka_tanpa_tautan_atur(dunia):
     kode, _, isi = raw(dunia, f"/guru/lomba?event={ARSIP}")
     teks = isi.decode("utf-8")
 
     assert kode == 200
-    assert 'action="/guru/lomba/tugaskan"' not in teks
     assert f'href="/anak/{dunia.a2}/lomba"' not in teks
     assert 'action="/guru/lomba/hasil"' in teks           # tanggal lomba sudah lewat: hasil tetap bisa dicatat
 
@@ -143,38 +140,6 @@ def test_event_arsip_milik_guru_lain_404_identik_dan_tampil_untuk_pemiliknya(dun
 
 
 # --- gerbang per aksi -------------------------------------------------------------------------------
-
-def test_tugaskan_ke_event_arsip_404_identik_tanpa_tulis(dunia):
-    token = _token_halaman(dunia)
-    acuan = _tidak_ada(dunia)
-    sebelum = _penugasan(dunia)
-
-    kode, _, isi = raw(dunia, RUTE_TUGASKAN, data=[("token", token), ("event", ARSIP), ("siswa", str(dunia.a4))])
-
-    assert (kode, isi) == acuan
-    assert _penugasan(dunia) == sebelum
-
-
-@pytest.mark.parametrize("event", [LAIN, DRAF, "tidak_ada"])
-def test_tugaskan_ke_event_asing_atau_draf_404_identik_tanpa_tulis(dunia, event):
-    token = _token_halaman(dunia)
-    acuan = _tidak_ada(dunia)
-    sebelum = _penugasan(dunia)
-
-    kode, _, isi = raw(dunia, RUTE_TUGASKAN, data=[("token", token), ("event", event), ("siswa", str(dunia.a4))])
-
-    assert (kode, isi) == acuan
-    assert _penugasan(dunia) == sebelum
-
-
-def test_tugaskan_ke_event_aktif_lewat_parameter_event_sukses(dunia):
-    token = _token_halaman(dunia)
-
-    kode, header, _ = raw(dunia, RUTE_TUGASKAN, data=[("token", token), ("event", EVENT_ID), ("siswa", str(dunia.a4))])
-
-    assert kode == 303 and header["location"] == f"/guru/lomba?hasil=ditugaskan&event={EVENT_ID}"
-    assert _ambil(dunia, dunia.a4).paket_id == EVENT_ID
-
 
 def test_catat_hasil_event_arsip_untuk_anak_sendiri_tersimpan(dunia):
     token = _token_hasil_event(dunia, ARSIP)

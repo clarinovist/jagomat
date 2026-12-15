@@ -28,7 +28,7 @@ def _hari_lomba_sudah_tiba(s, monkeypatch):
 
 
 def _token_hasil(s_uji) -> str:
-    """Token form Catat hasil: diambil dari form `/guru/lomba/hasil` (token Tugaskan tampil lebih dulu)."""
+    """Token form Catat hasil: diambil dari form `/guru/lomba/hasil` (token Atur panel anak tampil lebih dulu)."""
     kode, _, isi = raw(s_uji, "/guru/lomba")
     assert kode == 200
     awal = isi.index(b'action="' + RUTE_HASIL.encode() + b'"')
@@ -123,12 +123,12 @@ def test_token_salah_403_tanpa_tulis(s):
     assert kode == 403 and _hasil_tersimpan(s) == []
 
 
-def test_token_tugaskan_tidak_berlaku_untuk_catat_hasil_403(s):
-    """Domain token dipisah: token form Tugaskan (domain lain) ditolak 403 di POST hasil."""
+def test_token_atur_tidak_berlaku_untuk_catat_hasil_403(s):
+    """Domain token dipisah: token form Atur (domain lain) ditolak 403 di POST hasil."""
     _aktifkan(s, s.a1)
-    token_tugaskan = _token_halaman(s)
+    token_atur = _token_halaman(s)
 
-    kode, _, _ = _catat(s, s.a1, token=token_tugaskan)
+    kode, _, _ = _catat(s, s.a1, token=token_atur)
 
     assert kode == 403 and _hasil_tersimpan(s) == []
 

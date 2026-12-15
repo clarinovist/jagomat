@@ -219,7 +219,6 @@ _PROBE_POST = {
     "/guru/periksa/": "/guru/periksa/1",
     "/guru/tugas-penilaian/buat": "/guru/tugas-penilaian/buat",
     "/guru/jadwal-tetap": "/guru/jadwal-tetap",
-    "/guru/lomba/tugaskan": "/guru/lomba/tugaskan",
     "/guru/lomba/hasil": "/guru/lomba/hasil",
     "/guru/izin": "/guru/izin",
     "/guru/izin/batal": "/guru/izin/batal",

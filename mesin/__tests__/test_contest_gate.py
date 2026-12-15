@@ -228,8 +228,6 @@ def test_penugasan_aktif_tidak_menilai_status_event(kon, anak):
 
 # --- pindah ke event baru: penugasan terbaru yang aktif yang menang -------------------------------
 
-import guru_lomba_tugas as TG
-
 ID_BARU = "uji_pindah_baru"
 
 
@@ -242,13 +240,19 @@ def _tambah_event(kon, id_event):
         (id_event,))
 
 
+def _pindahkan(kon, siswa_id, id_event):
+    AS.atur(kon, siswa_id, aktif=True, target_harian=None, tampil_hitung_mundur=None, durasi_latihan_detik=None,
+            durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None, sekarang=SEKARANG + 60, oleh="admin-uji",
+            paket_id=id_event)
+
+
 def test_pindah_ke_event_baru_setelah_event_lama_diarsipkan_membuka_gerbang(kon, anak, monkeypatch):
     monkeypatch.setenv("OSN_LOMBA", "1")
     _tugaskan(kon, anak)
     _set_status_event(kon, "arsip")
     _tambah_event(kon, ID_BARU)
 
-    TG.atur_ke_event(kon, [anak], ID_BARU, "guru-uji", SEKARANG + 60)
+    _pindahkan(kon, anak, ID_BARU)
 
     assert AS.ambil(kon, anak).paket_id == ID_BARU
     assert G.aktif_untuk(kon, anak) is True
@@ -259,7 +263,7 @@ def test_pindah_ke_event_baru_setelah_penugasan_lama_dimatikan_membuka_gerbang(k
     _tugaskan(kon, anak, aktif=False)
     _tambah_event(kon, ID_BARU)
 
-    TG.atur_ke_event(kon, [anak], ID_BARU, "guru-uji", SEKARANG + 60)
+    _pindahkan(kon, anak, ID_BARU)
 
     assert AS.ambil(kon, anak).paket_id == ID_BARU
     assert G.aktif_untuk(kon, anak) is True

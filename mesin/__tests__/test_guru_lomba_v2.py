@@ -1,4 +1,4 @@
-"""Panel Guru v2 Lomba (7d): menu "Lomba", GET `/guru/lomba`, POST `/guru/lomba/tugaskan`, dan target harian 0-5.
+"""Panel Guru v2 Lomba (7d): menu "Lomba", GET `/guru/lomba`, dan target harian 0-5.
 
 Data sepenuhnya sintetis di `ServerUji` (tmp_path). Dua guru, masing-masing punya anak sendiri; anak guru lain
 (`guru-lain`) dipakai untuk membuktikan 404 identik tanpa efek samping. Waktu dipalsukan lewat
@@ -168,7 +168,7 @@ def test_get_lomba_404_identik_untuk_admin(s):
     assert (kode, isi) == _tidak_ada(s, auth=ADMIN)
 
 
-def test_get_lomba_menampilkan_ringkasan_daftar_dan_kandidat_sesuai_kelas(s):
+def test_get_lomba_menampilkan_ringkasan_dan_daftar_anak_yang_ikut(s):
     _aktifkan(s, s.a1)
     _aktifkan(s, s.a2)
     kode, _, isi = raw(s, "/guru/lomba")
@@ -179,10 +179,8 @@ def test_get_lomba_menampilkan_ringkasan_daftar_dan_kandidat_sesuai_kelas(s):
     assert "0/12" in teks and "latihan minggu ini dari target" in teks            # dua anak x target 2 x Rabu (hari ke-3)
     assert "anak belum latihan 3 hari" in teks
     assert f'href="/guru/lomba?event={EVENT_ID}&amp;anak={s.a1}"' in teks and f'href="/guru/lomba?event={EVENT_ID}&amp;anak={s.a2}"' in teks
-    assert f'name="siswa" value="{s.a4}"' in teks         # kelas belum diisi tetap ditawarkan
-    assert f'name="siswa" value="{s.a3}"' not in teks     # kelas 4 di luar rentang 1-2
+    assert "Anak Sintetis A3" not in teks and "Anak Sintetis A4" not in teks     # belum ikut lomba: tidak ditawarkan
     assert "Anak Guru Lain" not in teks                   # anak guru lain tidak pernah tampil
-    assert "Peserta kelas 1 sampai 2." in teks
 
 
 def test_ringkasan_hitung_latihan_sah_minggu_ini_dan_mengurangi_yang_belum_latihan(s):
@@ -219,133 +217,6 @@ def test_batas_belum_latihan_tiga_hari_wib_termasuk_hari_ini():
     assert baca.belum_latihan([], EPOCH_UJI) is True
     assert baca.belum_latihan([sesi_di_batas], EPOCH_UJI) is False
     assert baca.belum_latihan([sesi_sebelum_batas], EPOCH_UJI) is True
-
-
-# --- POST Tugaskan --------------------------------------------------------------------------------
-
-def test_tugaskan_dua_anak_sendiri_menjadi_penugasan_aktif_ke_event(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-
-    kode, header, _ = raw(s, "/guru/lomba/tugaskan",
-                          data=[("token", token), ("siswa", str(s.a2)), ("siswa", str(s.a4))])
-
-    assert kode == 303 and header["location"] == f"/guru/lomba?hasil=ditugaskan&event={EVENT_ID}"
-    for sid in (s.a2, s.a4):
-        penugasan = _ambil(s, sid)
-        assert penugasan.aktif is True and penugasan.paket_id == EVENT_ID and penugasan.diubah_oleh == "guru"
-
-
-def test_tugaskan_mempertahankan_override_target_dan_durasi_anak(s):
-    _aktifkan(s, s.a1)
-    with s.buka() as kon:
-        AS.atur(kon, s.a2, aktif=False, target_harian=5, tampil_hitung_mundur=None, durasi_latihan_detik=1200,
-                durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None, sekarang=EPOCH_UJI, oleh="guru",
-                paket_id=EVENT_ID)
-    token = _token_halaman(s)
-
-    raw(s, "/guru/lomba/tugaskan", data=[("token", token), ("siswa", str(s.a2))])
-
-    penugasan = _ambil(s, s.a2)
-    assert penugasan.aktif is True and penugasan.target_harian == 5 and penugasan.durasi_latihan_detik == 1200
-
-
-@pytest.mark.parametrize("nama_anak", [("lain",), ("a2", "lain")])
-def test_tugaskan_anak_guru_lain_404_identik_dan_nol_baris_berubah(s, nama_anak):
-    """Satu anak guru lain (sendiri atau dicampur anak sendiri) = 404 identik; anak sendiri pun tidak ditulis."""
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    acuan = _tidak_ada(s)
-    sebelum = _penugasan(s)
-    data = [("token", token)] + [("siswa", str(getattr(s, nama))) for nama in nama_anak]
-
-    kode, _, isi = raw(s, "/guru/lomba/tugaskan", data=data)
-
-    assert (kode, isi) == acuan
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_token_salah_403_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    _token_halaman(s)
-    sebelum = _penugasan(s)
-
-    kode, _, _ = raw(s, "/guru/lomba/tugaskan", data=[("token", "tidak-sah"), ("siswa", str(s.a2))])
-
-    assert kode == 403
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_anak_di_luar_kelas_400_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    sebelum = _penugasan(s)
-
-    kode, _, _ = raw(s, "/guru/lomba/tugaskan",
-                     data=[("token", token), ("siswa", str(s.a2)), ("siswa", str(s.a3))])
-
-    assert kode == 400
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_non_guru_404_identik(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    acuan = _tidak_ada(s, auth=ADMIN)
-    sebelum = _penugasan(s)
-
-    kode, _, isi = raw(s, "/guru/lomba/tugaskan", auth=ADMIN, data=[("token", token), ("siswa", str(s.a2))])
-
-    assert (kode, isi) == acuan
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_tanpa_pilihan_kembali_dengan_galat_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    sebelum = _penugasan(s)
-
-    kode, header, _ = raw(s, "/guru/lomba/tugaskan", data=[("token", token)])
-
-    assert kode == 303 and header["location"] == f"/guru/lomba?galat=pilih&event={EVENT_ID}"
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_lebih_dari_batas_id_400_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    sebelum = _penugasan(s)
-    siswa = [("siswa", str(n)) for n in range(1, lomba_http.tugas.MAKS_ANAK_PER_TUGAS + 2)]
-
-    kode, _, _ = raw(s, "/guru/lomba/tugaskan", data=[("token", token)] + siswa)
-
-    assert kode == 400
-    assert _penugasan(s) == sebelum
-
-
-def test_tugaskan_event_arsip_404_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    _set_event_status(s, "arsip")
-    acuan = _tidak_ada(s)
-    sebelum = _penugasan(s)
-
-    kode, _, isi = raw(s, "/guru/lomba/tugaskan", data=[("token", token), ("siswa", str(s.a2))])
-
-    assert (kode, isi) == acuan
-    assert _penugasan(s) == sebelum
-
-
-def test_mutasi_tanpa_guard_akan_menulis_anak_guru_lain(s, monkeypatch):
-    """Mutation: guard `_periksa_akses` dilumpuhkan -> anak guru lain tertulis. Membuktikan guard adalah satu-satunya palang."""
-    _aktifkan(s, s.a1)
-    token = _token_halaman(s)
-    monkeypatch.setattr(lomba_http, "_periksa_akses", lambda *_args, **_kw: None)
-
-    kode, _, _ = raw(s, "/guru/lomba/tugaskan", data=[("token", token), ("siswa", str(s.lain))])
-
-    assert kode == 303
-    assert _ambil(s, s.lain).paket_id == EVENT_ID
 
 
 # --- target harian 0-5 (KP-21) -----------------------------------------------------------------------

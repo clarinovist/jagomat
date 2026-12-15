@@ -10,7 +10,7 @@ import re
 import pytest
 
 from test_guru_lomba_v2 import (  # noqa: F401 - `s` adalah fixture 7d, dipakai ulang
-    ADMIN, EVENT_ID, GURU, SENIN_UJI, _aktifkan, _ambil, _jawaban_benar, _penugasan, _tidak_ada, _token, raw, s,
+    ADMIN, EVENT_ID, GURU, SENIN_UJI, _aktifkan, _ambil, _jawaban_benar, _penugasan, _tidak_ada, raw, s,
 )
 import contest_core as C  # noqa: E402
 import contest_guru_pages as H  # noqa: E402
@@ -19,9 +19,8 @@ import contest_store as K  # noqa: E402
 
 ARSIP = "uji_arsip"
 EVENT_KEDUA = "uji_aktif_kedua"
-RUTE_TUGASKAN = "/guru/lomba/tugaskan"
 RUTE_HASIL = "/guru/lomba/hasil"
-BELUM_ANAK = "Belum ada anak yang kamu tugaskan ke lomba ini."
+BELUM_ANAK = "Belum ada anakmu yang ikut lomba ini."
 
 
 def _tambah_event(s, event_id: str, status: str, tanggal: str, nama: str) -> None:
@@ -48,11 +47,6 @@ def _token_hasil(s, event_id: str) -> str:
     cocok = re.search(rb'name="token" value="([^"]+)"', isi[awal:])
     assert cocok is not None, "token Catat hasil tidak ditemukan"
     return cocok.group(1).decode()
-
-
-def _token_tugaskan(s, event_id: str) -> str:
-    _, _, isi = raw(s, f"/guru/lomba?event={event_id}")
-    return _token(isi)
 
 
 def _hasil_tersimpan(s) -> list:
@@ -127,7 +121,7 @@ def test_hasil_ditolak_400_bila_anak_hanya_punya_penugasan_aktif_ke_event_lain(s
 
 # --- P2: event aktif tanpa anak guru tampil; gerbang menu dan halaman tetap ---------------------------
 
-def test_event_aktif_tanpa_anak_guru_tampil_dengan_teks_kosong_dan_form_tugaskan(s):
+def test_event_aktif_tanpa_anak_guru_tampil_dengan_teks_kosong(s):
     _aktifkan(s, s.a1)
     _tambah_event(s, EVENT_KEDUA, "aktif", "2027-03-06", "Olimpiade Uji 2027")
 
@@ -137,7 +131,6 @@ def test_event_aktif_tanpa_anak_guru_tampil_dengan_teks_kosong_dan_form_tugaskan
     assert kode == 200
     assert f'<option value="{EVENT_KEDUA}" selected>' in teks
     assert BELUM_ANAK in teks
-    assert f'name="event" value="{EVENT_KEDUA}"' in teks
 
 
 def test_guru_tanpa_anak_ditugaskan_dapat_404_identik_dan_tidak_melihat_menu(s):
@@ -147,24 +140,8 @@ def test_guru_tanpa_anak_ditugaskan_dapat_404_identik_dan_tidak_melihat_menu(s):
     assert raw(s, f"/guru/lomba?event={EVENT_KEDUA}")[::2] == (tidak_ada[0], tidak_ada[1])
     assert raw(s, f"/guru/lomba?event={EVENT_ID}")[::2] == (tidak_ada[0], tidak_ada[1])
     assert raw(s, "/guru/lomba")[::2] == (tidak_ada[0], tidak_ada[1])
-    kode, _, isi = raw(s, RUTE_TUGASKAN, data=[
-        ("token", "tanpa-token"), ("event", EVENT_KEDUA), ("siswa", str(s.a1))])
-    assert (kode, isi) == tidak_ada
-    assert _penugasan(s) == []
     _, _, menu = raw(s, "/guru/jadwal-mengajar")
     assert b'href="/guru/lomba"' not in menu
-
-
-def test_tugaskan_ke_event_aktif_kedua_diterima_untuk_anak_yang_belum_aktif(s):
-    _aktifkan(s, s.a1)
-    _tambah_event(s, EVENT_KEDUA, "aktif", "2027-03-06", "Olimpiade Uji 2027")
-    token = _token_tugaskan(s, EVENT_KEDUA)
-
-    kode, header, _ = raw(s, RUTE_TUGASKAN, data=[
-        ("token", token), ("event", EVENT_KEDUA), ("siswa", str(s.a2))])
-
-    assert kode == 303 and "hasil=ditugaskan" in header["location"]
-    assert _ambil(s, s.a2).paket_id == EVENT_KEDUA
 
 
 # --- P3: pengaturan hanya untuk penugasan ke event AKTIF; kembali tervalidasi -------------------------
@@ -316,7 +293,7 @@ def test_ringkasan_dan_baris_menampilkan_terbaik_latihan_dan_simulasi_minggu_ini
     assert kode == 200
     assert "<b>8/10</b><small>terbaik</small>" in teks  # nilai terbaik Latihan saja, Simulasi tidak dihitung
     assert "<b>1</b><span>simulasi selesai</span>" in teks
-    assert "<b>1</b><span>anak kamu ditugaskan</span>" in teks
+    assert "<b>1</b><span>anak kamu ikut lomba ini</span>" in teks
 
 
 def test_baris_anak_tanpa_sesi_menampilkan_chip_tiga_hari_belum_latihan(s):
@@ -348,14 +325,3 @@ def test_form_atur_panel_membawa_token_yang_diterima(s):
 
     assert kode == 303 and header["location"] == kembali + "&hasil=atur"
     assert _target(s, s.a1) == 3
-
-
-def test_token_tugaskan_tidak_berlaku_untuk_atur_403_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    kembali = H.alamat_panel(EVENT_ID, s.a1)
-
-    kode, _, _ = raw(s, f"/anak/{s.a1}/lomba/pengaturan", data=[
-        ("token", _token_tugaskan(s, EVENT_ID)), ("aktif", "1"), ("target", "3"), ("event", EVENT_ID),
-        ("kembali", kembali)])
-
-    assert kode == 403 and _target(s, s.a1) is None

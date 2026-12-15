@@ -163,7 +163,7 @@ _INFO = {
         label="Simulasi SASMO (kelas 2-6)",
         dampak="Saat aktif, admin bisa memilih bank Simulasi SASMO kelas 2 sampai 6 (lima pilihan A sampai E) "
                "saat membuat event lomba. Saat mati, bank ini tidak bisa dipilih untuk event baru. "
-               "Murid baru melihatnya setelah ada event SASMO yang ditugaskan guru.",
+               "Murid baru melihatnya setelah Mode Lombanya aktif untuk event SASMO.",
         akibat_mati="Event dan sesi SASMO yang sudah ada tidak berubah dan tetap terbaca. "
                     "Yang berhenti hanya pilihan bank SASMO untuk event baru.",
         kelompok=KELOMPOK_BELAJAR,

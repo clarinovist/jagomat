@@ -82,7 +82,7 @@ class _TidakAda(Exception):
 
 @dataclass(frozen=True)
 class _Pengaturan:
-    aktif: bool
+    aktif: Optional[bool]                    # None = tidak dikirim; hanya dipakai untuk admin
     target_harian: Optional[int]
     tampil_hitung_mundur: bool               # dibandingkan dengan hitung mundur event saat disimpan
     durasi_latihan: object = _TETAP          # _TETAP, None (bawaan paket), atau detik
@@ -198,7 +198,8 @@ def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "", token: str = "
         siswa, R.progres(kon, siswa_id, sekarang, paket_id=paket_id),
         R.jenis_sering_salah(kon, siswa_id, sekarang, paket_id=paket_id), ident,
         penugasan=penugasan, paket=CE.paket_tampilan(kon, paket_id), tersimpan=tersimpan and not galat,
-        galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id), token=token)
+        galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id), token=token,
+        boleh_aktif=_peran_admin(ident))
 
 
 # --- POST pengaturan Mode Lomba -------------------------------------------------------------------
@@ -290,7 +291,7 @@ def _baca_pengaturan(penangan, siswa_id: int) -> Optional[_Pengaturan]:
     Durasi, tanggal, atau nama tak sah -> _IsianTidakSah (pesan ramah, tanpa tulis) dengan alamat kembali bila ada.
     """
     isian = _baca_isian(penangan)
-    if isian is None or isian.get("aktif") not in _NILAI_AKTIF:
+    if isian is None or isian.get("aktif", _NILAI_CENTANG) not in _NILAI_AKTIF:
         return None
     sah, target = _target_dari_isian(isian.get("target"))
     centang = isian.get("hitung_mundur")
@@ -308,7 +309,7 @@ def _baca_pengaturan(penangan, siswa_id: int) -> Optional[_Pengaturan]:
     except _IsianTidakSah as galat:
         raise _IsianTidakSah(galat.kode, kembali) from None
     return _Pengaturan(
-        aktif=_NILAI_AKTIF[isian["aktif"]], target_harian=target,
+        aktif=_NILAI_AKTIF.get(isian.get("aktif")), target_harian=target,
         tampil_hitung_mundur=centang == _NILAI_CENTANG,
         durasi_latihan=durasi_latihan, durasi_simulasi=durasi_simulasi,
         tanggal_lomba=tanggal_lomba, nama_lomba=nama_lomba, event_id=event_id, kembali=kembali,
@@ -327,6 +328,17 @@ def _tampil_simpan(tampil: bool, paket: PK.PaketLomba) -> Optional[bool]:
 def _pastikan_boleh(penangan, kon, siswa_id: int) -> None:
     ada = kon.execute("SELECT 1 FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
     if ada is None or not penangan._bisa_lihat_siswa(kon, siswa_id):
+        raise _TidakAda(siswa_id)
+
+
+def _peran_admin(ident) -> bool:
+    """Hanya admin yang boleh menyalakan atau mematikan Mode Lomba (keputusan Pemilik 15 Des 2026)."""
+    return ident is not None and ident[1] == "admin"
+
+
+def _pastikan_sudah_aktif(penugasan: Optional[AS.Penugasan], siswa_id: int) -> None:
+    """Selain admin hanya mengatur penugasan yang SUDAH aktif; selain itu 404 tanpa tulis."""
+    if penugasan is None or not penugasan.aktif:
         raise _TidakAda(siswa_id)
 
 
@@ -357,7 +369,8 @@ def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
         pengaturan = _baca_pengaturan(penangan, siswa_id)
     except _IsianTidakSah as galat:
         return _AWALAN_GALAT + galat.kode, galat.kembali
-    if pengaturan is None:
+    admin = _peran_admin(penangan._identitas())
+    if pengaturan is None or (admin and pengaturan.aktif is None):
         penangan._tolak_isian()
         return "ditolak", None
     if not _token_sah(penangan, siswa_id, pengaturan.token):
@@ -367,8 +380,10 @@ def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
     _pastikan_boleh(penangan, kon, siswa_id)
     paket_id = _event_untuk_simpan(kon, siswa_id, pengaturan.event_id)
     lama = AS.ambil_event(kon, siswa_id, paket_id)
+    if not admin:
+        _pastikan_sudah_aktif(lama, siswa_id)
     tampil = _tampil_simpan(pengaturan.tampil_hitung_mundur, CE.paket_tampilan(kon, paket_id))
-    AS.atur(kon, siswa_id, aktif=pengaturan.aktif, target_harian=pengaturan.target_harian,
+    AS.atur(kon, siswa_id, aktif=pengaturan.aktif if admin else True, target_harian=pengaturan.target_harian,
             tampil_hitung_mundur=tampil, paket_id=paket_id,
             durasi_latihan_detik=_pilih(pengaturan.durasi_latihan, lama.durasi_latihan_detik if lama else None),
             durasi_simulasi_detik=_pilih(pengaturan.durasi_simulasi, lama.durasi_simulasi_detik if lama else None),

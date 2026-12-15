@@ -83,7 +83,6 @@ def _atur(p: panel.PanelAnak, token: str) -> str:
         '<details class="%satur"><summary>Atur untuk %s</summary>' % (P, _e(p.anak.nama))
         + '<form class="%sform-atur" method="post" action="%s">' % (P, H.alamat_pengaturan(sid))
         + '<input type="hidden" name="token" value="%s">' % _e(token)
-        + '<input type="hidden" name="aktif" value="1">'
         + '<input type="hidden" name="event" value="%s">' % _e(p.event_id)
         + '<input type="hidden" name="kembali" value="%s">' % _e(H.alamat_panel(p.event_id, sid))
         + '<label class="hl-isian">Target latihan harian <select name="target">%s</select></label>'

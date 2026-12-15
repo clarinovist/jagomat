@@ -76,7 +76,7 @@ SUB_AKUN_LACI = "Kata sandi, nomor WhatsApp, anak saya"
 # Keterangan singkat per item di laci Lainnya HP (mockup panel-guru.html, keputusan Pemilik 7 Des 2026).
 KETERANGAN_LACI = {
     "/guru/kelas": "Kelompok yang kamu ajar",
-    "/guru/lomba": "Anak yang kamu tugaskan ke lomba",
+    "/guru/lomba": "Anakmu yang ikut lomba",
     "/guru/jadwal-tetap": "Jam kosong untuk jadwal tetap dan pengganti",
     "/guru/honor": "Sesi yang sudah diajar dan honornya",
     "/lembaga": "Hanya untuk pemilik les",

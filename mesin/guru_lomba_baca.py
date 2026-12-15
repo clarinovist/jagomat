@@ -2,11 +2,11 @@
 
 Anak yang bisa diatur = pemilik keluarga (`siswa.pemilik`) ATAU murid penugasan (`guru_murid_baca.murid_saya`). Setiap
 id disaring lagi lewat `guru_akses.boleh_siswa` (satu sumber kepemilikan). Kelas dibaca dari `profil_belajar.kelas_sekolah`
-(kelas sekolah 1-6); `siswa.tingkat` berisi level P3-P6 dan tidak dipakai. Kelas belum diisi = tidak dibatasi (KP-17).
+(kelas sekolah 1-6); `siswa.tingkat` berisi level P3-P6 dan tidak dipakai.
 
 Pilihan event (T4b-B): event berstatus aktif ATAU arsip yang punya penugasan aktif milik anak guru ini; draf tidak pernah.
-Anak "ditugaskan" ke sebuah event = penugasan aktif dengan `paket_id` event itu. Tugaskan dan Atur hanya untuk event
-aktif (diurus `guru_lomba_http`); event arsip tetap bisa dibaca dan dicatat hasilnya.
+Anak "ditugaskan" ke sebuah event = penugasan aktif dengan `paket_id` event itu. Atur hanya untuk event aktif
+(diurus `contest_guru_http`); event arsip tetap bisa dibaca dan dicatat hasilnya.
 
 Ringkasan memakai helper kartu orang tua (`orang_tua_kartu_lomba`): "x/y latihan minggu ini" dan "N anak belum latihan 3
 hari" (tanpa sesi sah yang dimulai dalam `HARI_BELUM_LATIHAN` hari WIB terakhir, termasuk hari ini).
@@ -32,7 +32,6 @@ import contest_results as R
 import database
 import guru_akses
 import guru_murid_baca
-import guru_lomba_tugas as tugas
 import jadwal_store as js
 import kelas_dasar
 import lomba_hasil_resmi as hasil_resmi
@@ -47,14 +46,10 @@ _TANPA_TABEL = "no such table"
 
 
 @dataclass(frozen=True)
-class AnakKandidat:
+class AnakLomba:
     siswa_id: int
     nama: str
     kelas: Optional[int]
-
-
-@dataclass(frozen=True)
-class AnakLomba(AnakKandidat):
     sesi_minggu_ini: int
     target_minggu_ini: Optional[int]     # None bila target harian anak 0
     belum_latihan: bool
@@ -78,12 +73,10 @@ class HalamanLomba:
     paket: PK.PaketLomba
     event_id: str
     pilihan: Tuple[PilihanEvent, ...]    # event yang bisa dipilih guru ini (aktif dulu, lalu arsip)
-    aktif: bool                          # event yang dibuka berstatus aktif (Tugaskan dan Atur tampil)
+    aktif: bool                          # event yang dibuka berstatus aktif (Atur tampil)
     bisa_catat: bool                     # tanggal lomba sudah tiba (atau tanpa tanggal); form Catat hasil tampil
-    rentang_kelas: Optional[Tuple[int, int]]
     hari_lagi: Optional[int]             # None bila event tanpa tanggal
     ditugaskan: Tuple[AnakLomba, ...]
-    kandidat: Tuple[AnakKandidat, ...]   # sudah disaring kelas peserta; kosong untuk event arsip
     sesi_minggu_ini: int
     target_minggu_ini: Optional[int]     # jumlah target semua anak; None bila tak ada anak yang punya target
     belum_latihan: int
@@ -175,7 +168,7 @@ _SQL_AKTIF_IDS = "SELECT id FROM lomba_event WHERE status = 'aktif' ORDER BY tan
 
 
 def _event_aktif(kon) -> List[PilihanEvent]:
-    """Semua event berstatus aktif (P2): guru bisa menugaskan ke event aktif walau belum ada anaknya di sana."""
+    """Semua event berstatus aktif (P2): tetap bisa dipilih walau belum ada anak guru ini di sana."""
     try:
         ids = [str(baris["id"]) for baris in kon.execute(_SQL_AKTIF_IDS).fetchall()]
     except sqlite3.OperationalError as galat:
@@ -256,17 +249,6 @@ def tampil_menu(principal) -> bool:
         return False
 
 
-def rentang_kelas(kon, event_id: str) -> Optional[Tuple[int, int]]:
-    """Kelas peserta event (`lomba_event.kelas_min..kelas_maks`); None bila tabel/baris tak ada (tanpa batas)."""
-    try:
-        baris = kon.execute("SELECT kelas_min, kelas_maks FROM lomba_event WHERE id = ?", (event_id,)).fetchone()
-    except sqlite3.OperationalError as galat:
-        if _TANPA_TABEL not in str(galat):
-            raise
-        return None
-    return None if baris is None else (int(baris["kelas_min"]), int(baris["kelas_maks"]))
-
-
 def kelas_anak(kon, ids: Sequence[int]) -> Dict[int, int]:
     """`kelas_sekolah` per anak dari profil_belajar; baris/tabel tak ada = tidak ada di dict (kelas belum diisi)."""
     if not ids:
@@ -320,15 +302,6 @@ def _anak_di_event(kon, event_id: str, ids: Sequence[int], pasangan, epoch: int,
                  for sid in ids if sid in milik_event)
 
 
-def _kandidat_event(ids: Sequence[int], pasangan, pilihan: Sequence[PilihanEvent], nama, kelas,
-                    rentang: Optional[Tuple[int, int]]) -> Tuple[AnakKandidat, ...]:
-    """Anak yang boleh ditugaskan ke event aktif: belum ditugaskan ke event aktif mana pun dan kelasnya di rentang."""
-    aktif_ids = {p.paket.id for p in pilihan if p.aktif}
-    terdaftar = {sid for eid, sid in pasangan if eid in aktif_ids}
-    return tuple(AnakKandidat(sid, nama.get(sid, ""), kelas.get(sid)) for sid in ids
-                 if sid not in terdaftar and not tugas.di_luar_rentang(kelas.get(sid), rentang))
-
-
 def muat_halaman(kon, principal, epoch: int, baku: str, diminta: str = "") -> Optional[HalamanLomba]:
     """Data halaman Lomba guru untuk event `diminta` (kosong = bawaan). None bila gerbang Lomba tidak lolos atau event
     `diminta` tidak ada di pilihan guru ini; pemanggil menjawabnya 404 identik. Event aktif tanpa anak guru tetap tampil."""
@@ -340,14 +313,12 @@ def muat_halaman(kon, principal, epoch: int, baku: str, diminta: str = "") -> Op
         return None
     event_id = pilih.paket.id
     nama, kelas = _nama(kon, ids), kelas_anak(kon, ids)
-    rentang = rentang_kelas(kon, event_id)
     hasil = hasil_resmi.untuk_event(kon, event_id)
     ditugaskan = _anak_di_event(kon, event_id, ids, pasangan, epoch, nama, kelas, hasil)
-    kandidat = _kandidat_event(ids, pasangan, pilihan, nama, kelas, rentang) if pilih.aktif else ()
     return HalamanLomba(
         paket=pilih.paket, event_id=event_id, pilihan=pilihan, aktif=pilih.aktif,
-        bisa_catat=hasil_boleh_dicatat(pilih.paket, epoch), rentang_kelas=rentang,
-        hari_lagi=PK.hari_menuju_lomba(pilih.paket, epoch), ditugaskan=ditugaskan, kandidat=kandidat,
+        bisa_catat=hasil_boleh_dicatat(pilih.paket, epoch),
+        hari_lagi=PK.hari_menuju_lomba(pilih.paket, epoch), ditugaskan=ditugaskan,
         sesi_minggu_ini=sum(a.sesi_minggu_ini for a in ditugaskan),
         target_minggu_ini=_jumlah_target(ditugaskan),
         belum_latihan=sum(1 for a in ditugaskan if a.belum_latihan),

@@ -1,17 +1,15 @@
-"""Rute guru Lomba Panel Guru v2: GET `/guru/lomba`, POST `/guru/lomba/tugaskan` (7d), dan POST `/guru/lomba/hasil` (7f).
+"""Rute guru Lomba Panel Guru v2: GET `/guru/lomba` (7d) dan POST `/guru/lomba/hasil` (7f).
+
+Guru tidak bisa menugaskan anak ke Lomba (keputusan Pemilik 15 Des 2026, Lomba berbayar): halaman ini hanya memantau.
 
 Gerbang yang gagal = 404 identik rute tak dikenal (`lembaga_http._tidak_ada`), tanpa tulis: principal bukan guru,
 sakelar Panel Guru v2 mati, sakelar `OSN_LOMBA` mati, atau (GET) tak ada anak ditugaskan ke event aktif (KP-26).
 Asal sama untuk POST dicek dispatcher `web.py` sebelum modul ini.
 
-POST, berhenti tanpa tulis pada langkah pertama yang gagal: gerbang (404), isian (400), event harus ada di daftar guru
-(404) dan aktif untuk Tugaskan (404),
-token terikat event (403), tiap id lolos `guru_akses` (404 untuk SEMUA id bila satu gagal), kelas peserta dan event lain
-(400). Tanpa anak dipilih: PRG 303 `?galat=pilih`. Sukses: tulis lalu PRG 303 `?hasil=ditugaskan`. Semua cek sesudah
-isian (event, token, `guru_akses`, aturan) dan tulisnya berada dalam SATU transaksi `BEGIN IMMEDIATE`.
-
-POST hasil (7f) mengikuti urutan yang sama, dengan isian satu anak + hasil + catatan. Anak yang lolos `guru_akses`
-tetapi tidak ditugaskan ke event ini = 400 tanpa tulis. Sukses: upsert lalu PRG 303 `?hasil=dicatat`.
+POST hasil, berhenti tanpa tulis pada langkah pertama yang gagal: gerbang (404), isian satu anak + hasil + catatan (400),
+event harus ada di daftar guru (404), token terikat event (403), anak lolos `guru_akses` (404), anak ditugaskan ke event
+ini dan hari lomba sudah tiba (400). Sukses: upsert lalu PRG 303 `?hasil=dicatat`. Semua cek sesudah isian dan tulisnya
+berada dalam SATU transaksi `BEGIN IMMEDIATE`.
 """
 from __future__ import annotations
 
@@ -22,7 +20,6 @@ import time
 import urllib.parse
 from typing import Callable, Dict, List, Optional, Tuple
 
-import contest_assignment_store as AS
 import contest_gate
 import contest_guru_http as pengaturan_http
 import database
@@ -33,7 +30,6 @@ import guru_lomba_baca as baca
 import guru_lomba_pages as halaman
 import guru_lomba_panel_baca as panel_baca
 import guru_lomba_panel_pages as panel_pages
-import guru_lomba_tugas as tugas
 import guru_panel_http
 import lembaga_http
 import lomba_hasil_resmi as hasil_resmi
@@ -41,18 +37,14 @@ from support_pages import halaman_pesan
 
 _log = logging.getLogger(__name__)
 RUTE = halaman.RUTE
-RUTE_TUGASKAN = halaman.RUTE_TUGASKAN
 RUTE_HASIL = halaman.RUTE_HASIL
-DOMAIN = b"guru-lomba-tugaskan-v1:"
-AWAL_AKSI = "tugaskan:"
 DOMAIN_HASIL = b"guru-lomba-hasil-v1:"
 PESAN_BELUM_SIAP = "Pilihan ini belum bisa dipakai. Coba lagi nanti."
 AWAL_AKSI_HASIL = "hasil:"
 _POLA_ID = re.compile(r"[1-9][0-9]{0,9}")
-KUNCI_FORM = frozenset({"token", "siswa", "event"})
 KUNCI_FORM_HASIL = frozenset({"token", "siswa", "hasil", "catatan", "event"})
 BATAS_FORM = 4096
-MAKS_ISIAN = tugas.MAKS_ANAK_PER_TUGAS + 3   # id + token + event + satu cadangan; lebih dari itu ditolak parser
+MAKS_ISIAN = len(KUNCI_FORM_HASIL) + 1   # satu cadangan; lebih dari itu ditolak parser
 
 
 class _Tolak(Exception):
@@ -72,14 +64,6 @@ def _hidup() -> bool:
 
 def _sekarang() -> int:
     return int(time.time())
-
-
-def _aksi(event_id: str) -> str:
-    return AWAL_AKSI + event_id
-
-
-def _buat_token(principal, penangan, event_id: str) -> str:
-    return form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN, aksi=_aksi(event_id))
 
 
 def _aksi_hasil(event_id: str) -> str:
@@ -134,14 +118,13 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
             panel = _panel(kon, data, params, epoch)
             if params.get("anak") and panel is None:
                 return None
-            token = _buat_token(principal, penangan, data.event_id)
             token_hasil = _buat_token_hasil(principal, penangan, data.event_id)
             kode_hasil = _kode_hasil(kon)
     except sqlite3.Error as galat:
         _log.warning("halaman lomba guru tidak terbaca: %s", type(galat).__name__)
         return None
     return halaman.halaman(
-        data, token=token, token_hasil=token_hasil, menu=_menu(principal),
+        data, token_hasil=token_hasil, menu=_menu(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or "",
         hasil=params.get("hasil", ""), galat=params.get("galat", ""),
         panel_html=_panel_html(penangan, panel), terpilih=int(panel.anak.siswa_id) if panel else 0,
@@ -171,9 +154,9 @@ def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     return True
 
 
-# --- POST Tugaskan -----------------------------------------------------------------------------
+# --- POST: isian, akses, dan transaksi ----------------------------------------------------------
 
-def _baca_isian(penangan, kunci: frozenset = KUNCI_FORM) -> Optional[Dict[str, List[str]]]:
+def _baca_isian(penangan, kunci: frozenset) -> Optional[Dict[str, List[str]]]:
     """Isian urlencoded dengan kunci yang dikenal dan tepat satu token; None bila bentuknya tidak sah."""
     if penangan.headers.get_content_type() != "application/x-www-form-urlencoded":
         return None
@@ -188,17 +171,6 @@ def _baca_isian(penangan, kunci: frozenset = KUNCI_FORM) -> Optional[Dict[str, L
     if not set(pasangan) <= kunci or len(pasangan.get("token", [])) != 1:
         return None
     return pasangan
-
-
-def _ids_dari_isian(pasangan: Dict[str, List[str]]) -> List[int]:
-    """Id anak unik dan urut; format salah atau lebih dari batas = 400 tanpa tulis."""
-    mentah = pasangan.get("siswa", [])
-    if any(_POLA_ID.fullmatch(nilai) is None for nilai in mentah):
-        raise _Tolak(400)
-    ids = list(dict.fromkeys(int(nilai) for nilai in mentah))
-    if len(ids) > tugas.MAKS_ANAK_PER_TUGAS:
-        raise _Tolak(400)
-    return ids
 
 
 def _query(kunci: str, nilai: str, event_id: str) -> str:
@@ -222,31 +194,10 @@ def _event_guru(kon, principal, pasangan: Dict[str, List[str]], baku: str) -> ba
     return pilih
 
 
-def _pastikan_aktif(pilih: baca.PilihanEvent) -> None:
-    """Tugaskan dan Atur hanya untuk event aktif; event arsip = 404 identik tanpa tulis."""
-    if not pilih.aktif:
-        raise _Tolak(404)
-
-
-def _periksa_token(penangan, principal, pasangan: Dict[str, List[str]], event_id: str) -> None:
-    if not form_token.token_sah(principal, penangan._ambil_token(), pasangan["token"][0],
-                                domain=DOMAIN, aksi=_aksi(event_id)):
-        raise _Tolak(403)
-
-
 def _periksa_akses(kon, principal, ids: List[int]) -> None:
     """Setiap anak WAJIB lolos `guru_akses`; satu saja gagal = 404 untuk seluruh permintaan."""
     if not all(guru_akses.boleh_siswa(kon, principal, sid) for sid in ids):
         raise _Tolak(404)
-
-
-def _periksa_penugasan(kon, ids: List[int], event_id: str) -> None:
-    """Kelas di luar rentang event, atau anak sudah aktif di event lain = 400 (tidak dipindahkan diam-diam)."""
-    rentang = baca.rentang_kelas(kon, event_id)
-    kelas = baca.kelas_anak(kon, ids)
-    for sid in ids:
-        if tugas.sudah_event_lain(AS.ambil(kon, sid), event_id, kon) or tugas.di_luar_rentang(kelas.get(sid), rentang):
-            raise _Tolak(400)
 
 
 def _mulai_transaksi(kon) -> None:
@@ -255,30 +206,6 @@ def _mulai_transaksi(kon) -> None:
     Batas: penugasan guru lembaga dibaca dari DB admin (berkas lain) sebagai snapshot tepat sebelum tulis; kunci ini tidak
     menyerialkan pemindahan di DB admin, hanya mempersempit jendelanya. Tolak = rollback oleh `database.buka`."""
     kon.execute("BEGIN IMMEDIATE")
-
-
-def _tulis(kon, principal, ids: List[int], event_id: str) -> None:
-    if not kon.in_transaction:
-        kon.execute("BEGIN IMMEDIATE")
-    tugas.atur_ke_event(kon, ids, event_id, principal.pengguna, _sekarang())
-
-
-def _tugaskan(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
-    """Query tujuan PRG bila berhasil atau tanpa pilihan; melempar `_Tolak` bila ditolak (tanpa tulis)."""
-    ids_mentah = _ids_dari_isian(pasangan)
-    baku = jadwal_http._kini()
-    with database.buka() as kon:
-        _mulai_transaksi(kon)
-        pilih = _event_guru(kon, principal, pasangan, baku)
-        _pastikan_aktif(pilih)
-        event_id = pilih.paket.id
-        _periksa_token(penangan, principal, pasangan, event_id)
-        if not ids_mentah:
-            return _query("galat", "pilih", event_id)
-        _periksa_akses(kon, principal, ids_mentah)
-        _periksa_penugasan(kon, ids_mentah, event_id)
-        _tulis(kon, principal, ids_mentah, event_id)
-    return _query("hasil", "ditugaskan", event_id)
 
 
 def _jawab_tolak(penangan, kode: int) -> None:
@@ -376,11 +303,8 @@ def _tangani_isian(penangan, kunci: frozenset, jalankan: Callable) -> None:
 
 
 def tangani_post(penangan, jalur: str) -> bool:
-    """POST `/guru/lomba/tugaskan` dan `/guru/lomba/hasil`; False bila bukan jalur ini."""
-    if jalur == RUTE_TUGASKAN:
-        _tangani_isian(penangan, KUNCI_FORM, _tugaskan)
-    elif jalur == RUTE_HASIL:
-        _tangani_isian(penangan, KUNCI_FORM_HASIL, _catat_hasil)
-    else:
+    """POST `/guru/lomba/hasil`; False bila bukan jalur ini."""
+    if jalur != RUTE_HASIL:
         return False
+    _tangani_isian(penangan, KUNCI_FORM_HASIL, _catat_hasil)
     return True

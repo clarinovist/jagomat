@@ -27,7 +27,7 @@ COPY_BANK = ("Soal Lomba dibuat oleh template: tiap jenis soal menghasilkan bany
              "lengkap dengan kunci, pengecoh, dan pembahasan.")
 COPY_BANK_PILIH = "Memilih bank yang sudah ada. Bank baru disusun di tab Bank soal."
 JUDUL = "Lomba"
-SUBJUDUL = "Event lomba dan bank soal untuk Mode Lomba. Satu event = satu lomba; anak yang ditugaskan guru berlatih sampai hari H."
+SUBJUDUL = "Event lomba dan bank soal untuk Mode Lomba. Satu event = satu lomba; anak yang Mode Lombanya aktif berlatih sampai hari H."
 HASIL_TERSIMPAN, HASIL_DIBUAT, HASIL_STATUS = "tersimpan", "dibuat", "status"
 HASIL_TERSIMPAN_AKTIF, HASIL_DIBUAT_AKTIF = "tersimpan_aktif", "dibuat_aktif"
 COPY_HASIL = {
