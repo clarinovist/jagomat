@@ -392,6 +392,12 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-tinjau .admin-sakelar-simpan {{ padding: {T.SP_4} 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }}
 .admin-sakelar-tinjau .admin-sakelar-simpan-aksi > .admin-tautan {{ display: none; }}
 .admin-sakelar-tinjau [data-kembali] {{ margin-top: {T.SP_3}; }}
+/* Pop-up akses sekali tampil (sandi awal/baru guru, 15 Des 2026): bingkai sama dengan tinjauan sakelar. */
+.admin-dialog-akses {{ box-sizing: border-box; width: min(32rem, calc(100vw - {T.SP_6})); max-height: calc(100vh - {T.SP_6}); margin: auto; padding: {T.SP_5}; overflow: auto; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-permukaan); color: var(--admin-teks); box-shadow: {T.BAYANGAN_MENU}; }}
+.admin-dialog-akses:not([open]) {{ display: none; }}
+.admin-dialog-akses h2 {{ margin: 0 0 {T.SP_3}; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
+.admin-dialog-akses .admin-rincian {{ grid-template-columns: 8rem minmax(0,1fr); align-items: center; margin: {T.SP_4} 0 0; }}
+.admin-akses-sandi {{ width: 100%; box-sizing: border-box; font-family: {T.FONT_MONO}; }}
 .admin-tab-sakelar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0 0 {T.SP_4}; }}
 .admin-sakelar-baris[hidden], .admin-sakelar-area[hidden], .admin-sakelar-bar[hidden], .admin-tab-sakelar[hidden] {{ display: none; }}
 /* Kartu bergaya baris (mockup sakelar): kepala judul+badge, baris judul+keterangan, tombol ubah terlipat di kanan. */

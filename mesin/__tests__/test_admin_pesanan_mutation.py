@@ -21,7 +21,7 @@ G = "mesin/__tests__/test_admin_pesanan.py::"
 D = "mesin/__tests__/test_admin_pesanan_detail.py::"
 HTTP, ADMIN = "mesin/admin_pesanan_http.py", "mesin/admin_http.py"
 AKSI = "mesin/admin_pesanan_aksi.py"
-REAUTH = (ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise PermissionError("Autentikasi ulang gagal.")\n',
+REAUTH = (ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise ReauthSalah()\n',
           '    data.pop("reauth", "")\n')
 
 KASUS = (
@@ -46,7 +46,7 @@ KASUS = (
      ((HTTP, "    return pesanan_http._runtime_bila_terbuka(penangan)\n", "    return pesanan_http._runtime(penangan)\n"),),
      (G + "test_periksa_gerbang_tertutup_jujur_tanpa_panggilan_provider_dan_tanpa_efek",)),
     ("F-sandi-ulang-dilepas",
-     ((ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise PermissionError("Autentikasi ulang gagal.")\n',
+     ((ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise ReauthSalah()\n',
        '    data.pop("reauth", "")\n'),),
      (G + "test_sandi_ulang_salah_403_tanpa_efek",)),
     ("G-tinjauan-lintas-aksi-diterima",

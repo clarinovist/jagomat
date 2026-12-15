@@ -924,13 +924,3 @@ def render_hasil_credential(
         '<p><a class="admin-tautan" href="%s">Selesai</a></p></section>'
         % (_e(judul), _e(catatan), _e(alias), _e(label), _e(sandi), _e(label), _e(kembali))
     )
-
-
-def render_sandi_awal_guru(alias: str, sandi: str, *, kembali: str) -> str:
-    """Kartu sandi awal akun guru: dibuat sistem, tampil sekali pada respons POST pertama."""
-    return render_hasil_credential(
-        alias, sandi, kembali=kembali,
-        judul="Sandi awal, catat sekarang",
-        catatan="Sandi ini tidak akan tampil lagi. Simpan sebelum meninggalkan halaman.",
-        label="Sandi awal",
-    )

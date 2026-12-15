@@ -13,6 +13,7 @@ import urllib.parse
 from pathlib import Path
 
 import admin_accounts
+import admin_akses_dialog
 import admin_anak_baca
 import admin_anak_pages
 import admin_antrean
@@ -976,10 +977,19 @@ def _reauth(principal, sandi, sekarang=None):
     return sah
 
 
+class ReauthSalah(PermissionError):
+    """Sandi admin salah. Tetap PermissionError (403 di semua handler lama); `section` diisi dari tinjauan yang
+    sudah lolos, supaya Buat akun guru bisa merender ulang form di section asalnya dengan pesan yang jelas."""
+
+    def __init__(self, section: str = ""):
+        super().__init__("Autentikasi ulang gagal.")
+        self.section = section
+
+
 def _sandi_ulang(principal, data):
     """Satu tempat pemeriksaan PBKDF2; palang lama tetap utuh dan bisa diuji terpisah dari jendela."""
     if not _reauth(principal, data.pop("reauth", "")):
-        raise PermissionError("Autentikasi ulang gagal.")
+        raise ReauthSalah()
 
 
 def _jendela_sah(penangan, principal, aksi) -> bool:
@@ -1023,9 +1033,10 @@ def _token_final(penangan, principal, data, aksi):
     if sandi or not _jendela_sah(penangan, principal, aksi):
         try:
             _sandi_ulang(principal, data)
-        except PermissionError:
+        except ReauthSalah as galat:
             if not sandi and aksi in jendela.AKSI_DIINGATKAN:
                 raise jendela.SandiPerluDiketik() from None
+            galat.section = str(tinjauan["data"].get("section", ""))
             raise
         jendela.buka(token_sesi, principal)
     else:
@@ -1076,6 +1087,7 @@ PESAN_ALIAS_TIDAK_SAH = (
     "Alias tidak sah. Pakai 3 sampai 40 karakter: diawali huruf, lalu huruf, angka, titik, "
     "garis bawah, atau tanda hubung, tanpa dua titik berurutan.")
 PESAN_SANDI_TIDAK_SAH = "Sandi baru belum memenuhi batas minimal untuk akun guru. Isi sandi baru lalu kirim lagi."
+PESAN_REAUTH_SALAH = "Sandi admin salah. Isian lain tetap tersimpan; ketik sandi admin lagi lalu kirim."
 
 
 def _teks_isian(nilai) -> str:
@@ -1132,7 +1144,15 @@ def _post_akun(penangan, principal, data):
     aksi = data.get("aksi", "")
     if aksi not in _AKSI_AKUN:
         raise ValueError("Aksi akun tidak dikenal.")
-    akun, tinjauan, token = _token_final(penangan, principal, data, aksi)
+    # Isian dibaca sebelum _token_final membuang field; reauth tidak pernah ikut (lihat _isian_buat_guru).
+    isian_awal = _isian_buat_guru(data, data.get("alias", "")) if aksi == AKSI_BUAT_GURU else None
+    try:
+        akun, tinjauan, token = _token_final(penangan, principal, data, aksi)
+    except ReauthSalah as galat:
+        # Hanya sandi admin salah (tinjauan + CSRF sudah lolos) yang dirender ulang; galat lain tetap halaman umum.
+        if isian_awal is None:
+            raise
+        raise _BuatGuruDitolak(PESAN_REAUTH_SALAH, 403, isian_awal, galat.section) from None
     meta = tinjauan["data"]
     _pastikan_tidak_terikat_lembaga(aksi, meta.get("target_id"))
     sandi = data.pop("sandi_baru", None)
@@ -1176,17 +1196,11 @@ def _post_akun(penangan, principal, data):
             id_baru = akun_baru["id_akun"] if akun_baru is not None else ""
             gagal = guru_buat_tambahan.tulis_lanjutan(
                 id_baru, tambahan, alias=alias)
-            isi = admin_pages.render_sandi_awal_guru(alias, hasil.credential_sekali, kembali=kembali)
+            isi = admin_akses_dialog.latar("Akun guru %s sudah dibuat." % alias, kembali)
             if gagal:
                 isi += guru_buat_tambahan.render_gagal(gagal, id_baru)
-            return _kirim_privat(
-                penangan,
-                _halaman_admin(
-                    principal, section, isi, penangan=penangan, skrip=True,
-                    judul="Akses baru", subjudul="Simpan akses sebelum meninggalkan halaman.",
-                ),
-                skrip=True,
-            )
+            isi += admin_akses_dialog.render_sandi_awal(alias, hasil.credential_sekali, kembali=kembali)
+            return _kirim_akses(principal, penangan, section, isi, judul="Akun guru dibuat")
     elif aksi == AKSI_BUAT_LOGIN_MURID:
         alias = data.pop("alias", "")
         if data:
@@ -1224,6 +1238,13 @@ def _post_akun(penangan, principal, data):
             _path_admin(), auth.BERKAS_SANDI, perintah, sandi_baru=sandi,
             path_db=database.BAWAAN,
         ))
+        if hasil.credential_sekali is not None and meta.get("target_peran") == "guru":
+            target = _target_akun(meta["target_id"])
+            alias = target["pengguna"] if target else "Akun"
+            kembali = "/admin?section=guru" if meta.get("section") == "guru" else "/admin?section=keluarga"
+            isi = admin_akses_dialog.latar("Sandi %s sudah diganti." % alias, kembali)
+            isi += admin_akses_dialog.render_sandi_baru(alias, hasil.credential_sekali, kembali=kembali)
+            return _kirim_akses(principal, penangan, meta.get("section", "keluarga"), isi, judul="Sandi diganti")
         if hasil.credential_sekali is not None:
             target = _target_akun(meta["target_id"])
             alias = target["pengguna"] if target else "Akun"
@@ -1243,6 +1264,17 @@ def _post_akun(penangan, principal, data):
     if aksi in (AKSI_CABUT_SESI, AKSI_RESET_SANDI):
         jendela.tutup_akun(meta["target_id"])
     _redirect(penangan, "/admin?section=" + meta.get("section", "keluarga"))
+
+
+def _kirim_akses(principal, penangan, section, isi, *, judul):
+    """Halaman berisi pop-up akses (sekali tampil): no-store lewat _kirim_privat, skrip dialog ikut hash CSP."""
+    skrip = admin_akses_dialog.SKRIP_DIALOG_AKSES
+    return _kirim_privat(
+        penangan,
+        _halaman_admin(principal, section, isi, penangan=penangan, skrip=True, judul=judul,
+                       subjudul="Simpan sandi sebelum menutup.", skrip_tambahan=skrip),
+        skrip=True, skrip_tambahan=skrip,
+    )
 
 
 def _post_siswa(penangan, principal, data):

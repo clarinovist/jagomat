@@ -104,6 +104,8 @@ def test_reset_sandi_end_to_end_dari_tab_guru_menampilkan_akses_sekali_dan_login
     kode, isi, _ = _post(isi_guru, token, data)
     assert kode == 200 and "Simpan akses sekarang" in isi       # akses ditampilkan sekali, bukan lewat redirect
     assert 'href="/admin?section=guru">Selesai' in isi
+    assert '<dialog class="admin-dialog-akses" id="dialog-akses" open' in isi  # pop-up, 15 Des 2026
+    assert 'value="sandi-baru-mandiri-123" aria-label="Sandi baru"' in isi and isi.count("sandi-baru-mandiri-123") == 1
     assert auth.periksa_peran(GURU_BARU, "sandi-baru-mandiri-123", "guru")
     assert not auth.periksa_peran(GURU_BARU, "sandi-guru-mandiri-1", "guru")
 

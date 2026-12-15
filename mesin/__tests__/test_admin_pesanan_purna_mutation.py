@@ -24,7 +24,7 @@ HTTP, ADMIN, HALAMAN = "mesin/admin_pesanan_http.py", "mesin/admin_http.py", "me
 ORDER, ATURAN_REFUND = "mesin/pesanan_admin_order.py", "mesin/pesanan_refund_aturan.py"
 CSRF = (ADMIN, '    _cek_csrf(akun, token_sesi, data.pop("csrf", None))\n    token = data.pop("tinjauan", None)\n',
         '    data.pop("csrf", None)\n    token = data.pop("tinjauan", None)\n')
-REAUTH = (ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise PermissionError("Autentikasi ulang gagal.")\n',
+REAUTH = (ADMIN, '    if not _reauth(principal, data.pop("reauth", "")):\n        raise ReauthSalah()\n',
           '    data.pop("reauth", "")\n')
 
 KASUS = (

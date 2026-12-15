@@ -16,6 +16,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import admin_akses_dialog  # noqa: E402
+import admin_http  # noqa: E402
 import admin_pages  # noqa: E402
 import auth  # noqa: E402
 from teacher_style import SKRIP_MATA_SANDI  # noqa: E402
@@ -142,9 +144,9 @@ def _hash_csp(skrip: str) -> str:
     return "'sha256-%s'" % base64.b64encode(hashlib.sha256(skrip.encode()).digest()).decode()
 
 
-def test_kartu_sandi_awal_memuat_skrip_mata_sandi_dan_hash_csp_sama(admin):
-    # Arrange
-    skrip = SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN
+def test_sandi_awal_tampil_sebagai_popup_dengan_skrip_berhash_csp(admin):
+    # Arrange: pop-up (15 Des 2026) menggantikan halaman "Akses baru" dengan kolom password tersamar.
+    skrip = SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN + admin_akses_dialog.SKRIP_DIALOG_AKSES
 
     # Act
     _, isi, headers = _kirim(admin, _form(admin))
@@ -152,4 +154,51 @@ def test_kartu_sandi_awal_memuat_skrip_mata_sandi_dan_hash_csp_sama(admin):
     # Assert
     assert "<script>" + skrip + "</script>" in isi
     assert _hash_csp(skrip) in headers.get("Content-Security-Policy", "")
-    assert '<input type="password" readonly' in isi
+    assert '<dialog class="admin-dialog-akses" id="dialog-akses" open' in isi
+    assert 'type="text" readonly' in isi and 'type="password" readonly' not in isi
+    assert "Salin sandi" in isi and "Salin pesan untuk guru" in isi and "Sudah saya simpan" in isi
+    assert "onclick" not in isi and "wa.me" not in isi
+
+
+def test_reauth_salah_merender_ulang_form_dengan_isian_dan_pesan_jelas(admin):
+    # Arrange
+    data = {**_form(admin), "reauth": "sandi-admin-salah-789", "wa": "081234567890"}
+
+    # Act
+    kode, isi, headers = _kirim(admin, data)
+
+    # Assert: tetap di form (403), isian dibawa, sandi admin tidak dipantulkan, tanpa akun/sandi.
+    assert kode == 403
+    assert admin_http.PESAN_REAUTH_SALAH in isi
+    assert 'name="alias"' in isi and 'value="%s"' % ALIAS in isi and 'value="081234567890"' in isi
+    assert "sandi-admin-salah-789" not in isi
+    assert "Form kedaluwarsa atau tidak sah" not in isi
+    assert auth.cari_akun(ALIAS) is None and POLA_SANDI_AWAL.search(isi) is None
+    assert headers.get("Cache-Control") == "no-store"
+
+
+def test_reauth_salah_lalu_kirim_ulang_dari_form_baru_berhasil(admin):
+    # Arrange
+    _, ditolak, _ = _kirim(admin, {**_form(admin), "reauth": "sandi-admin-salah-789"})
+    ulang = {"aksi": "account_teacher_create", "csrf": _hidden(ditolak, "csrf"),
+             "tinjauan": _hidden(ditolak, "tinjauan"), "alias": ALIAS, "reauth": SANDI_ADMIN}
+
+    # Act
+    kode, isi, _ = _kirim(admin, ulang)
+
+    # Assert
+    assert kode == 200
+    assert auth.periksa_peran(ALIAS, _sandi_awal(isi), "guru")
+
+
+def test_csrf_salah_tetap_halaman_galat_umum_tanpa_form_baru(admin):
+    # Arrange
+    data = {**_form(admin), "csrf": "csrf-palsu"}
+
+    # Act
+    kode, isi, _ = _kirim(admin, data)
+
+    # Assert: hanya sandi admin salah yang dirender ulang; CSRF tidak mendapat token baru.
+    assert kode == 403
+    assert 'name="tinjauan"' not in isi and admin_http.PESAN_REAUTH_SALAH not in isi
+    assert auth.cari_akun(ALIAS) is None
