@@ -28,6 +28,7 @@ import admin_students
 import berkas_data
 import database
 import kurikulum_panas
+import lomba_paket_akses
 import metrik_runtime
 import auth
 import sessions
@@ -143,6 +144,8 @@ def main() -> int:
     # Store admin dan receipt siswa hanya dibuat saat startup, bukan dari GET.
     admin_store.siapkan()
     admin_students.siapkan(database.BAWAAN)
+    # Lomba berbayar: penugasan gratis lama tanpa paket lunas atau akses manual dimatikan (idempoten, hanya mematikan).
+    lomba_paket_akses.siapkan_saat_start()
     path_transient = os.environ.get(
         "ADMIN_TRANSIENT_DB", str(admin_store.BAWAAN.parent / "transient" / "admin-drafts.db")
     )
