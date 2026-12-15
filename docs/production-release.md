@@ -14,6 +14,53 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Reset data menyeluruh "mulai dari nol" — 15 Desember 2026 malam
+
+**Sifat:** operasi data, bukan rilis kode. Image tetap **6e29c2b6** (`sha256:71066205…907d`), deployer
+tidak dipakai, tidak ada push kode yang memicu build. Izin: keputusan Pemilik 15 Des 2026 ("bersihkan
+semua akun beserta history-nya, kita mulai lagi semua dari awal"), dipilih setelah angka isi produksi
+(82 anak, 389 sesi soal, 34 tagihan transfer, 120 pertemuan, 42 pesanan kelas, 4 paket, 1 invoice)
+ditunjukkan lebih dulu.
+
+**Urutan yang dijalankan:** arsip privat `/opt/osn/arsip-reset-20261215/` (`data-20261215.tar.gz`
+sha256 `8c29749f…2221`, `receipts-20261215.tar.gz` sha256 `bdfd6c85…b5eb`; mode 700/600, 42 dan 449
+entri tar) → container dihentikan → `/opt/osn/data` dipindah ke arsip sebagai `data-lama` → direktori
+data baru `10001:10001` mode 700 → seed di kontainer tanpa jaringan → container dinyalakan lagi
+(healthy 27 detik). Data lama tidak dihapus dari host, hanya keluar dari jalur aplikasi.
+
+**Isi seed** (skrip tersimpan di arsip `skrip/seed.py`, log `skrip/seed-live.log`): skema belajar
+(`database.siapkan`) + migrasi opt-in receipt registrasi profil (`migrasikan_profil_registrasi`,
+syarat `/daftar` mode anak), skema panel (`admin_store.siapkan`); 9 sakelar aktif disemai dengan nilai
+produksi sebelumnya (termasuk `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU`, `LATIHAN_HARIAN`, `PAKET_BELAJAR`,
+`OSN_LOMBA`, `OSN_LOMBA_SASMO`, `FUNNEL_AKTIF`, `PESANAN_TRANSFER_AKTIF`, `OSN_BANK_KALIMAT`);
+`pengaturan_les` diisi nilai TERBARU per kunci (11 kunci, riwayat tidak dibawa); konfigurasi
+`rekening_konfigurasi` dan `dukungan_konfigurasi` disalin dari arsip. `langganan_aturan`,
+`pembayaran_konfigurasi`, dan `konfigurasi_pendaftaran` sengaja memakai bawaan instalasi karena
+sudah dibandingkan identik dengan produksi (hanya kolom metadata yang beda). Akun: `jagomat`
+(admin panel) dan `koordinator` (guru pemilik lembaga antrean); lembaga `jagomat` **id 1** + 1 baris
+`lembaga_jurnal`. Sandi awal acak, hanya diserahkan ke Pemilik lewat berkas privat di mesinnya
+(tidak dicatat di dokumen ini) dan wajib diganti di panel.
+
+**Gladi sebelum cutover:** salinan data baru di kontainer tanpa jaringan. `GET /daftar` 200 dengan
+form mode anak, `POST` satu anak sintetis menghasilkan 1 baris `siswa` dengan `pemilik=koordinator`
+di lembaga 1, akun murid 1; login admin → `/admin`, `/admin/lembaga?baru=1`, `/admin/sakelar` 200.
+Salinan dibuang setelah lulus. Dua percobaan gladi gagal lebih dulu dan diperbaiki sebelum produksi:
+`pembayaran_konfigurasi` menolak `DELETE` (trigger) dan `rekening_konfigurasi` belum berbaris setelah
+migrasi.
+
+**Keadaan akhir (terverifikasi):** akun 2 (`jagomat` admin, `koordinator` guru); siswa 0, sesi 0,
+jawaban 0, snapshot 0; lembaga 1 (jurnal 1); tabel uang/jadwal lama tidak ada karena dibuat lazy
+(`transfer_tagihan` belum ada). Publik: `/` 200, `/akun` 401, `/murid/` 303 → `/masuk`, `/masuk` 200,
+`/daftar` 200 (form anak), `/daftar?peran=guru` 200; login admin ke `/admin/lembaga` dan
+`/admin/sakelar` 200. Gerbang pendaftaran anak kembali `ANAK` tanpa rilis, karena lembaga antrean
+kembali **id 1** (env `OSN_LEMBAGA_ANTREAN=1` tidak diubah).
+
+**Konsekuensi dan sisa:** seluruh tagihan, transfer, jadwal, pesanan kelas, bukti belajar, dan audit
+lama tidak lagi ada di aplikasi (tetap ada di arsip host + 17 cadangan harian `backup-harian` 172 MB
+dan salinan offsite yang **tidak** dihapus). Uji pendaftaran sungguhan di produksi belum dilakukan
+(bukti = gladi salinan), dan panel admin dengan akun baru belum dijelajah penuh. Sandi admin bawaan
+reset wajib diganti Pemilik.
+
 ## Rilis migrasi: Lomba berbayar, 16 sakelar pensiun, perbaikan Panel Guru — LIVE 15 Desember 2026 sore (f2458919)
 
 **Deploy:** `deploy-v2` memasang **f2458919** (`f24589190e51742b913105801ff80af137f59ff3`, digest `sha256:a6ad23a3…6b9d`) menggantikan **eca68276**. Recovery **BARU c38618ff** (branch `recovery-lomba-berbayar-20261215` = eca68276 + lapisan data Paket Lomba byte-identik main + pengenal susunan cek kelas 6 baru; digest `sha256:8b03a275…1320`). **Kontrak berubah `5bff514b…` → `d634fe2d…`**: tujuh tabel `lombapaket_*` dan `lomba_akses_manual`, semuanya aditif. CI dispatch `49493612627` hijau (pasangan terverifikasi, mode migrasi). Deployer host tidak diubah (`e82e98cf…`).
