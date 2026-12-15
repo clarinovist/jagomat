@@ -44,8 +44,18 @@ TEST = AKAR / "mesin" / "__tests__" / "test_family_deletion.py"
     ("rekonsiliasi_tagihan", '    penghalang = _penghalang_rekonsiliasi(ringkasan)',
      '    penghalang = "operasi yang perlu direkonsiliasi" if ringkasan.perlu_rekonsiliasi else ""',
      "test_bundle_dengan_tagihan_saja_tetap_boleh_dihapus"),
+    ("registrasi_anak_db", '            registrasi_db_dihapus = _hapus_registrasi_anak(paths["belajar"], siswa_ids)',
+     '            registrasi_db_dihapus = 0',
+     "test_bundle_keluarga_dengan_pendaftaran_anak_ikut_dilepas"),
+    ("registrasi_anak_intent", '                     if isinstance(item, dict) and "pemilik_sidik" in item',
+     '                     if False',
+     "test_bundle_keluarga_dengan_pendaftaran_anak_ikut_dilepas"),
+    ("registrasi_anak_trigger", '        for sql in trigger:\n            kon.execute(sql)',
+     '        for sql in []:\n            kon.execute(sql)',
+     "test_bundle_keluarga_dengan_pendaftaran_anak_ikut_dilepas"),
 ), ids=("verifikasi", "snapshot", "arsip", "kontak_murid", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba", "akses_lomba_manual",
-        "rekonsiliasi_admin", "rekonsiliasi_registrasi", "rekonsiliasi_tagihan"))
+        "rekonsiliasi_admin", "rekonsiliasi_registrasi", "rekonsiliasi_tagihan",
+        "registrasi_anak_db", "registrasi_anak_intent", "registrasi_anak_trigger"))
 def test_guard_penghapusan_menangkap_mutasi(tmp_path, nama, lama, baru, test):
     del nama
     salinan = tmp_path / "repo"

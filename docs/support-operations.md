@@ -68,6 +68,7 @@ berarti restore bukan izin membuat tagihan baru. Matriksnya:
 | --- | --- |
 | Akun/sesi login, profil aktif, lampiran, chat, memori, persetujuan | Hapus |
 | Jawaban/diagnosis aktif dan mapping analitik opsional | Hapus |
+| Tanda terima pendaftaran mode anak milik profil yang ikut dihapus (intent, receipt publik, baris immutable) | Hapus, jumlah dicatat di receipt operasi |
 | Bukti belajar dan arsip pengiriman append-only | Anonimkan/pisahkan identitas |
 | Receipt/journal operasi dan ledger layanan/finansial immutable | Pertahankan |
 | Konfigurasi global dan agregat tanpa mapping keluarga | Pertahankan |

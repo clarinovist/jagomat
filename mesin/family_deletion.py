@@ -43,6 +43,7 @@ import xp_bonus
 MATRIS_RETENSI = (
     ("akun login, sesi login, profil aktif, lampiran, chat, memori, persetujuan", "hapus"),
     ("jawaban/diagnosis aktif dan mapping analitik opsional", "hapus"),
+    ("tanda terima pendaftaran mode anak milik profil yang ikut dihapus", "hapus (jumlah dicatat di receipt operasi)"),
     ("bukti belajar serta arsip pengiriman append-only", "anonimkan"),
     ("jurnal aksi lembaga (baris tetap, id akun guru dipseudonimkan)", "anonimkan"),
     ("receipt/journal operasi dan ledger layanan/finansial immutable", "pertahankan"),
@@ -420,6 +421,44 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
         return siswa_ids
 
 
+def _hapus_registrasi_anak(path, siswa_ids) -> int:
+    """Hapus tanda terima pendaftaran mode anak milik profil yang ikut dihapus.
+
+    Login anak dihapus dan profilnya dianonimkan, jadi receipt yang menunjuk keduanya tidak bisa lagi
+    konsisten; menyisakannya membuat validasi bundle menolak seluruh hasil. Trigger immutable sengaja
+    dilepas HANYA di dalam transaksi ini lalu dipulihkan dari SQL yang dibaca sendiri, sehingga skema
+    akhirnya identik (dibuktikan `admin_registration.validasi_schema_profil`); jumlah yang dihapus
+    dicatat di receipt operasi, bukan isi anak.
+    """
+    if not siswa_ids:
+        return 0
+    with database.buka(path) as kon:
+        if not _tabel(kon, "registrasi_profil_anak"):
+            return 0
+        kon.execute("BEGIN IMMEDIATE")
+        q = ",".join("?" for _ in siswa_ids)
+        jumlah = _hitung(kon, "SELECT COUNT(*) FROM registrasi_profil_anak WHERE siswa_id IN (%s)" % q,
+                         siswa_ids)
+        if not jumlah:
+            return 0
+        trigger = [r[0] for r in kon.execute(
+            "SELECT sql FROM sqlite_master WHERE type='trigger' AND tbl_name='registrasi_profil_anak' "
+            "AND name IN ('registrasi_profil_anak_tolak_delete','registrasi_profil_anak_tolak_update') "
+            "ORDER BY name"
+        ) if r[0]]
+        if len(trigger) != 2:
+            raise PenghapusanDitolak("trigger receipt pendaftaran tidak lengkap")
+        kon.execute("DROP TRIGGER IF EXISTS registrasi_profil_anak_tolak_delete")
+        kon.execute("DROP TRIGGER IF EXISTS registrasi_profil_anak_tolak_update")
+        kon.execute("DELETE FROM registrasi_profil_anak WHERE siswa_id IN (%s)" % q, siswa_ids)
+        for sql in trigger:
+            kon.execute(sql)
+        admin_registration.validasi_schema_profil(kon)
+        if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            raise PenghapusanDitolak("integritas basis belajar gagal")
+        return jumlah
+
+
 def _ubah_pendamping(path, target_id: str):
     if not _pendamping_punya_chat(path):
         return
@@ -502,8 +541,24 @@ def _ubah_auth(path, perintah: c.PerintahHapusKeluarga, pseudonim: str, siswa_id
                     pseudonim.casefold())
                 item["kredensial"] = auth.buat_hash(
                     hashlib.sha256((pseudonim + ":intent").encode()).hexdigest())
+        # Anak yang mendaftar sendiri (mode anak) menyimpan intent + receipt publik berkunci login anak.
+        # Login itu ikut dihapus, jadi pasangannya dilepas sekalian; menyisakannya membuat validasi
+        # bundle menolak seluruh hasil. Jumlahnya dicatat di receipt operasi, bukan isi anak.
+        intent_dihapus = 0
+        profil_anak = hasil.get("registrasi_profil")
+        if isinstance(profil_anak, dict):
+            ids_siswa = set(siswa_ids)
+            lepas = [op for op, item in profil_anak.items()
+                     if isinstance(item, dict) and "pemilik_sidik" in item
+                     and item.get("siswa_id") in ids_siswa]
+            publik = hasil.get("operasi_registrasi")
+            for op in lepas:
+                profil_anak.pop(op, None)
+                if isinstance(publik, dict):
+                    publik.pop(op, None)
+            intent_dihapus = len(lepas)
         auth._tulis_akun_atomik(hasil, tujuan)
-    return tuple(a.get("id_akun") for a in murid_keluarga)
+    return tuple(a.get("id_akun") for a in murid_keluarga), intent_dihapus
 
 
 def _hitung_sesi(path_sesi, target_id: str) -> int:
@@ -633,8 +688,9 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
             _ubah_pendamping(paths["pendamping"], perintah.target_id)
             _ubah_ai(paths["ai"], target["pengguna"], pseudonim)
             _ubah_admin(paths["admin"], perintah.target_id)
-            id_murid = _ubah_auth(paths["auth"], perintah, pseudonim, siswa_ids)
+            id_murid, intent_dihapus = _ubah_auth(paths["auth"], perintah, pseudonim, siswa_ids)
             _ubah_kontak_murid(paths["belajar"], id_murid)
+            registrasi_db_dihapus = _hapus_registrasi_anak(paths["belajar"], siswa_ids)
             for path in paths.values():
                 if path.suffix == ".db":
                     with contextlib.closing(sqlite3.connect(path)) as kon:
@@ -663,6 +719,8 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
                 "status": "succeeded", "dibuat": sekarang,
                 "bundle_hasil_id": output_bundle_id,
                 "sesi_dicabut": sesi_dicabut,
+                "registrasi_anak_dihapus": {"intent": intent_dihapus,
+                                            "baris_db": registrasi_db_dihapus},
                 "matriks": list(MATRIS_RETENSI),
             }
             _receipt_path(staging).write_text(

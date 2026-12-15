@@ -369,6 +369,80 @@ def test_bundle_dengan_tagihan_saja_tetap_boleh_dihapus(penyimpanan, monkeypatch
     assert auth.cari_akun("keluarga-lain", auth_hasil) is not None
 
 
+def test_bundle_keluarga_dengan_pendaftaran_anak_ikut_dilepas(penyimpanan, tmp_path):
+    """Anak yang daftar sendiri (mode anak) menyimpan intent + receipt publik + baris immutable.
+
+    Login anak ikut dihapus, jadi ketiga pasangannya harus lepas bersamaan; kalau tidak,
+    validasi bundle menolak seluruh hasil (bug yang ditemukan saat operasi produksi 15 Des).
+    """
+    import admin_registration as reg
+    import lembaga_store
+
+    paths, _bundle_lama, _hasil, target_sid, lain_sid, *_ = penyimpanan
+    reg.migrasikan_profil_registrasi(paths["belajar"])
+    with database.buka(paths["belajar"]) as kon:
+        lid = lembaga_store.buat_lembaga(kon, nama="Jagomat Uji", pemilik="keluarga-target")
+    reg.daftar_dengan_profil(
+        paths["admin"], paths["auth"], paths["belajar"],
+        operasi_id="registrasi_anak_uji", alias="raka-uji", sandi="sandi-anak-sintetis",
+        token_form="x" * 64, sekarang=1800000000, nama_anak="Raka Uji", kelas_sekolah=4,
+        wa="6281234567890", mode_anak=reg.ModeAnak(lembaga_id=lid, setuju=True, pin=None),
+    )
+    with database.buka(paths["belajar"]) as kon:
+        anak_baru = kon.execute("SELECT id FROM siswa WHERE pemilik=?", ("keluarga-target",)).fetchall()
+        assert len(anak_baru) == 2
+        assert kon.execute("SELECT COUNT(*) FROM registrasi_profil_anak").fetchone()[0] == 1
+
+    bundle = tmp_path / "bundle-anak"
+    bundle.mkdir(mode=0o700)
+    for jenis, nama in admin_backup.BERKAS_WAJIB.items():
+        if jenis == "auth":
+            shutil.copy2(paths["auth"], bundle / nama)
+        else:
+            _portable(paths[jenis], bundle / nama)
+        (bundle / nama).chmod(0o600)
+    admin_backup.buat_manifest(bundle, bundle_id="backup-anak-002", cutoff=2)
+
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+    perintah = c.PerintahHapusKeluarga(
+        "operasi_hapus_anak_001", ADMIN, 2, "family_data_delete", TARGET,
+        inv.target_revisi, "guru", inv.sidik, "backup-anak-002", True, TOKEN,
+    )
+    keluaran = hapus.jalankan(
+        paths["belajar"], paths["auth"], paths["admin"], paths["ai"], paths["pendamping"],
+        bundle=bundle, bundle_hasil=tmp_path / "hasil-anak", perintah=perintah,
+        sekarang=5, path_sesi=paths["sesi"],
+    )
+    assert keluaran.status == "succeeded"
+
+    hasil_bundle = tmp_path / "hasil-anak" / "bundle"
+    data = json.loads((hasil_bundle / "sandi.json").read_text(encoding="utf-8"))
+    assert "registrasi_anak_uji" not in (data.get("registrasi_profil") or {})
+    assert "registrasi_anak_uji" not in (data.get("operasi_registrasi") or {})
+    assert auth.cari_akun("raka-uji", hasil_bundle / "sandi.json") is None
+    assert auth.cari_akun("keluarga-lain", hasil_bundle / "sandi.json") is not None
+
+    with database.buka(hasil_bundle / "latihan.db") as kon:
+        assert kon.execute("SELECT COUNT(*) FROM registrasi_profil_anak").fetchone()[0] == 0
+        reg.validasi_schema_profil(kon)
+        sisa = kon.execute("SELECT id FROM siswa WHERE pemilik LIKE 'keluarga_dihapus_%'").fetchall()
+        assert len(sisa) == 2
+    # Trigger immutability harus hidup lagi setelah dilepas sementara: buktikan dengan baris uji.
+    with sqlite3.connect(hasil_bundle / "latihan.db") as kon:
+        kon.execute(
+            "INSERT INTO registrasi_profil_anak (operasi_id, akun_id, siswa_id, sidik_perintah, "
+            "profil_sidik, dibuat) VALUES ('uji_tolak','akun_uji',999,?,?,0)", ("a" * 64, "b" * 64))
+        with pytest.raises(sqlite3.DatabaseError, match="immutable"):
+            kon.execute("DELETE FROM registrasi_profil_anak WHERE operasi_id='uji_tolak'")
+        kon.rollback()
+
+    receipt = json.loads((tmp_path / "hasil-anak" / "receipt.json").read_text())
+    assert receipt["registrasi_anak_dihapus"] == {"intent": 1, "baris_db": 1}
+    # Inilah pemeriksaan yang dulu menolak: bundle hasil wajib lolos validasi penuh.
+    assert admin_backup.validasi_bundle(hasil_bundle).bundle_id == receipt["bundle_hasil_id"]
+
+
 def test_bundle_dengan_operasi_admin_menggantung_tetap_ditolak(penyimpanan, monkeypatch):
     paths, _bundle, hasil, *_ = penyimpanan
     inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
