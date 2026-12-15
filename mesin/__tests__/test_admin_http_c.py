@@ -560,6 +560,24 @@ def test_ubah_kelas_dan_create_login_murid_actual_domain(server):
     assert hasil.count("sandi-anak-c") == 1
     assert auth.cari_akun("Anak-C-Login")["siswa_id"] == server.siswa_c
 
+    # Reset sandi login murid juga pop-up untuk orang tua (15 Des 2026), kembali ke tab Login anak.
+    id_login = auth.cari_akun("Anak-C-Login")["id_akun"]
+    _, review_reset, _ = _minta(
+        server, "/admin/tinjau?aksi=account_password_reset&id=" + id_login, cookie=token)
+    kode, hasil, _ = _minta(
+        server, "/admin/akun", cookie=token,
+        data={
+            "aksi": "account_password_reset", "csrf": _hidden(review_reset, "csrf"),
+            "tinjauan": _hidden(review_reset, "tinjauan"), "sandi_baru": "sandi-anak-baru-9",
+            "reauth": SANDI_ADMIN, "verifikasi_independen": "1",
+        },
+        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
+    )
+    assert kode == 200 and 'id="dialog-akses"' in hasil
+    assert "Salin pesan untuk orang tua" in hasil and "Salin pesan untuk guru" not in hasil
+    assert hasil.count("sandi-anak-baru-9") == 1
+    assert 'href="/admin?section=siswa&amp;id=%d&amp;tab=login">Sudah saya simpan' % server.siswa_c in hasil
+
 
 def test_bulk_csv_invalid_ditolak_sebelum_batch_atau_akun(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
