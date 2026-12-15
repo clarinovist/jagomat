@@ -179,7 +179,7 @@ _BUKTI_TEMPLATE = MappingProxyType({
     "posisi_benda_awal": ("bangun_gambar", "Deretan empat benda dari kiri ke kanan tertulis dalam kalimat; posisi terbaca dari urutan teks tanpa gambar.", "bawaan"),
     "cerita_tambah_kurang_awal": ("penjumlahan_pengurangan_bersusun", "Dua langkah tambah dan kurang sampai 20 tertulis dalam cerita; dihitung dari teks.", "bawaan"),
     "ukur_tak_baku_cerita": ("pengukuran_tak_baku", "Panjang satu benda dan selisihnya dalam satuan buatan tertulis dalam cerita; dihitung dari teks.", "bawaan"),
-    "data_selisih_gambar_awal": ("data_statistik", "Diagram gambar ditulis sebagai deretan titik hitam per kategori dalam kalimat; terbaca utuh dari teks.", "bawaan"),
+    "data_selisih_gambar_awal": ("diagram_data", "Dengan keluarga visual matematika-awal aktif, banyak gambar benda pada tiap baris kategori menjadi satu-satunya sumber nilai awal dan menggantikan deret titik hitam; tambahan pada langkah pertama tetap tertulis di kalimat karena bukan isi gambar; tanpa flag soal tetap teks lama.", "bawaan"),
     "pola_bangun_awal": ("bangun_gambar", "Pola bangun ditulis sebagai daftar nama bangun; bangun berikutnya cukup dari teks tanpa gambar.", "bawaan"),
     "pecahan_bagian_sama": ("pecahan", "Panjang tiap potongan pita tertulis dalam kalimat; memeriksa potongan sama besar cukup dari angka di teks tanpa gambar pita.", "bawaan"),
     "pecahan_dari_kumpulan_awal": ("pecahan", "Banyak benda dan kata setengah atau seperempat tertulis dalam kalimat; tahap awal P2 sengaja teks tanpa gambar kumpulan benda.", "bawaan"),
@@ -649,7 +649,7 @@ _ROWS = [('aritmatika-lanjut', 'berpapasan', 'visual_pendamping', ('P6',), (), (
  ('cek-blueprint', 'posisi_benda_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
  ('cek-blueprint', 'cerita_tambah_kurang_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
  ('cek-blueprint', 'ukur_tak_baku_cerita', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
- ('cek-blueprint', 'data_selisih_gambar_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'data_selisih_gambar_awal', 'wajib_visual', ('P1',), (), ('bawaan',), {}),
  ('cek-blueprint', 'pola_bangun_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {})]
 
 

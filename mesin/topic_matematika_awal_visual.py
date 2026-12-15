@@ -31,6 +31,7 @@ from topic_matematika_awal_busur_visual import proyeksi_ukur_sudut
 from topic_matematika_awal_jam_visual import proyeksi_baca_jam
 from topic_matematika_awal_piktogram_visual import proyeksi_piktogram
 from topic_matematika_awal_tumpukan_visual import proyeksi_tampak_kubus
+from topic_cek_awal_visual import PROYEKTOR as _PROYEKTOR_CEK_AWAL
 from visual_contract import DescriptorVisual
 
 TEMPLATE_DIDUKUNG = sumber.TEMPLATE_ID
@@ -302,6 +303,8 @@ _PROYEKTOR: dict = {
     sumber_sudut.TEMPLATE_ID: proyeksi_ukur_sudut,
     sumber_tampak.TEMPLATE_ID: proyeksi_tampak_kubus,
     sumber_piktogram.TEMPLATE_ID: proyeksi_piktogram,
+    # Jenis cek kelas 1-2 milik topik cek-blueprint; ikut sakelar keluarga ini.
+    **_PROYEKTOR_CEK_AWAL,
 }
 
 
