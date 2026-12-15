@@ -35,7 +35,7 @@ def urutan_materi(kelas=None) -> tuple:
 # (tingkat, materi, template_id); urut tampil.
 BLUEPRINT = {
     # Kelas 1 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; operasi <= 20, membilang <= 100;
-    # materi Pecahan diganti Penjumlahan & pengurangan; butuh materi dasar aktif).
+    # materi Pecahan diganti Penjumlahan & pengurangan).
     1: (
         (1, "bilangan", "bilang_benda_awal"),
         (1, "operasi", "tambah_dasar"),
@@ -58,7 +58,7 @@ BLUEPRINT = {
         (4, "data", "data_selisih_gambar_awal"),
         (4, "geometri", "pola_bangun_awal"),
     ),
-    # Kelas 2 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 100; butuh materi dasar aktif).
+    # Kelas 2 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 100).
     2: (
         (1, "bilangan", "nilai_tempat"),
         (1, "pecahan", "pecahan_setengah"),

@@ -3,7 +3,7 @@
 Tampilan mengikuti mockup "Admin Jagomat baru" (`L.topik`): SATU tabel dengan SATU baris per kelas.
 Semua isi diturunkan dari `cek_gratis_skor` (topik per kelas), `topik_awam`/`kurikulum_override` (label yang dilihat
 orang tua) dan registri `topics` (nama resmi, id template); tidak ada topik, nama, atau angka yang ditulis
-tangan di sini. Jumlah soal per kelas dikirim pemanggil (`jumlah`) karena sakelar blueprint dibaca dari DB;
+tangan di sini. Jumlah soal per kelas dikirim pemanggil (`jumlah`, dari `cek_gratis_skor.jumlah_soal_untuk_kelas`);
 tanpa `jumlah`, dipakai bawaan `cek_gratis_skor.JUMLAH_SOAL`.
 
 Satu-satunya yang bisa diubah admin di halaman ini adalah label untuk orang tua. "Ubah label" per kelas membuka
