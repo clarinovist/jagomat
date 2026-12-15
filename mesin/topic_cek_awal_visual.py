@@ -7,6 +7,8 @@ bentuk teks sumber berubah proyeksi gagal keras (ValueError).
 
 `data_selisih_gambar_awal` (kelas 1 nomor 19): tiga baris ikon menggantikan deret titik hitam. Tambahan
 ("Lalu ... ditambah N lagi") sengaja tetap di kalimat, karena itu langkah hitung, bukan isi gambar.
+`turus_baca_awal` (kelas 1 nomor 9): garis turus digambar (kelompok lima dengan coretan miring) menggantikan
+deretan karakter `|`; nilai sampai 18 garis per baris.
 """
 from __future__ import annotations
 
@@ -54,4 +56,36 @@ def proyeksi_selisih_gambar(parameter: Mapping[str, Any]) -> Tuple[str, Descript
     return teks, DescriptorVisual("adegan_awal", 1, data)
 
 
-PROYEKTOR = {TEMPLATE_SELISIH_GAMBAR: proyeksi_selisih_gambar}
+# ── turus_baca_awal ──────────────────────────────────────────────────────
+
+TEMPLATE_TURUS_BACA = "turus_baca_awal"
+_FIELD_TURUS_BACA = {"data", "nilai", "i", "k"}
+NARASI_TURUS = ("Perhatikan gambar turus. Satu garis berarti satu, tiap lima garis dikelompokkan "
+                "dengan coretan miring.")
+
+
+def _pertanyaan_turus_baca(parameter: Mapping[str, Any], soal) -> str:
+    judul, kategori, _satuan = sumber.DATA_TURUS[parameter["data"]]
+    baris = " ".join(f"{nama.capitalize()}: {sumber._turus(n)}" for nama, n in zip(kategori, parameter["nilai"]))
+    kepala = f"Turus banyak {judul}. Satu garis (|) berarti satu, dan ||||| berarti lima. {baris} "
+    sisa = soal.teks[len(kepala):]
+    if not soal.teks.startswith(kepala) or "|" in sisa or any(h.isdigit() for h in sisa) \
+            or not sisa.startswith("Berapa banyak ") or not sisa.endswith("?"):
+        raise ValueError("bentuk teks soal sumber berubah; proyeksi perlu disesuaikan")
+    return sisa
+
+
+def proyeksi_turus_baca(parameter: Mapping[str, Any]) -> Tuple[str, DescriptorVisual]:
+    if set(parameter) != _FIELD_TURUS_BACA:
+        raise ValueError(f"field parameter {TEMPLATE_TURUS_BACA} tidak tepat: {sorted(parameter)!r}")
+    soal = sumber.turus_baca_awal(**dict(parameter))
+    kategori = sumber.DATA_TURUS[parameter["data"]][1]
+    data = {
+        "adegan": "turus",
+        "baris": [{"nama": nama.capitalize(), "jumlah": n} for nama, n in zip(kategori, parameter["nilai"])],
+        "tanya": {"varian": "baca", "i": parameter["i"]},
+    }
+    return f"{NARASI_TURUS}\n{_pertanyaan_turus_baca(parameter, soal)}", DescriptorVisual("adegan_awal", 1, data)
+
+
+PROYEKTOR = {TEMPLATE_SELISIH_GAMBAR: proyeksi_selisih_gambar, TEMPLATE_TURUS_BACA: proyeksi_turus_baca}

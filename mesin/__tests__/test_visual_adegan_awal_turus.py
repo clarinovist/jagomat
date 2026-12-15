@@ -358,7 +358,7 @@ def test_nama_baris_berkarakter_khusus_hanya_menjadi_teks(nama):
     assert nama in teks_svg(svg)
 
 
-@pytest.mark.parametrize("jumlah", (0, 13, -1, 2.0, True, "3"))
+@pytest.mark.parametrize("jumlah", (0, 19, -1, 2.0, True, "3"))
 def test_jumlah_di_luar_batas_ditolak_renderer(jumlah):
     data = _penyajian().descriptor.ke_dict()["data"]
     data["baris"][0]["jumlah"] = jumlah

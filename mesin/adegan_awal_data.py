@@ -35,7 +35,8 @@ VARIAN_TANYA = ("baca", "terbanyak", "selisih", "jumlah")
 # Hanya deret_ikon (piktogram P5): jenis pertanyaan tanpa indeks. `berapa_ikon` berarti baris kategori
 # yang ditanya sengaja tidak digambar (bukan salah satu baris di descriptor).
 VARIAN_TANYA_RINGKAS = ("terbanyak_selisih", "total", "rata_rata", "berapa_ikon")
-TURUS_MIN, TURUS_MAKS = 1, 12
+# 18 sejak 15 Des 2026: turus_baca_awal (cek kelas 1) sampai 18 garis; turus_gambar_awal tetap membatasi diri di 12.
+TURUS_MIN, TURUS_MAKS = 1, 18
 SATUAN_UKUR = ("klip", "ubin", "balok")
 WARNA_BATANG = ("netral", "merah", "biru")
 SUSUN_BATANG = ("bertumpuk", "sambung")
