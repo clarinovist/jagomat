@@ -85,6 +85,22 @@ def test_sandi_sementara_tampil_sekali_dan_bisa_dipakai_masuk(anak):
     assert not _murid_masuk(anak, SANDI_MURID)
 
 
+def test_sandi_sementara_tampil_sebagai_popup_dengan_salin_pesan_orang_tua(anak):
+    # Arrange
+    cookie = _login(anak, "Admin-C", SANDI_ADMIN)
+
+    # Act
+    kode, isi, _ = _kirim(anak, cookie, anak.siswa_c)
+
+    # Assert: pop-up 15 Des 2026; sandi sekali di markup, tanpa wa.me/onclick, kembali ke tab Login anak.
+    sandi = _sandi_dari(isi)
+    assert kode == 200 and '<dialog class="admin-dialog-akses" id="dialog-akses" open' in isi
+    assert "Salin pesan untuk orang tua" in isi and "Salin pesan untuk guru" not in isi
+    assert isi.count(sandi) == 1
+    assert "wa.me" not in isi and "onclick" not in isi
+    assert 'href="/admin?section=siswa&amp;id=%d&amp;tab=login">Sudah saya simpan' % anak.siswa_c in isi
+
+
 def test_sandi_sementara_berbeda_tiap_panggilan(anak):
     cookie = _login(anak, "Admin-C", SANDI_ADMIN)
 

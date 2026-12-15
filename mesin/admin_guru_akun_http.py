@@ -188,8 +188,19 @@ def get(penangan, principal, query) -> None:
            aksi_header=rumah.aksi_daftar(boleh_aksi=boleh_aksi))
 
 
-def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi, csrf) -> None:
-    """Halaman tinjauan aksi akun untuk guru (`dari=guru`); token baru hanya untuk guru yang tampil di daftar."""
+def _kotak_galat_reset(pesan: str) -> str:
+    if not pesan:
+        return ""
+    return ('<section class="admin-kartu admin-galat" role="alert"><h2>Sandi belum direset</h2><p>%s</p></section>'
+            % ui.e(pesan))
+
+
+def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi, csrf, *,
+           galat: str = "", kode: int = 200) -> None:
+    """Halaman tinjauan aksi akun untuk guru (`dari=guru`); token baru hanya untuk guru yang tampil di daftar.
+
+    `galat`/`kode` dipakai saat reset sandi ditolak (sandi admin salah, belum verifikasi, sandi baru pendek):
+    tinjauan dirender ulang dengan token baru dan form kosong."""
     if aksi not in AKSI_TINJAU:
         return h._tidak_ada(penangan)
     target = h._target_akun(id_akun)
@@ -207,4 +218,5 @@ def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi,
         tindakan = admin_pages.form_tindakan_akun(
             target["pengguna"], "guru", csrf, {aksi: token}, kembali=ui.alamat_guru(guru.id_akun),
             jumlah_siswa=guru.jumlah_siswa, jumlah_sesi=guru.jumlah_sesi)
-    _kirim(penangan, principal, ui.render_detail(guru, tindakan=tindakan, peta_nama=nama_akun_mod.peta()))
+    _kirim(penangan, principal, ui.render_detail(
+        guru, tindakan=_kotak_galat_reset(galat) + tindakan, peta_nama=nama_akun_mod.peta()), kode=kode)

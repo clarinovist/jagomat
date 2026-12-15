@@ -681,7 +681,7 @@ def test_buat_akun_guru_alias_duplikat_menampilkan_pesan_jelas(siap):
     }
     kode, isi, _ = _post(siap, "/admin/akun", form)
     assert kode == 409
-    assert "Alias akun sudah dipakai akun lain" in isi
+    assert "Nama pengguna sudah dipakai akun lain" in isi
     assert "Data berubah. Buka ulang tinjauan." not in isi
 
 
@@ -720,7 +720,7 @@ def test_buat_akun_guru_alias_dipakai_render_ulang_form_dengan_isian(siap):
         kelas_dari="3", kelas_sampai="6", sandi_baru=SANDI_BARU_GURU)
 
     assert kode == 409
-    assert "Alias akun sudah dipakai akun lain. Pilih alias lain lalu kirim lagi." in isi
+    assert "Nama pengguna sudah dipakai akun lain. Pilih nama lain lalu kirim lagi." in isi
     assert 'role="alert"' in isi
     assert "Buat akun guru</button>" in isi
     assert re.search(r'name="alias"[^>]*value="guru-bebas"', isi)
@@ -740,7 +740,7 @@ def test_buat_akun_guru_alias_berisi_html_ditolak_dan_di_escape(siap):
     kode, isi, _ = _kirim_buat_guru(siap, tersembunyi, alias='"><b>', sandi_baru=SANDI_BARU_GURU)
 
     assert kode == 400
-    assert "Alias tidak sah." in isi
+    assert "Nama pengguna tidak sah." in isi
     assert '"><b>' not in isi
     assert 'value="&quot;&gt;&lt;b&gt;"' in isi
     assert SANDI_BARU_GURU not in isi

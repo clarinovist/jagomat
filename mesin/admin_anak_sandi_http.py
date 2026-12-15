@@ -17,10 +17,10 @@ from __future__ import annotations
 import html
 
 import admin_accounts
+import admin_akses_dialog
 import admin_anak_kontak_http as kontak
 import admin_store
 import admin_http as h
-import admin_pages
 import admin_security
 import admin_service
 import admin_pesanan_aksi as aksi
@@ -32,7 +32,6 @@ RUTE = "/admin/siswa/sandi-sementara"
 SECTION = "siswa"
 AKSI_SANDI_SEMENTARA = "admin_anak_sandi_sementara"
 FIELD_VERIFIKASI = "verifikasi"
-LABEL_SANDI = "Sandi sementara"
 COPY_BELUM_VERIFIKASI = "Centang dulu bahwa pemohon sudah diverifikasi lewat jalur terpisah."
 COPY_KONFLIK = "Data akun anak berubah di tab lain. Muat ulang halaman."
 COPY_ISIAN = "Isian tidak sah. Centang verifikasi dan isi sandi admin, lalu coba lagi."
@@ -82,11 +81,11 @@ def _perintah(akun: dict, tinjauan: dict, token: str) -> PerintahAkun:
 
 
 def _kirim_sandi(penangan, principal, siswa_id: int, alias: str, sandi: str) -> None:
-    isi = admin_pages.render_hasil_credential(
-        alias, sandi, kembali="/admin?section=siswa&id=%d&tab=login" % siswa_id,
-        judul="Simpan sandi sementara sekarang", label=LABEL_SANDI,
-    )
-    h._kirim_privat(penangan, h._halaman_admin(principal, SECTION, isi, penangan=penangan, skrip=True), skrip=True)
+    """Pop-up sekali tampil (15 Des 2026) dengan tombol Salin pesan untuk orang tua."""
+    kembali = "/admin?section=siswa&id=%d&tab=login" % siswa_id
+    isi = admin_akses_dialog.latar("Sandi sementara %s sudah dibuat." % alias, kembali)
+    isi += admin_akses_dialog.render_sandi_sementara(alias, sandi, kembali=kembali)
+    h._kirim_akses(principal, penangan, SECTION, isi, judul="Sandi sementara dibuat")
 
 
 def _proses(penangan, principal) -> None:

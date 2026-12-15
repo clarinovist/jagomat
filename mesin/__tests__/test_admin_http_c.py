@@ -556,6 +556,8 @@ def test_ubah_kelas_dan_create_login_murid_actual_domain(server):
         headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
     )
     assert kode == 200 and "Simpan akses sekarang" in hasil
+    assert 'id="dialog-akses"' in hasil and "Salin pesan untuk orang tua" in hasil  # pop-up, 15 Des 2026
+    assert hasil.count("sandi-anak-c") == 1
     assert auth.cari_akun("Anak-C-Login")["siswa_id"] == server.siswa_c
 
 

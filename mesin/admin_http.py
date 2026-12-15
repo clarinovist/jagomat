@@ -838,6 +838,16 @@ def _render_ulang_buat_guru(penangan, principal, galat) -> None:
     )
 
 
+def _render_ulang_reset_guru(penangan, principal, galat) -> None:
+    """Tinjauan reset sandi guru dengan token baru dan pesan galat (form kosong lagi)."""
+    import admin_guru_akun_http
+    akun = _akun_principal(principal)
+    token_sesi = _wajib_cookie(penangan, principal)
+    return admin_guru_akun_http.tinjau(
+        penangan, principal, AKSI_RESET_SANDI, galat.target_id, akun, token_sesi, _csrf(akun, token_sesi),
+        galat=str(galat), kode=galat.kode)
+
+
 def _render_tinjauan(penangan, principal, query):
     aksi = query.get("aksi", "")
     akun = _akun_principal(principal)
@@ -984,6 +994,7 @@ class ReauthSalah(PermissionError):
     def __init__(self, section: str = ""):
         super().__init__("Autentikasi ulang gagal.")
         self.section = section
+        self.meta = {}
 
 
 def _sandi_ulang(principal, data):
@@ -1037,6 +1048,7 @@ def _token_final(penangan, principal, data, aksi):
             if not sandi and aksi in jendela.AKSI_DIINGATKAN:
                 raise jendela.SandiPerluDiketik() from None
             galat.section = str(tinjauan["data"].get("section", ""))
+            galat.meta = dict(tinjauan["data"])
             raise
         jendela.buka(token_sesi, principal)
     else:
@@ -1069,6 +1081,16 @@ class _AkunDitahan(Exception):
     """Aksi akun ditolak karena aturan domain; pesannya aman ditampilkan ke admin."""
 
 
+class _ResetGuruDitolak(Exception):
+    """Reset sandi guru (halaman Guru) ditolak karena hal yang bisa diperbaiki admin; tinjauan dirender ulang
+    dengan pesan. Sandi baru dan sandi admin tidak pernah diisi kembali."""
+
+    def __init__(self, pesan: str, kode: int, target_id: str):
+        super().__init__(pesan)
+        self.kode = kode
+        self.target_id = target_id
+
+
 class _BuatGuruDitolak(Exception):
     """Buat akun guru ditolak karena isian yang bisa diperbaiki admin; form dirender ulang tanpa sandi."""
 
@@ -1079,15 +1101,26 @@ class _BuatGuruDitolak(Exception):
         self.section = section
 
 
-PESAN_ALIAS_DIPAKAI = "Alias akun sudah dipakai akun lain. Pilih alias lain lalu kirim lagi."
+PESAN_ALIAS_DIPAKAI = "Nama pengguna sudah dipakai akun lain. Pilih nama lain lalu kirim lagi."
 PESAN_ALIAS_PEMILIK = (
-    "Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. "
-    "Pilih alias lain lalu kirim lagi.")
+    "Nama pengguna ini masih tercatat sebagai pemilik data murid lama, jadi tidak boleh dipakai ulang. "
+    "Pilih nama lain lalu kirim lagi.")
 PESAN_ALIAS_TIDAK_SAH = (
-    "Alias tidak sah. Pakai 3 sampai 40 karakter: diawali huruf, lalu huruf, angka, titik, "
+    "Nama pengguna tidak sah. Pakai 3 sampai 40 karakter: diawali huruf, lalu huruf, angka, titik, "
     "garis bawah, atau tanda hubung, tanpa dua titik berurutan.")
+PESAN_LOGIN_MURID_DIPAKAI = "Nama login sudah dipakai akun lain. Pilih nama lain lalu buka ulang form buat login murid."
+PESAN_LOGIN_MURID_PEMILIK = (
+    "Nama login ini masih tercatat sebagai pemilik data murid lama, jadi tidak boleh dipakai ulang. "
+    "Pilih nama lain lalu buka ulang form buat login murid.")
 PESAN_SANDI_TIDAK_SAH = "Sandi baru belum memenuhi batas minimal untuk akun guru. Isi sandi baru lalu kirim lagi."
 PESAN_REAUTH_SALAH = "Sandi admin salah. Isian lain tetap tersimpan; ketik sandi admin lagi lalu kirim."
+PESAN_RESET_BELUM_VERIFIKASI = (
+    "Centang dulu bahwa pemohon sudah diverifikasi lewat jalur terpisah, lalu ketik sandi baru dan sandi admin lagi.")
+PESAN_RESET_SANDI_PENDEK = "Sandi baru minimal 12 karakter. Ketik sandi baru yang lebih panjang dan sandi admin lagi."
+PESAN_RESET_REAUTH_SALAH = "Sandi admin salah. Ketik sandi baru dan sandi admin lagi."
+PESAN_RESET_REAUTH_DIBLOKIR = (
+    "Sandi admin sudah %d kali salah, jadi dikunci sementara. Tunggu %d menit lalu coba lagi."
+    % (laju_masuk.BATAS_GAGAL, laju_masuk.BATAS_JENDELA // 60))
 PESAN_REAUTH_DIBLOKIR = (
     "Sandi admin sudah %d kali salah, jadi dikunci sementara. Tunggu %d menit lalu coba lagi; isian tetap tersimpan."
     % (laju_masuk.BATAS_GAGAL, laju_masuk.BATAS_JENDELA // 60))
@@ -1153,16 +1186,21 @@ def _post_akun(penangan, principal, data):
         akun, tinjauan, token = _token_final(penangan, principal, data, aksi)
     except ReauthSalah as galat:
         # Hanya sandi admin salah (tinjauan + CSRF sudah lolos) yang dirender ulang; galat lain tetap halaman umum.
-        if isian_awal is None:
-            raise
-        # Saat dikunci, _reauth menolak sandi benar sekalipun: sebut kuncinya, jangan "sandi salah".
-        pesan = (PESAN_REAUTH_DIBLOKIR if laju_masuk.sedang_diblokir(principal.id_akun, RUANG_REAUTH)
-                 else PESAN_REAUTH_SALAH)
-        raise _BuatGuruDitolak(pesan, 403, isian_awal, galat.section) from None
+        diblokir = laju_masuk.sedang_diblokir(principal.id_akun, RUANG_REAUTH)
+        if isian_awal is not None:
+            pesan = PESAN_REAUTH_DIBLOKIR if diblokir else PESAN_REAUTH_SALAH
+            raise _BuatGuruDitolak(pesan, 403, isian_awal, galat.section) from None
+        if aksi == AKSI_RESET_SANDI and galat.section == "guru":
+            pesan = PESAN_RESET_REAUTH_DIBLOKIR if diblokir else PESAN_RESET_REAUTH_SALAH
+            raise _ResetGuruDitolak(pesan, 403, str(galat.meta.get("target_id", ""))) from None
+        raise
     meta = tinjauan["data"]
     _pastikan_tidak_terikat_lembaga(aksi, meta.get("target_id"))
     sandi = data.pop("sandi_baru", None)
+    reset_guru = aksi == AKSI_RESET_SANDI and meta.get("section") == "guru"
     if aksi == AKSI_RESET_SANDI and data.pop("verifikasi_independen", None) != "1":
+        if reset_guru:
+            raise _ResetGuruDitolak(PESAN_RESET_BELUM_VERIFIKASI, 403, meta["target_id"])
         raise PermissionError("Reset ditahan sampai verifikasi independen selesai.")
     if aksi in _AKSI_DESTRUKTIF and data.pop("konfirmasi", None) != "1":
         raise ValueError("Konfirmasi wajib.")
@@ -1222,24 +1260,29 @@ def _post_akun(penangan, principal, data):
         )
         if hasil.hasil.status != "succeeded":
             if any(a.get("pengguna", "").strip().casefold() == alias.strip().casefold() for a in auth.muat_akun()):
-                raise _AkunDitahan("Alias akun sudah dipakai akun lain. Pilih alias lain lalu buka ulang form buat akun guru.")
+                raise _AkunDitahan(PESAN_LOGIN_MURID_DIPAKAI)
             import admin_registration
             with database.buka() as kon:
                 if admin_registration.alias_pemilik_ada(kon, alias):
-                    raise _AkunDitahan("Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. Pilih alias lain lalu buka ulang form buat akun guru.")
+                    raise _AkunDitahan(PESAN_LOGIN_MURID_PEMILIK)
         hasil = _pastikan_sukses(hasil)
         if hasil.credential_sekali is not None:
-            isi = admin_pages.render_hasil_credential(alias, hasil.credential_sekali)
-            return _kirim_privat(
-                penangan, _halaman_admin(principal, "siswa", isi, penangan=penangan, skrip=True),
-                skrip=True,
-            )
+            kembali = _kembali_login_murid(meta.get("siswa_id"))
+            isi = admin_akses_dialog.latar("Login murid %s sudah dibuat." % alias, kembali)
+            isi += admin_akses_dialog.render_sandi_baru(
+                alias, hasil.credential_sekali, kembali=kembali, penerima=admin_akses_dialog.ORANG_TUA)
+            return _kirim_akses(principal, penangan, "siswa", isi, judul="Login murid dibuat")
     else:
         if aksi != AKSI_RESET_SANDI and sandi is not None:
             raise ValueError("Field tidak dikenal.")
         if data:
             raise ValueError("Field tidak dikenal.")
         perintah = _perintah_akun(akun, tinjauan, token)
+        if reset_guru:
+            try:
+                admin_accounts.validasi_input(perintah, sandi)
+            except KontrakTidakSah:
+                raise _ResetGuruDitolak(PESAN_RESET_SANDI_PENDEK, 400, meta["target_id"]) from None
         hasil = _pastikan_sukses(admin_service.jalankan(
             _path_admin(), auth.BERKAS_SANDI, perintah, sandi_baru=sandi,
             path_db=database.BAWAAN,
@@ -1253,6 +1296,14 @@ def _post_akun(penangan, principal, data):
             isi = admin_akses_dialog.latar("Sandi %s sudah diganti." % alias, kembali)
             isi += admin_akses_dialog.render_sandi_baru(alias, hasil.credential_sekali, kembali=kembali)
             return _kirim_akses(principal, penangan, "guru", isi, judul="Sandi diganti")
+        if hasil.credential_sekali is not None and meta.get("target_peran") == "murid":
+            target = _target_akun(meta["target_id"])
+            alias = target["pengguna"] if target else "Akun"
+            kembali = _kembali_login_murid(target.get("siswa_id") if target else None)
+            isi = admin_akses_dialog.latar("Sandi login %s sudah diganti." % alias, kembali)
+            isi += admin_akses_dialog.render_sandi_baru(
+                alias, hasil.credential_sekali, kembali=kembali, penerima=admin_akses_dialog.ORANG_TUA)
+            return _kirim_akses(principal, penangan, "siswa", isi, judul="Sandi diganti")
         if hasil.credential_sekali is not None:
             target = _target_akun(meta["target_id"])
             alias = target["pengguna"] if target else "Akun"
@@ -1272,6 +1323,13 @@ def _post_akun(penangan, principal, data):
     if aksi in (AKSI_CABUT_SESI, AKSI_RESET_SANDI):
         jendela.tutup_akun(meta["target_id"])
     _redirect(penangan, "/admin?section=" + meta.get("section", "keluarga"))
+
+
+def _kembali_login_murid(siswa_id) -> str:
+    """Tab Login detail anak bila id anak sah; selain itu daftar anak."""
+    if type(siswa_id) is int or (type(siswa_id) is str and siswa_id.isdigit()):
+        return "/admin?section=siswa&id=%d&tab=login" % int(siswa_id)
+    return "/admin?section=siswa"
 
 
 def _kirim_akses(principal, penangan, section, isi, *, judul):
@@ -1661,6 +1719,8 @@ def _tangani_post_admin(penangan, jalur):
             _post_bulk_proses(penangan, principal, data, mode)
     except _BuatGuruDitolak as galat:
         _render_ulang_buat_guru(penangan, principal, galat)
+    except _ResetGuruDitolak as galat:
+        _render_ulang_reset_guru(penangan, principal, galat)
     except _AkunDitahan as galat:
         _galat(penangan, 409, str(galat))
     except KeyError:

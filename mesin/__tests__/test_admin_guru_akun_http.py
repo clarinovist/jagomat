@@ -110,6 +110,55 @@ def test_reset_sandi_end_to_end_dari_tab_guru_menampilkan_akses_sekali_dan_login
     assert not auth.periksa_peran(GURU_BARU, "sandi-guru-mandiri-1", "guru")
 
 
+def _form_reset(server, token):
+    _, review, _ = _minta(server, "/admin/tinjau?aksi=account_password_reset&id=%s&dari=guru" % _id(GURU_BARU),
+                          cookie=token)
+    return {"aksi": "account_password_reset", "csrf": _hidden(review, "csrf"), "tinjauan": _hidden(review, "tinjauan"),
+            "sandi_baru": "sandi-baru-mandiri-123", "reauth": SANDI_ADMIN, "verifikasi_independen": "1"}
+
+
+@pytest.mark.parametrize("ubah, kode_harap, pesan", [
+    ({"reauth": "sandi-admin-keliru-9"}, 403, "Sandi admin salah."),
+    ({"verifikasi_independen": None}, 403, "Centang dulu bahwa pemohon sudah diverifikasi"),
+    ({"sandi_baru": "pendek-123"}, 400, "Sandi baru minimal 12 karakter."),
+])
+def test_reset_guru_ditolak_tetap_di_tinjauan_dengan_pesan_sebab_tanpa_efek(isi_guru, ubah, kode_harap, pesan):
+    # Arrange
+    token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
+    data = {k: v for k, v in {**_form_reset(isi_guru, token), **ubah}.items() if v is not None}
+    sebelum = auth.BERKAS_SANDI.read_bytes()
+
+    # Act
+    kode, isi, headers = _post(isi_guru, token, data)
+
+    # Assert: tetap di tinjauan guru (form baru), pesan menyebut sebab, tanpa sandi apa pun dipantulkan.
+    assert kode == kode_harap
+    assert pesan in isi and "Sandi belum direset" in isi
+    assert "Form kedaluwarsa atau tidak sah" not in isi
+    assert 'name="sandi_baru"' in isi and _hidden(isi, "tinjauan") != data["tinjauan"]
+    for rahasia in ("sandi-baru-mandiri-123", "pendek-123", "sandi-admin-keliru-9", SANDI_ADMIN):
+        assert rahasia not in isi
+    assert 'id="dialog-akses"' not in isi
+    assert auth.BERKAS_SANDI.read_bytes() == sebelum
+    assert headers.get("Cache-Control") == "no-store"
+
+
+def test_reset_guru_setelah_ditolak_bisa_dikirim_ulang_dari_form_baru(isi_guru):
+    # Arrange
+    token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
+    _, ditolak, _ = _post(isi_guru, token, {**_form_reset(isi_guru, token), "reauth": "sandi-admin-keliru-9"})
+    ulang = {"aksi": "account_password_reset", "csrf": _hidden(ditolak, "csrf"),
+             "tinjauan": _hidden(ditolak, "tinjauan"), "sandi_baru": "sandi-baru-ulang-4567",
+             "reauth": SANDI_ADMIN, "verifikasi_independen": "1"}
+
+    # Act
+    kode, isi, _ = _post(isi_guru, token, ulang)
+
+    # Assert
+    assert kode == 200 and 'id="dialog-akses"' in isi
+    assert auth.periksa_peran(GURU_BARU, "sandi-baru-ulang-4567", "guru")
+
+
 def test_reset_tanpa_reauth_atau_tanpa_verifikasi_ditolak_tanpa_efek(isi_guru):
     token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
     _, review, _ = _minta(isi_guru, "/admin/tinjau?aksi=account_password_reset&id=%s&dari=guru" % _id(GURU_BARU),

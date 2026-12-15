@@ -155,7 +155,8 @@ def test_sandi_awal_tampil_sebagai_popup_dengan_skrip_berhash_csp(admin):
     assert "<script>" + skrip + "</script>" in isi
     assert _hash_csp(skrip) in headers.get("Content-Security-Policy", "")
     assert '<dialog class="admin-dialog-akses" id="dialog-akses" open' in isi
-    assert 'type="text" readonly' in isi and 'type="password" readonly' not in isi
+    assert re.search(r'<input class="admin-akses-sandi"[^>]*type="text"[^>]*readonly', isi)
+    assert 'type="password" readonly' not in isi
     assert "Salin sandi" in isi and "Salin pesan untuk guru" in isi and "Sudah saya simpan" in isi
     assert "onclick" not in isi and "wa.me" not in isi
 
