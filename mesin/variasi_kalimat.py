@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Optional
 
 import story_frames
+import templates
 
 VERSI = "variasi-2026-12-v1"
 _PENGALI_KONTEKS = 97
@@ -52,7 +53,7 @@ NAMA_BOLEH = MappingProxyType({
     "pecahan_bagian_dasar": ("P3", "P4"),
     "pecahan_jumlah_cerita": ("P3", "P4", "P5"),
     "lama_kegiatan_cerita": ("P3",),
-    "hitung_dua_langkah_cerita": ("P3", "P4", "P5", "P6"),
+    "hitung_dua_langkah_cerita": templates.LEVEL_TINGKAT,
     "pecahan_dari_jumlah_cerita": ("P4", "P5"),
     "rata_rata_nilai_hilang": ("P4",),
 })
