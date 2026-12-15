@@ -9,7 +9,6 @@ import guru_panel_sesi
 import guru_pertemuan_tugas as tugas
 import guru_tugas_buat as gtb
 import guru_tugas_dasar as dasar
-import pengaturan_les
 
 GURU = "akun_" + "a" * 32
 TOPIK = "pola-bilangan"
@@ -85,21 +84,18 @@ class _Principal:
     id_akun = GURU
 
 
-def _sumber(monkeypatch, topik, panel=True, saran=("pola-bilangan",)):
-    monkeypatch.setattr(pengaturan_les, "nilai", lambda kunci: True if panel and kunci == "panel_guru_aktif" else False)
+def _sumber(monkeypatch, topik, saran=("pola-bilangan",)):
     monkeypatch.setattr(guru_panel_sesi, "disarankan", lambda *a: list(saran))
     return tugas._sumber(_Principal(), {}, topik, [(TOPIK, "Pola bilangan")])
 
 
-def test_asal_peta_hanya_bila_panel_hidup_dan_topik_disarankan(monkeypatch):
+def test_asal_peta_hanya_bila_topik_disarankan(monkeypatch):
     assert _sumber(monkeypatch, TOPIK) == dasar.SUMBER_PETA
     assert _sumber(monkeypatch, "kombinatorik") == dasar.SUMBER_BANK
-    assert _sumber(monkeypatch, TOPIK, panel=False) == dasar.SUMBER_BANK
+    assert _sumber(monkeypatch, TOPIK, saran=()) == dasar.SUMBER_BANK
 
 
 def test_asal_bank_bila_saran_gagal(monkeypatch):
-    monkeypatch.setattr(pengaturan_les, "nilai", lambda kunci: True)
-
     def gagal(*a):
         raise ValueError("peta rusak")
     monkeypatch.setattr(guru_panel_sesi, "disarankan", gagal)

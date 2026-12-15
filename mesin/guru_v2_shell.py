@@ -216,6 +216,13 @@ def chip(teks: str, warna: str = "netral") -> str:
     return '<span class="%schip %sc-%s">%s</span>' % (P, P, _e(warna), _e(teks))
 
 
+def kabar(teks: str, warna: str = "hijau") -> str:
+    """Kartu pesan hasil simpan (`role=status`); kosong bila tidak ada pesan. Chip boleh membungkus di HP."""
+    if not teks:
+        return ""
+    return kartu('<span class="%schip %sc-%s %schip-bungkus" role="status">%s</span>' % (P, P, _e(warna), P, _e(teks)))
+
+
 def tombol(label: str, href: str = "", *, gaya: str = "teal", kecil: bool = False,
            atribut: str = "") -> str:
     kelas = "%st %st-%s" % (P, P, _e(gaya)) + (" %st-kecil" % P if kecil else "")

@@ -1,5 +1,7 @@
-"""Langkah 1-2 audit Panel Guru (1 Des 2026): Setelah sesi, Periksa tugas, Ketersediaan, dan daftar Murid memakai panel +
-menu samping yang sama dengan beranda, dengan lencana hitungan. Sakelar mati = halaman lama tanpa pg-tata."""
+"""Halaman guru selain beranda memakai bungkus Panel Guru yang sama: menu samping, menu aktif, dan lencana hitungan.
+
+Termasuk layar sesi setelah guru menyimpan koreksi atau konfirmasinya ditolak; dua keadaan itu pernah kembali ke tampilan
+lama tanpa menu."""
 from __future__ import annotations
 
 import re
@@ -7,15 +9,17 @@ import re
 import pytest
 
 import admin_store
-import guru_panel_http
+import database
 import guru_jadwal_tetap_dasar as tetap
 import guru_pertemuan_dasar as dasar
 import schema_jadwal
 import schema_tagihan_catatan
-from cek_http_kit import AKUN_A, server  # noqa: F401
+import teacher_pages
+from cek_http_kit import AKUN_A, minta_mentah, server, tambah_anak  # noqa: F401
 from harian_kit import jam  # noqa: F401
 from kelas_http_kit import pasang_skema
 from test_guru_jadwal_http import _isi_contoh
+from test_teacher_corrections import FormKoreksi
 
 
 @pytest.fixture(autouse=True)
@@ -33,50 +37,52 @@ def jadwal(server, jam):  # noqa: F811
 
 
 @pytest.fixture()
-def hidup(monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    import guru_murid_http
-    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
+def sesi_selesai(server) -> int:  # noqa: F811
+    """Sesi diagnosis milik guru A: dua soal dijawab benar, satu soal salah tanpa kode."""
+    anak = tambah_anak(server, "Anak Sintetis", "guru", None)
+    with server.buka() as kon:
+        sesi = database.buat_sesi(kon, anak, seed=71, level="P3", jumlah_soal=3)
+        isi = {}
+        for n, b in enumerate(database.isi_sesi(kon, sesi)):
+            sid = b["sesi_soal_id"]
+            isi.update({"jwb_%d" % sid: b["kunci"] if n else "999999", "cara_%d" % sid: "Menghitung satu per satu.", "kode_%d" % sid: ""})
+        teacher_pages.simpan_sesi(kon, sesi, isi)
+        database.tandai_selesai(kon, sesi)
+    return sesi
 
 
-def _aktif(isi: str) -> str:
+def _menu_aktif(isi: str) -> str:
     cocok = re.search(r'<a href="([^"]+)"(?: class="[^"]*")? aria-current="page">', isi)
     return cocok.group(1) if cocok else ""
 
 
-HALAMAN = (("/guru/periksa", "/guru/tugas-penilaian"), ("/guru/jadwal-tetap", "/guru/jadwal-tetap"),
-           ("/guru/murid", "/guru/murid"))
-
-
-@pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
-def test_sakelar_mati_halaman_lama_tanpa_panel(server, jadwal, jalur, menu_aktif):
-    kode, isi, _ = server.minta(jalur, auth=AKUN_A)
-    assert kode in (200, 404) and "pg-tata" not in isi and "Menu Panel Guru" not in isi
-
-
-@pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
-def test_sakelar_hidup_halaman_memakai_panel_dan_menu(server, jadwal, hidup, jalur, menu_aktif):
+@pytest.mark.parametrize("jalur,menu_aktif", (
+    ("/guru/periksa", "/guru/tugas-penilaian"), ("/guru/jadwal-tetap", "/guru/jadwal-tetap"), ("/guru/murid", "/guru/murid")))
+def test_halaman_memakai_panel_dan_menu(server, jadwal, jalur, menu_aktif):
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
     assert kode == 200
-    assert _aktif(isi) == menu_aktif
+    assert _menu_aktif(isi) == menu_aktif
 
 
-def test_lencana_tak_muncul_bila_tidak_ada_antrean(server, jadwal, jam, hidup):
+def test_lencana_tak_muncul_bila_tidak_ada_antrean(server, jadwal, jam):
     jam.nilai = "2026-11-20T01:55:00"  # sebelum pertemuan pertama: belum ada catatan yang tertunggak
     _, isi, _ = server.minta("/guru/periksa", auth=AKUN_A)
-    assert 'class="pg-lencana"' not in isi
+    assert 'class="v2-badge"' not in isi
 
 
-def _halaman_pertemuan(server, jam, jadwal, auth=AKUN_A) -> str:
-    jam.nilai = "2026-11-24T01:55:00"
-    _, kelas, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=auth)
-    pid = re.findall(r"/guru/pertemuan/(\d+)", kelas)[0]
-    return server.minta("/guru/pertemuan/" + pid, auth=auth)[1]
+def test_simpan_koreksi_sesi_tetap_di_panel(server, sesi_selesai):
+    _, awal, _ = server.minta("/sesi/%d" % sesi_selesai, auth=AKUN_A)
+
+    kode, isi, _ = minta_mentah(server, "/sesi/%d" % sesi_selesai, AKUN_A, FormKoreksi(awal, sesi_selesai).data)
+
+    assert kode == 200
+    assert _menu_aktif(awal) == _menu_aktif(isi) == "/guru/murid"
 
 
-def test_setelah_sesi_sakelar_mati_tanpa_dua_kolom(server, jadwal, jam):
-    isi = _halaman_pertemuan(server, jam, jadwal)
-    assert 'class="pertemuan-dua-st"' not in isi and "pertemuan-samping-st\"" not in isi.split("</style>", 1)[-1]
-    assert '<details class="pertemuan-pratinjau-st"><summary>' in isi
+def test_konfirmasi_belum_lengkap_tetap_di_panel(server, sesi_selesai):
+    _, awal, _ = server.minta("/sesi/%d" % sesi_selesai, auth=AKUN_A)
 
+    kode, isi, _ = minta_mentah(server, "/sesi/%d/konfirmasi" % sesi_selesai, AKUN_A, FormKoreksi(awal, sesi_selesai).data)
 
+    assert kode == 400 and "soal yang perlu ditinjau" in isi
+    assert _menu_aktif(isi) == "/guru/murid"

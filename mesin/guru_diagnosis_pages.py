@@ -98,11 +98,7 @@ def isi_tab(data: Mapping) -> str:
 
 def _kabar(data: Mapping) -> str:
     pesan = PESAN.get(data.get("pesan") or "")
-    if pesan is None:
-        return ""
-    teks, warna = pesan
-    # Kalimat panjang: chip boleh membungkus di HP (chip biasa nowrap).
-    return S.kartu('<span class="%schip %sc-%s %schip-bungkus" role="status">%s</span>' % (P, P, _e(warna), P, _e(teks)))
+    return "" if pesan is None else S.kabar(*pesan)
 
 
 def _judul_kartu(teks: str, kanan: str = "") -> str:

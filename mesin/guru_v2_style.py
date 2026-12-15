@@ -411,6 +411,7 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
   border-radius: 12px; padding: 10px 12px; font: 400 .92rem/1.5 {T.FONT_BODY};
   color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; resize: vertical; }}
 .{P}bantu {{ font-size: .76rem; color: {T.PG_SUBTLE}; margin-top: {T.SP_1}; }}
+.{P}bantu a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 .{P}set-soal {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .{P}set {{ display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; text-align: left;
   width: 100%; background: {T.LATAR_KARTU}; border: 1.5px solid {T.ANAK_BORDER}; border-radius: 14px;
@@ -466,7 +467,7 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
   border-radius: 12px; padding: 10px 12px; font: inherit; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; }}
 .{P}form-sesi select {{ min-height: {T.TARGET_SENTUH}; }}
 .{P}form-sesi textarea {{ min-height: 84px; resize: vertical; line-height: 1.5; }}
-.{P}form-sesi .pertemuan-meta-st {{ margin: 0; font-size: {T.UKURAN_TEKS_META}; color: {T.PG_SUBTLE}; }}
+.{P}form-sesi .pertemuan-meta-st, .{P}pratinjau-ortu .pertemuan-meta-st {{ margin: 0; font-size: {T.UKURAN_TEKS_META}; color: {T.PG_SUBTLE}; }}
 .{P}form-sesi fieldset {{ margin: {T.SP_2} 0 0; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 14px;
   padding: 12px 14px; display: flex; flex-direction: column; gap: {T.SP_2}; min-width: 0; }}
 .{P}form-sesi legend {{ padding: 0 6px; font-weight: 800; font-family: {T.FONT_HEADLINE}; }}
@@ -484,6 +485,8 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
   border-color: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
 .{P}form-sesi .pertemuan-pilihan-st:has(input[value="tidak_hadir"]:checked) {{ background: {T.AKSEN_KORAL_TUA};
   border-color: {T.AKSEN_KORAL_TUA}; }}
+.{P}form-sesi label.pil > input + .pil-isi {{ padding: 0; min-height: 0; border: 0; box-shadow: none; outline: 0;
+  background: none; color: inherit; }}
 .{P}form-sesi .pertemuan-pilihan-st:focus-within, .{P}form-sesi label.pil:focus-within {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
 .{P}form-sesi .pertemuan-tugas-st {{ margin-top: {T.SP_2}; padding-top: {T.SP_3};
   border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; display: flex; flex-direction: column; gap: {T.SP_2}; }}
@@ -496,7 +499,7 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
 .{P}form-sesi .pertemuan-tombol-st {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 
 /* Periksa tugas. */
-.{P}soal-list {{ display: flex; flex-direction: column; gap: 10px; }}
+.{P}soal-list, .{P}soal-list form {{ display: flex; flex-direction: column; gap: 10px; }}
 .{P}soal {{ display: grid; grid-template-columns: 34px 1fr 150px; gap: {T.SP_3}; align-items: start;
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 16px; padding: {T.SP_3}; background: {T.LATAR_KARTU}; }}
 .{P}soal.salah {{ border-color: {T.LAPORAN_V3_BATANG_SALAH}; background: {T.PG_SOAL_SALAH_LATAR}; }}
@@ -508,12 +511,15 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
   font-size: .84rem; color: {T.TEKS_VARIAN}; }}
 .{P}jwb code {{ font: 700 .86rem {T.FONT_MONO}; background: {T.LATAR_MURID}; padding: 1px 6px;
   border-radius: 6px; color: {T.TEKS_JUDUL}; }}
-.{P}coretan {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 12px;
+.{P}coretan {{ margin: 0; overflow: hidden; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 12px;
   background: {T.ANAK_LATAR_KARTU_HALUS}; height: 96px; display: grid; place-items: center; position: relative; }}
 .{P}coretan.kertas {{ background: repeating-linear-gradient({T.LATAR_KARTU} 0 11px, {T.PG_KERTAS_CORET} 11px 12px); }}
 .{P}coretan small {{ position: absolute; left: 6px; bottom: 4px; font: 700 .64rem {T.FONT_HEADLINE};
   color: {T.PG_SUBTLE}; background: {T.LATAR_BENING_PUTIH}; padding: 0 4px; border-radius: 4px; }}
 .{P}coretan.kosong {{ color: {T.PG_SUBTLE}; font-size: .74rem; }}
+.{P}coretan a {{ position: absolute; inset: 0; }}
+.{P}coretan img {{ display: block; width: 100%; height: 100%; object-fit: contain; }}
+.{P}foto-kertas {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: {T.SP_3}; }}
 .{P}cek-bahas {{ display: flex; align-items: center; gap: {T.SP_2}; margin-top: {T.SP_2};
   font: 700 .82rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; min-height: 36px; cursor: pointer; }}
 .{P}cek-bahas input {{ width: 20px; height: 20px; accent-color: {T.AKSEN_TEAL_TUA}; }}
@@ -746,6 +752,7 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}kepala-m .{P}aksi .{P}t {{ flex: 1; }}
   .{P}soal {{ grid-template-columns: 30px 1fr; }}
   .{P}soal .{P}coretan {{ grid-column: 1/-1; }}
+  .{P}coretan.kertas {{ height: 160px; }}
   .{P}titik8 .{P}o {{ width: 24px; height: 24px; }}
   .{P}baris-aksi .{P}t {{ flex: 1; }}
   .{P}kal {{ display: none; }}

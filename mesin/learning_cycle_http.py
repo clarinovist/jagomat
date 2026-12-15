@@ -206,12 +206,13 @@ def tangani(penangan, jalur: str, halaman) -> None:
             tujuan = _jalankan(kon, jenis, identitas, aksi, guru[0], data, sensor, principal)
         except layanan.KonfirmasiBelumLengkap as galat:
             kon.rollback()
+            import session_http
             from teacher_pages import halaman_sesi_stitch
 
             return penangan._kirim_privat(halaman_sesi_stitch(
                 kon, identitas, peran=guru[1], pengguna=guru[0],
                 draf_koreksi=galat.draf, masalah_konfirmasi=galat.masalah,
-                privat=True,
+                privat=True, **session_http.tampilan_v2(penangan, kon, identitas),
             ), 400)
         except (ValueError, GalatForm) as galat:
             kon.rollback()

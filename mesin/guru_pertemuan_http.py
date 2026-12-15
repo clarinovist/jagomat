@@ -221,10 +221,7 @@ def _tampilan_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str]
 
 
 def _panel_isi(principal, pertemuan: dict, tampilan: dict) -> dict:
-    """Panel Guru (sakelar panel_guru_aktif): isi awal materi dari soal "Bahas di kelas" dan kelompok saran tugas.
-
-    Hanya mengubah view-model; sakelar mati = tampilan sama persis dengan sebelumnya.
-    """
+    """Panel Guru: isi awal materi dari soal "Bahas di kelas" dan kelompok saran tugas. Hanya mengubah view-model."""
     import guru_panel_http
     if tampilan["aksi_form"] is None or not guru_panel_http.aktif():
         return tampilan
@@ -251,6 +248,8 @@ def _belum_diisi(principal, pertemuan_id) -> list:
     belum = [p for p in baca_panel.catatan_belum_diisi(principal.id_akun, kini) if int(p["id"]) != int(pertemuan_id)]
     nama = baca_panel.nama_anak(p["siswa_id"] for p in belum if p.get("siswa_id") is not None)
     return [{"judul": guru_panel_http._judul_catatan(p, nama),
+             "nama": ((p.get("nama_kelompok") or "Mini Class") if p["jenis"] == JENIS_KELOMPOK
+                      else nama.get(p.get("siswa_id"), baca.PLACEHOLDER_NAMA)),
              "meta": "%s · %s · pertemuan %d" % (pages.NAMA_PAKET.get(p["jenis"], ""), pages.tanggal_pendek(p["mulai"]),
                                                 int(p["ke"])),
              "href": "/guru/pertemuan/%d" % int(p["id"])} for p in belum]

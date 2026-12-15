@@ -1095,33 +1095,51 @@ def _isi_info_pengganti(info_pg: Mapping) -> str:
     return 'Target: %s%s<ul>%s</ul>' % (_e(info_pg.get("target") or "–"), catatan, anak_li)
 
 
-def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+def _laporan_belum(belum: Sequence[Mapping]) -> str:
+    """Kartu samping: laporan sesi lain yang masih tertunda, masing-masing menaut ke halaman isiannya."""
+    butir = "".join(
+        '<li><span class="%sav">%s</span><div><a class="%slnk-nama" href="%s">%s</a><small>%s</small></div></li>'
+        % (P, S.inisial(b["nama"]), P, _e(b["href"]), _e(b["nama"]), _e(b["meta"]))
+        for b in belum
+    ) or '<li><p class="%ssub">Semua laporan sudah dikirim.</p></li>' % P
+    return S.kartu('<h3>Laporan yang belum dikirim</h3><ul class="%santre">%s</ul>' % (P, butir))
+
+
+def _laporan_baca_saja(tampilan: Mapping) -> str:
+    """Pertemuan yang belum mulai, dibatalkan, tanpa anak, atau lewat batas isi: alasan dan keadaan terakhir, tanpa form."""
     import guru_pertemuan_pages as pert
+    anak = "".join(pert._baris_baca_saja(a) for a in tampilan["anggota"])
+    return S.kartu(
+        '<h3>Hanya dibaca</h3><p>%s</p><p class="%ssub">Topik: %s</p>%s'
+        % (_e(tampilan["keterangan"]), P, _e(pert._label_topik(tampilan)), ("<ul>%s</ul>" % anak) if anak else ""))
+
+
+def _laporan_isian(tampilan: Mapping, kartu_pengganti: str) -> str:
+    import guru_pertemuan_pages as pert
+    return (
+        '<div class="%sgrid2"><div class="%skolom">' % (P, P)
+        + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, pert._form(tampilan, v2=True)))
+        + '</div><div class="%skolom">' % P
+        + kartu_pengganti
+        + _laporan_belum(tampilan.get("belum_diisi") or ())
+        + S.kartu('<h3>%s</h3><div class="%spratinjau-ortu">%s</div>' % (pert.COPY_PRATINJAU_JUDUL, P, pert.isi_pratinjau(tampilan)))
+        + '</div></div>'
+    )
+
+
+def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    """Form bila `aksi_form` ada; selain itu halaman baca-saja tanpa form dan tanpa token (sama dengan v1)."""
     jenis = "Mini Class" if tampilan.get("jenis") == "kelompok" else "Private"
     meta = "Pertemuan %d · %s · %s · %s" % (
         int(tampilan["ke"]), _e(waktu_wib(tampilan["mulai"])), jenis, "paket")
-    form = pert._form(tampilan, v2=True)
-    pratinjau = pert._pratinjau_orang_tua(tampilan, terbuka=True)
     info_pg = tampilan.get("info_pengganti")
     kartu_pengganti = (S.kartu('<h3>Info terbatas pengganti</h3>%s' % _isi_info_pengganti(info_pg)) if info_pg else "")
-    belum = tampilan.get("belum_diisi") or ()
-    butir = "".join(
-        '<li><span class="%sav">%s</span><div><strong>%s</strong><small>Pertemuan %d</small></div></li>'
-        % (P, S.inisial(b.get("nama") or "A"), _e(b.get("nama") or "Anak"), int(b.get("ke") or 0))
-        for b in belum
-    ) or '<li><p class="%ssub">Semua laporan sudah dikirim.</p></li>' % P
     isi = (
         S.kembali("/guru/jadwal-mengajar", "Jadwal Mengajar")
         + S.judul("Laporan sesi · %s" % tampilan["judul"], meta)
-        + '<div class="%sgrid2"><div class="%skolom">'
-        % (P, P)
-        + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, form))
-        + '</div><div class="%skolom">'
-        % P
-        + kartu_pengganti
-        + S.kartu('<h3>Laporan yang belum dikirim</h3><ul class="%santre">%s</ul>' % (P, butir))
-        + S.kartu('<h3>Yang dilihat orang tua</h3>%s' % pratinjau)
-        + '</div></div>'
+        + S.kabar(tampilan.get("pesan") or "")
+        + (_laporan_isian(tampilan, kartu_pengganti) if tampilan["aksi_form"] is not None
+           else kartu_pengganti + _laporan_baca_saja(tampilan))
     )
     return S.halaman("/guru/jadwal-mengajar", menu, isi, judul="Laporan sesi · %s" % tampilan["judul"],
                      nama=nama_guru, wa=wa, sub_profil="Guru matematika SD · 3–6")
@@ -1261,6 +1279,11 @@ def _blok_draf(peta: Mapping) -> str:
             '<template id="%s">%s</template>' % (ID_PETA_DRAF, _escape_json_html(teks), ID_BARIS_DRAF, baris))
 
 
+def _tenggat_singkat(tenggat) -> str:
+    """Tanggal tenggat pendek ('1 Des'); tanda pisah bila tugas tanpa tenggat."""
+    return _e(_tanggal_singkat(tenggat)) if tenggat and tenggat != "–" else "–"
+
+
 def _aksi_semua_tugas(t: Mapping) -> str:
     aksi = _AKSI_PERIKSA.get(t["status"])
     if aksi is None:
@@ -1269,12 +1292,11 @@ def _aksi_semua_tugas(t: Mapping) -> str:
 
 
 def _baris_semua_tugas(t: Mapping, label_status: Mapping[str, str]) -> str:
-    tenggat = t.get("tenggat")
     sel = (
         _e(t["topik"]) + _chip_kesulitan(t),
         '<div class="%snm"><span class="%sav">%s</span>%s</div>' % (P, P, S.inisial(t["nama"]), _e(t["nama"])),
         _e(_pendek(t["dikirim"])) if t.get("dikirim") else "–",
-        _e(_tanggal_singkat(tenggat)) if tenggat and tenggat != "–" else "–",
+        _tenggat_singkat(t.get("tenggat")),
         S.chip(label_status[t["status"]], "hijau" if t["selesai"] else "netral"),
         _e(("%d/%d" % (int(t["benar"]), int(t["total"]))) if t["selesai"] else "–"),
         _aksi_semua_tugas(t),
@@ -1306,16 +1328,16 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     if tab == "perlu":
         baris = "".join(
             '<li><span class="%sav">%s</span><div><strong>%s</strong><small>%s · Pertemuan %s · %d/%d benar%s</small>'
-            '</div><a class="%st %s%s" href="/guru/periksa/%d">Periksa</a></li>'
+            '</div>%s</li>'
             % (P, S.inisial(a["nama"]), _e(a["nama"]), _e(a["jenis"]), _e(a["pertemuan_ke"]),
                int(a["benar"]), int(a["total"]),
-               " · ada coretan" if a.get("ada_coretan") else "", P, P,
-               "" if i == 0 else " " + P + "t-garis", int(a["sesi_id"]))
+               " · ada coretan" if a.get("ada_coretan") else "",
+               S.tombol("Periksa", "/guru/periksa/%d" % int(a["sesi_id"]), gaya="teal" if i == 0 else "garis", kecil=True))
             for i, a in enumerate(antre)
         ) or '<li><p class="%ssub">Belum ada tugas yang selesai dan menunggu diperiksa.</p></li>' % P
         belum = "".join(
-            '<li><div><strong>%s</strong><small>%s · Tenggat %s</small></div>%s</li>'
-            % (_e(b["nama"]), _e(b["topik"]) + _chip_kesulitan(b), _e(b["tenggat"]),
+            '<li class="%stanpa-av"><div><strong>%s</strong><small>%s · Tenggat %s</small></div>%s</li>'
+            % (P, _e(b["nama"]), _e(b["topik"]) + _chip_kesulitan(b), _tenggat_singkat(b.get("tenggat")),
                S.chip(tp.LABEL_STATUS_TUGAS[b["status"]],
                       "koral" if b["status"] == "terlambat" else "biru"))
             for b in perlu

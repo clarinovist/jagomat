@@ -180,6 +180,7 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
         "aksi_form": f"{PREFIX}{sesi_id}",
         "token": _buat_token(principal, penangan, sesi_id) if detail["selesai"] else None,
         "antrean": _antrean_samping(principal) if menu else [],
+        "pesan": _pesan_get(penangan.path),
     }
     import guru_panel_http
     if guru_panel_http.aktif():
@@ -193,8 +194,7 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
             menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
             nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
         return
-    penangan._kirim_privat(halaman.halaman_detail(jadwal_http._ident(principal), tampilan,
-                                                  TEKS_PESAN.get(_pesan_get(penangan.path) or ""), menu))
+    penangan._kirim_privat(halaman.halaman_detail(jadwal_http._ident(principal), tampilan, tampilan["pesan"], menu))
 
 
 # --- POST: urutan tiap langkah gagal = berhenti tanpa tulis --------------------------------------

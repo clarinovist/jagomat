@@ -227,7 +227,7 @@ def test_guru_pemilik_melihat_form_dengan_topik_dan_radio_per_anak(server, jadwa
     assert kode == 200
     assert "Mini Alfa" in isi and "Anak Sintetis Alfa" in isi
     assert 'name="topik"' in isi and 'name="token"' in isi
-    assert isi.count('type="radio"') == 3
+    assert isi.count('type="radio" name="anak_') == 3
     for nilai in STATUS_SAH:
         assert 'value="%s"' % nilai in isi
     assert len(set(POLA_HANDLE.findall(isi))) == 1
@@ -259,7 +259,7 @@ def test_prefill_menampilkan_catatan_terkini(server, jadwal):
 
     isi = _halaman(server, jadwal["mini_a1"])
 
-    assert re.search(r'<option value="%s"[^>]*selected' % TOPIK, isi)
+    assert re.search(r'<input type="radio" name="topik" value="%s"[^>]* checked' % TOPIK, isi)
     radio_izin = re.search(r'<input[^>]*value="izin"[^>]*>', isi).group(0)
     assert "checked" in radio_izin
 

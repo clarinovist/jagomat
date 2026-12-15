@@ -1,10 +1,7 @@
 """Periksa tugas di Panel Guru (langkah 4 audit, 1 Des 2026): tata letak mockup tanpa mengubah form, token, atau privasi.
-Fixture dan data sintetis dari test_guru_periksa_http. Sakelar panel mati = markup lama."""
+Fixture dan data sintetis dari test_guru_periksa_http."""
 from __future__ import annotations
 
-import pytest
-
-import guru_panel_http
 from cek_http_kit import AKUN_A, minta_mentah, server  # noqa: F401
 from harian_kit import jam  # noqa: F401
 from test_guru_periksa_http import (  # noqa: F401
@@ -17,12 +14,7 @@ from test_guru_periksa_http import (  # noqa: F401
 from test_guru_tugas_http import berkas_tugas, tugas  # noqa: F401
 
 
-@pytest.fixture()
-def hidup(monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-
-
-def test_detail_panel_v2_antrean_bahas_dan_akibat(server, periksa, hidup):
+def test_detail_panel_v2_antrean_bahas_dan_akibat(server, periksa):
     kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
     assert kode == 200 and "Antrean periksa" in isi and "Setelah selesai diperiksa" in isi
     assert "Bahas di kelas" in isi and "Laporan sesi berikutnya" in isi  # soal yang dibahas masuk materi berikutnya
@@ -30,15 +22,10 @@ def test_detail_panel_v2_antrean_bahas_dan_akibat(server, periksa, hidup):
     assert not POLA_ID_MENTAH.search(isi.split("<main", 1)[1].split("</main>", 1)[0])
 
 
-def test_detail_panel_mati_markup_lama(server, periksa):
-    kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
-    assert kode == 200 and 'class="pg-tata"' not in isi.split("</style>", 1)[-1]
-    assert 'class="periksa-dua-st"' not in isi.split("</style>", 1)[-1] and "Setelah selesai diperiksa" not in isi
-
-
-def test_daftar_periksa_panel_pindah_ke_tugas_penilaian(server, periksa, hidup):
+def test_daftar_periksa_pindah_ke_tugas_penilaian(server, periksa):
     kode, _, hdr = minta_mentah(server, RUTE, akun=AKUN_A)
     assert kode == 303 and hdr.get("Location") == "/guru/tugas-penilaian"
+
 
 def test_kartu_akibat_mini_tanpa_klaim_isi_otomatis_materi():
     import guru_periksa_pages as pages

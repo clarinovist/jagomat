@@ -252,8 +252,8 @@ def _form(tampilan: dict, *, v2: bool = False) -> str:
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
-def _pratinjau_orang_tua(tampilan: dict, terbuka: bool = False) -> str:
-    """Pratinjau "Yang dilihat orang tua" dari isian tersimpan (materi + catatan per anak); tanpa data anak lain.
+def isi_pratinjau(tampilan: dict) -> str:
+    """Isi "Yang dilihat orang tua" dari isian tersimpan (materi + catatan per anak); tanpa data anak lain.
 
     Hanya teks yang sudah tersimpan di halaman ini (bukan isian yang belum disimpan); Mini menunjukkan materi kelompok
     yang memang dibagikan ke semua orang tua kelompok.
@@ -271,9 +271,13 @@ def _pratinjau_orang_tua(tampilan: dict, terbuka: bool = False) -> str:
             bagian.append(f'<p><strong>Catatan untuk orang tua {_e(anak["nama"])}:</strong> {_e(teks)}</p>')
     if not bagian:
         bagian.append(f'<p>{_e(COPY_PRATINJAU_KOSONG)}</p>')
+    return f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}'
+
+
+def _pratinjau_orang_tua(tampilan: dict, terbuka: bool = False) -> str:
     buka = " open" if terbuka else ""
     return (f'<details class="pertemuan-pratinjau-st"{buka}><summary>{_e(COPY_PRATINJAU_JUDUL)}</summary>'
-            f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}</details>')
+            f'{isi_pratinjau(tampilan)}</details>')
 
 
 def _badan_form(tampilan: dict, panel: bool = False, *, v2: bool = False) -> str:

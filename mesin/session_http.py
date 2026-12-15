@@ -279,7 +279,7 @@ def tangani_pembuatan_diagnostik(
     return True
 
 
-def _tampilan_v2(penangan, kon, sesi_id: int) -> dict:
+def tampilan_v2(penangan, kon, sesi_id: int) -> dict:
     """Kwarg pembungkus Panel Guru v2 untuk layar sesi; kosong bila tampilan lama yang berlaku."""
     import guru_kembali
     principal = penangan._principal()
@@ -404,14 +404,13 @@ def tangani_get(
                     "lalu tekan Konfirmasi hasil."
                 ),
             }.get(tuple(nilai for kunci, nilai in pasangan if kunci == "pesan"), "")
-            tampilan_v2 = _tampilan_v2(penangan, kon, sesi_id)
             hasil = halaman_sesi(
                 kon,
                 sesi_id,
                 pesan=pesan_tinjauan,
                 peran=ident[1] if ident else "guru",
                 pengguna=ident[0] if ident else "",
-                **tampilan_v2,
+                **tampilan_v2(penangan, kon, sesi_id),
             )
             selesai = bool(
                 ident
@@ -517,6 +516,7 @@ def tangani_review_post(
                 pesan,
                 peran=ident[1] if ident else "guru",
                 pengguna=ident[0] if ident else "",
+                **tampilan_v2(penangan, kon, sesi_id),
             )
         )
         return True

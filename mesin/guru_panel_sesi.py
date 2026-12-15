@@ -30,31 +30,33 @@ def _id_awal(pertemuan: dict) -> str:
 
 
 def disarankan(guru_id: str, pertemuan: dict, opsi: Sequence) -> List[str]:
-    """Id topik (subset `opsi`) yang disarankan; [] bila tidak ada atau galat baca."""
+    """Id topik (subset `opsi`) yang disarankan; [] bila tidak ada atau galat baca.
+
+    Materi "perlu dilatih" di Peta dicocokkan ke topik lewat `kelompok_cocok.label_topik` menurut kelas tiap anak: cek
+    20 soal menyimpan nama materi ("Data & diagram"), hasil cek lama menyimpan nama topik ("Statistika").
+    """
+    import guru_kelas
     import guru_murid_baca
     import guru_tugas_dasar
-    import topik_awam
+    import kelompok_cocok
     sah = [id_topik for id_topik, _label in opsi]
-    perlu, terakhir = set(), []
+    siswa = _siswa(pertemuan)
+    saran = set()
     try:
+        kelas = guru_kelas.kelas_siswa(siswa)
         with closing(guru_murid_baca._belajar_ro()) as kon:
-            for sid in _siswa(pertemuan):
+            for sid in siswa:
                 peta = guru_murid_baca._peta(kon, sid)
-                perlu.update(peta["urutan"] if peta else [])
-        for sid in _siswa(pertemuan):
+                perlu = set(peta["urutan"]) if peta else set()
+                saran.update(t for t in sah if perlu & kelompok_cocok.label_topik(t, kelas.get(sid)))
+        for sid in siswa:
             milik = [t for t in guru_tugas_dasar.daftar_siswa(sid) if t["guru_akun"] == guru_id]
             if milik:
-                terakhir.append(milik[0]["topik"])
+                saran.add(milik[0]["topik"])
     except Exception as galat:  # noqa: BLE001 - tanpa saran, pilihan lama tetap
         _log.warning("saran tugas tidak terbaca: %s", type(galat).__name__)
         return []
-
-    def _cocok(id_topik: str) -> bool:
-        try:
-            return topik_awam.nama(id_topik) in perlu
-        except KeyError:
-            return False
-    return [t for t in sah if t in terakhir or _cocok(t)]
+    return [t for t in sah if t in saran]
 
 
 def materi_bahas(guru_id: str, pertemuan: dict, nama: dict) -> List[str]:

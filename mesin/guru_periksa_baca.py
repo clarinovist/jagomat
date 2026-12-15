@@ -119,6 +119,7 @@ def detail(guru_akun: str, sesi_id: int, kini: str) -> Optional[dict]:
         "jenis": None if tautan is None else jenis_pertemuan(tautan["pertemuan_ref"]),
         "pertemuan_ke": None if tautan is None else tautan["pertemuan_ke"],
         "selesai": bool(skor["selesai"]),
+        "waktu_selesai": _waktu_selesai([sesi_id]).get(sesi_id),
         "benar": skor["benar"],
         "total": skor["total"],
         "soal": _soal_latihan(sesi_id),

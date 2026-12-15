@@ -132,7 +132,8 @@ def _kartu_arti_kode(kamus: Sequence[tuple], legenda: str) -> str:
 def _status_konfirmasi(d: Mapping) -> tuple:
     """(teks kiri, chip) untuk kartu Konfirmasi hasil; urutan sama dengan ringkasan lama."""
     if d["masalah"]:
-        return "Konfirmasi perubahan belum berhasil", S.chip("Perlu ditinjau", "koral")
+        lama = ". Hasil sebelumnya tetap tersimpan" if d["dikonfirmasi"] else ""
+        return "Konfirmasi perubahan belum berhasil" + lama, S.chip("Perlu ditinjau", "koral")
     if d["wajib"]:
         return "Ada soal yang wajib diputuskan", S.chip("%d wajib diputuskan" % d["wajib"], "koral")
     if d["dikonfirmasi"] and not d["ada_draf"]:

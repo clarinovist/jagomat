@@ -1,7 +1,7 @@
 """Halaman antrean periksa guru lewat HTTP (D2a): `/guru/periksa` dan `/guru/periksa/<sesi>`.
 
 Gerbang `GURU_TUGAS_AKTIF` mati = 404 identik. Hanya guru pengampu anak yang tertaut yang melihat dan menulis; selain
-itu 404 identik dengan rute tak dikenal, tanpa efek samping. Benar/salah per soal tampil tanpa kunci jawaban. Komentar
+itu 404 identik dengan rute tak dikenal, tanpa efek samping. Benar/salah dan kunci hanya tampil ke guru. Komentar
 dan tanda bahas hanya sampai ke akun anak setelah guru menandai selesai. Server HTTP sungguhan, data sintetis.
 """
 from __future__ import annotations
@@ -197,10 +197,8 @@ def test_daftar_memuat_tugas_selesai_dengan_nama_jenis_pertemuan_dan_skor(server
 
     assert kode == 200
     assert "Anak Sintetis Beta" in isi
-    assert "Private" in isi
-    assert "Tugas pertemuan 1" in isi
-    assert f"{periksa['benar']} dari {periksa['total']}" in isi
-    assert f'href="{RUTE}/{periksa["sesi"]}"' in isi
+    assert f"Private · Pertemuan 1 · {periksa['benar']}/{periksa['total']} benar" in isi
+    assert f'<a class="v2-t v2-t-teal v2-t-kecil" href="{RUTE}/{periksa["sesi"]}">Periksa</a>' in isi
     assert POLA_ID_MENTAH.search(_badan(isi)) is None
 
 
@@ -211,7 +209,10 @@ def test_daftar_mengecualikan_tugas_yang_belum_selesai(server, periksa):
 
     assert kode == 200
     assert f'href="{RUTE}/{sesi_belum}"' not in isi
-    assert "Mini Class" not in isi
+    badan = _badan(isi)
+    assert "Mini Class" not in badan
+    belum = badan[badan.index("<h3>Belum mengumpulkan</h3>"):]
+    assert "Anak Sintetis Alfa" in belum and "Tenggat 1 Des</small>" in belum
 
 
 def test_daftar_menampilkan_mini_class_bila_sudah_selesai(server, periksa):
@@ -225,29 +226,25 @@ def test_daftar_menampilkan_mini_class_bila_sudah_selesai(server, periksa):
     assert f'href="{RUTE}/{sesi_mini}"' in isi
 
 
-# --- detail: benar/salah tanpa kunci -------------------------------------------------------------
+# --- detail: benar/salah, kunci hanya di sisi guru -------------------------------------------------
 
-def test_detail_menampilkan_nomor_dan_benar_salah_tanpa_kunci(server, periksa):
+def test_detail_menampilkan_benar_salah_tanpa_id_mentah(server, periksa):
     kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
 
     assert kode == 200
-    assert "Soal 1" in isi and "Benar" in isi and "Salah" in isi
-    assert "Anak belum melampirkan coretan atau foto" in isi
+    assert "Benar" in isi and "Salah" in isi and "Tanpa coretan" in isi
     assert POLA_ID_MENTAH.search(_badan(isi)) is None
 
 
-def test_detail_v2_kunci_sisi_guru_tanpa_bocor_ke_sisi_anak(server, periksa, monkeypatch):
-    """K2/K3: kunci boleh tampil di halaman guru v2; palang murid tetap membuangnya."""
-    import guru_panel_http
-    import guru_periksa_baca
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+def test_detail_kunci_sisi_guru_tanpa_bocor_ke_sisi_anak(server, periksa):
+    """K2/K3: kunci boleh tampil di halaman guru; palang murid tetap membuangnya."""
     kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
     assert kode == 200
     assert "Jawaban Anak Sintetis Beta" in isi and "Kunci " in isi
     assert "Bahas di kelas" in isi and "Selesai diperiksa" in isi
     assert "benar, tanpa coretan" in isi
     # Sisi anak: hanya nomor dan komentar soal yang dibahas, tanpa kunci/benar/salah.
-    for butir in guru_periksa_baca.tinjauan_untuk_anak(periksa["beta"], periksa["sesi"]):
+    for butir in baca.tinjauan_untuk_anak(periksa["beta"], periksa["sesi"]):
         assert set(butir) == {"nomor", "komentar"}
 
 
