@@ -30,6 +30,26 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 15 Des 2026 19:39 WIB: 57da0396** (`57da03963893001cabb23b58ed3eb2d04b0f6d17`, digest `sha256:494201db…1395`):
+pagar hapus-keluarga tidak lagi menolak hanya karena ada baris tagihan langganan. `family_deletion._penghalang_rekonsiliasi()`
+sekarang menahan eksplisit per pekerjaan belum selesai (operasi admin pending/uncertain, kuota Pendamping, foto, registrasi
+profil); `billing` dari `RingkasanBackup.perlu_rekonsiliasi` tidak lagi menjadi penghalang, sehingga primitive retensi bisa
+dipakai di database yang punya riwayat langganan. Rilis rutin ke-6: CI dispatch 49541085252 (push 49541075958) hijau pada SHA
+yang sama, kontrak **tetap `d634fe2d…`** (modul ini bukan bagian sidik `PROBE_KONTRAK`), recovery c38618ff `sha256:251804ce…24d0`,
+backup online `20261215-193805`, deployer exit 0, smoke publik lulus. Sesudahnya container `healthy`, revisi cocok, `/` 200,
+`/akun` 401, `/murid/` 303. Uji: `test_family_deletion` 23, mutasi family deletion 13 (3 mutasi baru merah→hijau), laporan
+ortu/KPI 12, `test_admin_backup` 12, semuanya `-W error`.
+
+**Operasi data sesudah rilis (izin Pemilik, cakupan 12 akun tanpa keluarga-a):** 12 keluarga lama dihapus tuntas
+19.41–19.43 WIB lewat primitive yang sudah diperbaiki, pada jendela tulis ditahan 76 detik (container berhenti, snapshot
+coherent 5 berkas, 12 operasi `succeeded`, cutover 5 berkas, container sehat 21 detik setelah dinyalakan). Sesudahnya:
+akun 98 → 72 (12 guru jadi tombstone nonaktif berseudonim, 26 login anak terhapus), 35 profil dianonimkan, jawaban aktif
+keluarga itu 0, bukti belajar tetap 8 konfirmasi + 89 snapshot (6 konfirmasi milik keluarga dihapus dipertahankan),
+24 sesi terlindungi tetap, ledger `paket_akun` 4 / `langganan_invoice` 1 utuh, 6 kelompok jadwal dan guru kelompok "Filia"
+tidak disentuh, integritas + FK bersih di 11 berkas, `validasi_bundle` pada cadangan pasca-operasi `20261215-194428` lolos.
+Cadangan sebelum: `20261215-194057`; snapshot pra-operasi disimpan privat di `/opt/osn/hapus-akun-lama-20261215/pasang-20261215-1941`.
+Keluarga-a sengaja dipertahankan. Belum diuji: halaman admin dengan login sungguhan.
+
 **Live 15 Des 2026 19:04 WIB: cc3b39ee** (`cc3b39eef3dfdfd7e01555493b58900e342c383a`, digest `sha256:68c403cc…fb15`):
 tab "Pembayaran dan layanan" halaman Sakelar fitur ditulis ulang dengan bahasa sehari-hari (lipatan Detail teknis dibuang,
 baris QRIS berlabel Siap hanya bila terbuka DAN keempat syaratnya siap) dan halaman Langganan lama betul: detail akun yang
