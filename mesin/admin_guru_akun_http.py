@@ -209,8 +209,8 @@ def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi,
     if guru is None or target is None or target.get("peran") != "guru":
         return h._tidak_ada(penangan)
     if aksi == AKSI_HAPUS_LOGIN and guru.lembaga:
-        tindakan = '<section class="admin-kartu admin-catatan"><p>%s</p></section>' % ui.e(ui.COPY_TAHAN_HAPUS % (
-            "pemilik" if guru.peran_lembaga == G.PERAN_KOORDINATOR else "anggota", guru.lembaga))
+        tindakan = '<section class="admin-kartu admin-catatan">%s</section>' % ui.catatan_tahan_hapus(
+            guru.peran_lembaga, guru.lembaga)
     else:
         token = admin_security.buat_tinjauan(akun_admin, token_sesi, aksi, {
             "target_id": target["id_akun"], "target_revisi": auth.revisi_auth(target),

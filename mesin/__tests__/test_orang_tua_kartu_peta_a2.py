@@ -401,7 +401,7 @@ def test_kartu_belajar_guru_jalur_tautan_memuat_satu_tautan_admin_tanpa_rute_log
                                        baca_saja=True, nomor_wa=NOMOR_WA))
     assert RUTE_RINGKASAN not in kartu and RUTE_PAKET not in kartu
     assert kartu.count('<div class="ortu-opsi-kelas-st">') == 2 and "ortu-opsi-tautan-st" not in kartu
-    assert kartu.count("<a ") == 1 and f'href="{NOMOR_WA}"' in kartu
+    assert kartu.count("<a ") == 1 and f'href="{NOMOR_WA}?text=' in kartu
 
 
 def test_kartu_belajar_guru_jalur_tautan_tanpa_nomor_admin_hanya_kalimat_tanpa_tautan():

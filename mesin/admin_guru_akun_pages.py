@@ -28,12 +28,23 @@ CATATAN_KELUARGA = "Akun orang tua dari pendaftaran lama ada di menu Keluarga, b
 COPY_TANPA_LEMBAGA = "Belum masuk lembaga"
 COPY_KOSONG = "Belum ada guru yang cocok."
 COPY_TAHAN_HAPUS = "Hapus login tidak tersedia: akun ini masih %s lembaga %s. Lepaskan atau bubarkan lembaganya dulu."
+COPY_HAPUS_BUKAN_NONAKTIF = ('Nonaktifkan guru tidak menghapus login. Setelah guru ini tidak lagi terikat lembaga, '
+                             'tombol "Tinjau penghapusan login" muncul di sini.')
+LABEL_BUKA_LEMBAGA = "Buka halaman Lembaga"
 LABEL_SARING = (
     ("semua", "Semua guru"), ("belum_lembaga", "Belum masuk lembaga"),
     ("mandiri", "Daftar sendiri"), ("di_lembaga", "Di lembaga"), ("nonaktif", "Nonaktif"),
 )
 COPY_TAHAN_NONAKTIF = "Nonaktifkan tidak tersedia: akun ini masih pemilik lembaga %s. Pindahkan atau bubarkan lembaganya dulu."
 COPY_NONAKTIF = "Akun nonaktif: tidak bisa masuk. Dinonaktifkan oleh %s%s."
+
+
+def catatan_tahan_hapus(peran_lembaga: Optional[str], lembaga: str) -> str:
+    """Pengganti tombol hapus login selama guru terikat lembaga: alasan, beda dengan Nonaktifkan, dan tautan Lembaga."""
+    peran = "pemilik" if peran_lembaga == G.PERAN_KOORDINATOR else "anggota"
+    return ('<p class="admin-meta">%s</p><p class="admin-meta">%s <a class="admin-tautan" href="%s">%s</a></p>'
+            % (e(COPY_TAHAN_HAPUS % (peran, lembaga)), e(COPY_HAPUS_BUKAN_NONAKTIF), e(RUTE_LEMBAGA),
+               e(LABEL_BUKA_LEMBAGA)))
 
 
 def alamat_guru(id_akun: str) -> str:
@@ -119,8 +130,7 @@ def _tautan_aksi(g: G.GuruRingkas, peta_nama) -> str:
     if g.nonaktif:
         return _kartu_nonaktif(g, peta_nama)
     hapus = (
-        '<p class="admin-meta">%s</p>' % e(COPY_TAHAN_HAPUS % (
-            "pemilik" if g.peran_lembaga == G.PERAN_KOORDINATOR else "anggota", g.lembaga))
+        catatan_tahan_hapus(g.peran_lembaga, g.lembaga)
         if g.lembaga else
         '<a class="admin-tautan admin-bahaya" href="%s">Tinjau penghapusan login</a>' % e(
             alamat_tinjau("account_login_delete", g.id_akun)))

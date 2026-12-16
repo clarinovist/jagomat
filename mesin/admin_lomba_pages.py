@@ -48,6 +48,9 @@ COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah eve
 COPY_ARSIP_BACA = "Event arsip hanya bisa dibaca. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
 COPY_ARSIP_TERKUNCI = "Event arsip tidak bisa diubah. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
 COPY_TIDAK_DIUBAH = "Tidak ada yang diubah."
+KELAS_ISIAN_PILIH = "lomba-isian-pilih"
+KELAS_ISIAN_KET = "lomba-isian-ket"
+COPY_ISIAN_LATIHAN_BERLAKU = "Berlaku untuk sesi baru pada bank dengan komposisi yang bisa diatur."
 COPY_ISIAN_SOAL = (f"Jumlah soal tetap: {PK.JUMLAH_SOAL_WAJIB} (Latihan) dan {PK.JUMLAH_SOAL_SIMULASI_WAJIB} "
                    "(Simulasi Lomba). Mengubah isian hanya berlaku untuk sesi BARU; sesi yang sedang berjalan "
                    "atau sudah selesai tidak dirakit ulang.")
@@ -254,13 +257,17 @@ def _teks_field(label: str, nama: str, nilai: str, maks: int, keterangan: str = 
             % (e(label), nama, e(nilai), maks, _keterangan(keterangan)))
 
 
-def _pilihan_angka(legend: str, nama: str, nilai: str, bawah: int, atas: int, keterangan: str = "") -> str:
-    """Deretan radio angka bulat `bawah` sampai `atas`; `nilai` yang dipilih. Validasi server tetap di field `nama`."""
+def _pilihan_angka(legend: str, nama: str, nilai: str, bawah: int, atas: int, keterangan: str = "", *,
+                   kelas: str = "", keterangan_html: str = "") -> str:
+    """Deretan radio angka bulat `bawah` sampai `atas`; `nilai` yang dipilih. Validasi server tetap di field `nama`.
+
+    `keterangan_html` (sudah di-escape pemanggil) menggantikan `keterangan` teks; `kelas` = class fieldset."""
     pilihan = "".join('<label><input type="radio" name="%s" value="%d"%s required> %d</label>'
                       % (nama, angka, " checked" if str(angka) == nilai else "", angka)
                       for angka in range(bawah, atas + 1))
-    return ('<fieldset><legend>%s</legend><div class="admin-form-baris">%s</div>%s</fieldset>'
-            % (e(legend), pilihan, _keterangan(keterangan)))
+    atribut = ' class="%s"' % e(kelas) if kelas else ""
+    return ('<fieldset%s><legend>%s</legend><div class="admin-form-baris">%s</div>%s</fieldset>'
+            % (atribut, e(legend), pilihan, keterangan_html or _keterangan(keterangan)))
 
 
 def _pilihan_target(nilai: str) -> str:
@@ -269,12 +276,32 @@ def _pilihan_target(nilai: str) -> str:
                           COPY_TARGET)
 
 
+def teks_isian_latihan(jumlah: int) -> str:
+    """Arti satu pilihan Isian Latihan terhadap jumlah soal Latihan (0 = semua pilihan ganda)."""
+    total = PK.JUMLAH_SOAL_WAJIB
+    if jumlah == 0:
+        return f"Pilihan 0: semua {total} soal latihan pilihan ganda, tanpa isian."
+    return f"Pilihan {jumlah}: {jumlah} isian dan {total - jumlah} pilihan ganda dari {total} soal latihan."
+
+
+def _keterangan_isian_latihan(nilai: str) -> str:
+    """Satu kalimat per pilihan; CSS (`:has`, admin_style_pages) menampilkan kalimat radio yang tercentang.
+
+    Kalimat nilai tersimpan diberi `lomba-isian-ket-awal` sebagai cadangan browser tanpa `:has`."""
+    bawah, atas = PK.ISIAN_LATIHAN_RENTANG
+    kalimat = "".join('<span class="%s%s%s">%s </span>' % (
+        KELAS_ISIAN_KET, " %s-%d" % (KELAS_ISIAN_KET, angka), " %s-awal" % KELAS_ISIAN_KET if str(angka) == nilai else "",
+        e(teks_isian_latihan(angka))) for angka in range(bawah, atas + 1))
+    return '<small class="admin-meta">%s%s</small>' % (kalimat, e(COPY_ISIAN_LATIHAN_BERLAKU))
+
+
 def _pilihan_isian_latihan(nilai: Mapping) -> str:
-    """Isian Latihan per event sebagai radio 0 sampai 3, sesudah durasi Latihan (urutan mockup)."""
-    return _pilihan_angka("Isian di Latihan", st.KUNCI_ISIAN_LATIHAN, nilai[st.KUNCI_ISIAN_LATIHAN],
-                          *PK.ISIAN_LATIHAN_RENTANG,
-                          "Pilih jumlah soal isian dari 10 soal latihan. Pilihan 2 berarti 2 isian dan 8 pilihan ganda. "
-                          "Berlaku untuk sesi baru pada bank dengan komposisi yang bisa diatur.")
+    """Isian Latihan per event sebagai radio 0 sampai 3, sesudah durasi Latihan (urutan mockup).
+
+    Keterangan mengikuti pilihan (temuan uji 16 Des 2026: dulu kalimat contoh "Pilihan 2" tidak ikut berubah)."""
+    tersimpan = nilai[st.KUNCI_ISIAN_LATIHAN]
+    return _pilihan_angka("Isian di Latihan", st.KUNCI_ISIAN_LATIHAN, tersimpan, *PK.ISIAN_LATIHAN_RENTANG,
+                          kelas=KELAS_ISIAN_PILIH, keterangan_html=_keterangan_isian_latihan(tersimpan))
 
 
 def _pilihan_isian_simulasi(nilai: Mapping) -> str:

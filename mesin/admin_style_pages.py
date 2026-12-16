@@ -140,6 +140,15 @@ def gaya_layar(T):
 .admin-lembaga-baris-form > .admin-meta {{ flex: 1 1 100%; margin: 0; }}
 .admin-lembaga-baris-form > .admin-tombol {{ flex: none; }}
 .admin-lomba-tabel .admin-chip {{ min-height: 0; border-color: transparent; }}
+/* Keterangan Isian di Latihan ikut radio tercentang (admin_lomba_pages); nilai 0-3 = contest_paket.ISIAN_LATIHAN_RENTANG.
+   Tanpa :has, kalimat nilai tersimpan (-awal) tetap tampil. */
+.lomba-isian-ket {{ display: none; }}
+.lomba-isian-ket-awal {{ display: inline; }}
+.lomba-isian-pilih:has(input:checked) .lomba-isian-ket-awal {{ display: none; }}
+.lomba-isian-pilih:has(input[value="0"]:checked) .lomba-isian-ket-0,
+.lomba-isian-pilih:has(input[value="1"]:checked) .lomba-isian-ket-1,
+.lomba-isian-pilih:has(input[value="2"]:checked) .lomba-isian-ket-2,
+.lomba-isian-pilih:has(input[value="3"]:checked) .lomba-isian-ket-3 {{ display: inline; }}
 .admin-profil-baris {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_3} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-profil-baris:last-child {{ border-bottom: 0; }}
 .admin-profil-urut {{ flex: none; min-width: 2.5rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}

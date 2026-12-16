@@ -505,8 +505,7 @@ def _tindakan_akun(guru: G.GuruRingkas) -> str:
     (hapus login, tambah ke lembaga, lihat anak, nonaktifkan) tetap di sini supaya tidak ada aksi yang hilang.
     """
     hapus = (
-        '<p class="admin-meta">%s</p>' % e(lama.COPY_TAHAN_HAPUS % (
-            "pemilik" if guru.peran_lembaga == G.PERAN_KOORDINATOR else "anggota", guru.lembaga))
+        lama.catatan_tahan_hapus(guru.peran_lembaga, guru.lembaga)
         if guru.lembaga else
         '<a class="admin-tautan admin-bahaya" href="%s">Tinjau penghapusan login</a>' % e(
             lama.alamat_tinjau("account_login_delete", guru.id_akun)))

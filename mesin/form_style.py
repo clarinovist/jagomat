@@ -22,12 +22,13 @@ GAYA_PIL = f"""
   border: {T.TEBAL_GARIS} solid var(--pil-garis, {T.BORDER_KONTROL});
   background-color: var(--pil-latar, {T.LATAR_KARTU});
   color: var(--pil-teks, {T.TEKS_JUDUL}); }}
-.pil-isi {{ display: inline-flex; align-items: center; padding: {T.SP_2} {T.SP_4};
-  border-radius: {T.RADIUS_PIL}; }}
+.pil-isi {{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: {T.SP_1} {T.SP_2};
+  padding: {T.SP_2} {T.SP_4}; border-radius: {T.RADIUS_PIL}; }}
 .kartu-radio-isi {{ display: flex; flex-direction: column; gap: {T.SP_1}; width: 100%;
   padding: {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; }}
 .kartu-radio-judul {{ font-weight: 600; }}
-.pil-tanda {{ margin-inline-start: {T.SP_2}; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL};
+/* Chip utuh satu baris; bila tidak muat ia turun ke bawah label, bukan terpotong per huruf (temuan uji 16 Des 2026). */
+.pil-tanda {{ flex: none; white-space: nowrap; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL};
   background-color: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; font-size: .8em; font-weight: 600; }}
 .kartu-radio-isi small {{ color: var(--pil-teks-redup, {T.TEKS_VARIAN}); }}
 .pil > input:hover:not(:disabled) + .pil-isi,

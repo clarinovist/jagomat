@@ -115,7 +115,7 @@ def test_lunas_belum_ditempatkan_jalur_tautan_tanpa_tautan_ke_pilih_kelompok():
 def test_lunas_belum_ditempatkan_jalur_tautan_dengan_wa_admin_tanpa_rute_tulis():
     nomor = "https://wa.me/6200000000000"
     html = _halaman(belum_pilih="mini", baca_saja=True, nomor_wa=nomor)
-    assert 'href="%s"' % nomor in html
+    assert 'href="%s?text=' % nomor in html
     assert 'href="%s"' % RUTE_PAKET_BELAJAR not in html
 
 
