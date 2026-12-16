@@ -17,10 +17,13 @@ import contest_templates_osn_aritmatika  # noqa: F401
 import contest_templates_osn_aritmatika2  # noqa: F401
 import contest_templates_osn_bilangan  # noqa: F401
 import contest_templates_osn_bilangan2  # noqa: F401
+import contest_templates_osn_bilangan3  # noqa: F401
 import contest_templates_osn_geometri  # noqa: F401
 import contest_templates_osn_geometri2  # noqa: F401
 import contest_templates_osn_kombinatorik  # noqa: F401
 import contest_templates_osn_kombinatorik2  # noqa: F401
+import contest_templates_osn_kombinatorik3  # noqa: F401
+import contest_templates_osn_lain3  # noqa: F401
 import contest_templates_osn_statistika  # noqa: F401
 import contest_templates_osn_statistika2  # noqa: F401
 import contest_templates_sasmo  # noqa: F401  (bank kelas sasmo_p3..p6, di balik sakelar OSN_LOMBA_SASMO)

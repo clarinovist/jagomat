@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 from typing import FrozenSet, Optional, Sequence, Tuple
 
+import contest_belajar_nama
 import contest_contoh as CC
 import contest_core as C
 import contest_results
@@ -70,12 +71,14 @@ class Penilaian:
 
 
 def nama_jenis(template_id: str) -> str:
-    """Nama jenis untuk anak: `NAMA_KHUSUS_ANAK` per id, lalu `NAMA_ANAK_SASMO` per keluarga, lalu label Guru tanpa awalan SASMO."""
+    """Nama jenis untuk anak: `NAMA_KHUSUS_ANAK` per id, `NAMA_ANAK_SASMO` per keluarga, `NAMA_ANAK_LAIN` (bank lomba lama dan OSN), lalu label Guru."""
     if template_id in NAMA_KHUSUS_ANAK:
         return NAMA_KHUSUS_ANAK[template_id]
     keluarga = _ID_SASMO.match(template_id)
     if keluarga is not None and keluarga.group(1) in NAMA_ANAK_SASMO:
         return NAMA_ANAK_SASMO[keluarga.group(1)]
+    if template_id in contest_belajar_nama.NAMA_ANAK_LAIN:
+        return contest_belajar_nama.NAMA_ANAK_LAIN[template_id]
     return _AWALAN_SASMO.sub("", contest_results.label_jenis(template_id))
 
 

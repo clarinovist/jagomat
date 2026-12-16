@@ -194,6 +194,21 @@ def test_nama_jenis_membuang_awalan_sasmo_dan_memakai_label_guru_selain_itu():
     assert B.nama_jenis(sasmo.id) != contest_results.label_jenis(sasmo.id)   # nama ramah anak, bukan label Guru mentah
 
 
+@pytest.mark.parametrize("bank", [C.BANK_LEVEL_1, C.BANK_LEVEL_2, contest_bank.BANK_OSN_K, contest_bank.BANK_OSN_P])
+def test_bank_lomba_lama_dan_osn_memakai_nama_ramah_anak(bank):
+    import contest_belajar_nama
+    for template in contest_bank.pool(bank):
+        nama = B.nama_jenis(template.id)
+        assert nama == contest_belajar_nama.NAMA_ANAK_LAIN[template.id], template.id
+        assert len(nama) <= 24 and "/" not in nama and "OSN" not in nama, template.id
+
+
+def test_tanpa_nama_ramah_anak_kembali_ke_label_guru(monkeypatch):
+    import contest_belajar_nama
+    monkeypatch.setattr(contest_belajar_nama, "NAMA_ANAK_LAIN", {})
+    assert B.nama_jenis(PG_TEMPLATE.id) == contest_results.label_jenis(PG_TEMPLATE.id)
+
+
 def test_nama_khusus_anak_menimpa_label(monkeypatch):
     monkeypatch.setitem(B.NAMA_KHUSUS_ANAK, PG_TEMPLATE.id, "Nama Anak")
     assert B.nama_jenis(PG_TEMPLATE.id) == "Nama Anak"
