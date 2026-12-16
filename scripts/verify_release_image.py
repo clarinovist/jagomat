@@ -256,6 +256,19 @@ def uji_http(akar, database, skema, kontrak_http):
     sessions.BERKAS_SESI = akar / 'sesi.json'
     database.siapkan(database.BAWAAN)
     skema.siapkan(skema.BAWAAN)
+    try:
+        import admin_store
+    except ImportError:
+        admin_store = None
+    if admin_store is not None:
+        admin_store.BAWAAN = akar / 'admin.db'
+        admin_store.siapkan(admin_store.BAWAAN)
+        for nama_skema in ('schema_pesanan', 'schema_transfer', 'schema_purna',
+                           'schema_kelas', 'schema_jadwal', 'schema_tagihan_catatan'):
+            try:
+                importlib.import_module(nama_skema).migrasikan(admin_store.BAWAAN)
+            except ImportError:
+                pass
     auth.simpan_sandi('sandi-sintetis-probe-123', 'guru', path=auth.BERKAS_SANDI)
     auth.pastikan_id_akun(path=auth.BERKAS_SANDI)
     akun = auth.cari_akun('guru')
@@ -319,9 +332,6 @@ def uji_http(akar, database, skema, kontrak_http):
         # diklaim kandidat harus tetap gagal lewat kode kontrak HTTP 'http_status',
         # bukan berhenti karena modul registrasi belum ada di source itu.
         if os.environ.get('OSN_RELEASE_REVISION') not in REVISION_TANPA_REGISTRASI:
-            import admin_store
-            admin_store.BAWAAN = akar / 'admin.db'
-            admin_store.siapkan(admin_store.BAWAAN)
             auth.tambah_akun('admin-form-probe', 'sandi-admin-form-sintetis', 'admin', auth.BERKAS_SANDI)
             auth_awal = auth.BERKAS_SANDI.read_bytes()
             koneksi = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
