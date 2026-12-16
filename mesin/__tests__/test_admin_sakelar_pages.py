@@ -260,4 +260,4 @@ def test_kepala_area_menampilkan_jumlah_hidup_per_area():
     isi = _semua(_daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db")))
     assert '<h2>Penjualan</h2><span class="admin-badge">0/3 hidup</span>' in isi
     assert '<h2>Kelas &amp; jadwal</h2><span class="admin-badge">0/2 hidup</span>' in isi
-    assert '<h2>Fitur belajar</h2><span class="admin-badge">1/5 hidup</span>' in isi
+    assert '<h2>Fitur belajar</h2><span class="admin-badge">1/6 hidup</span>' in isi

@@ -8,6 +8,8 @@ Palang: hanya murid yang masuk; sesi/hasil milik anak lain, id tak ada, id bukan
 di luar soal sesi itu (1-10 Latihan, 1-35 Simulasi) semuanya dijawab 404 yang byte-identik dengan jalur tak dikenal. Waktu selalu dari jam
 server lewat `_sekarang()`; jam klien tidak pernah dipercaya (lihat `contest_store`).
 
+Belajar jenis soal (`/murid/lomba/belajar/...`) didelegasikan ke `contest_belajar_http` dengan gerbang dan 404 yang sama.
+
 Gerbang per anak: sakelar induk mati -> bukan milik modul (False). Sakelar hidup tetapi Guru belum mengaktifkan
 Mode Lomba untuk anak itu, atau event penugasannya tidak aktif (`contest_gate.aktif_untuk`) -> 404 yang sama dengan jalur murid tak dikenal, dicek
 setelah siswa dikenali dan sebelum menyentuh apa pun (POST dalam transaksi yang sama: tanpa sesi baru, tanpa
@@ -25,6 +27,7 @@ from typing import Dict, Optional, Tuple
 import contest_anak
 import contest_awal
 import contest_bank
+import contest_belajar_http as BH
 import contest_event
 import contest_fokus as CF
 import contest_fokus_mulai
@@ -49,6 +52,7 @@ _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _POLA_NOMOR = re.compile(r"[0-9]{1,2}")
 _GET_AWAL, _GET_SESI, _GET_SELESAI, _GET_HASIL = "awal", "sesi", "selesai", "hasil"
 _GET_FOKUS = "fokus"              # GET /murid/lomba/fokus: layar pengantar Latihan Fokus (F1)
+_RUTE_BELAJAR = "belajar"         # /murid/lomba/belajar/...: didelegasikan ke `contest_belajar_http` (id mentah = nama rute Belajar)
 MODE_FOKUS = "fokus"              # isian mode di POST mulai; bukan mode sesi (sesi Fokus tetap mode latihan)
 _POST_MULAI, _POST_JAWAB, _POST_KUMPUL = "mulai", "jawab", "kumpul"
 _AKSI_SELESAI = "selesai"          # tombol "Selesai & kumpulkan" di layar soal (kirim lewat /jawab)
@@ -69,6 +73,9 @@ def _kenali(jalur: str, method: str) -> Optional[tuple]:
     if bagian[:3] != ["", "murid", "lomba"]:
         return None
     sisa = bagian[3:]
+    if sisa[:1] == [_RUTE_BELAJAR]:
+        nama = BH.kenali(sisa[1:], method)
+        return None if nama is None else (_RUTE_BELAJAR, nama)
     if method == "GET":
         if sisa == []:
             return _GET_AWAL, None
@@ -204,11 +211,14 @@ def _jalankan_get(pengguna: str, rute: tuple, jalur_penuh: str) -> _Respons:
 def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     nama, id_mentah = rute
     sekarang = _sekarang()
+    if nama == _RUTE_BELAJAR:
+        return _dari_belajar(lambda: BH.layani_get(kon, siswa_id, id_mentah, _query(jalur_penuh), sekarang))
     if nama == _GET_AWAL:
         ringkas = contest_anak.muat_ringkas(kon, siswa_id, sekarang)
         fokus = _fokus_tersedia_untuk_awal(kon, siswa_id, sekarang)
+        belajar = BH.tersedia(kon, siswa_id, sekarang)
         return _halaman_tautan(contest_awal.halaman_awal(
-            ringkas, lomba_hasil_resmi.untuk_siswa(kon, siswa_id), fokus_tersedia=fokus))
+            ringkas, lomba_hasil_resmi.untuk_siswa(kon, siswa_id), fokus_tersedia=fokus, belajar_tersedia=belajar))
     if nama == _GET_FOKUS:
         return _layani_fokus_awal(kon, siswa_id, sekarang)
     pasangan = _query(jalur_penuh)
@@ -230,6 +240,17 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     judul = P.JUDUL_FOKUS if _sesi_fokus(kon, sesi.id) else PK.LABEL_MODE.get(sesi.mode, P.JUDUL_LOMBA)
     return _halaman_tautan(P.halaman_soal(sesi.id, soal, terjawab, sisa, galat, _isi_galat(pasangan),
                                           sesi.jumlah_soal, ragu, judul=judul))
+
+
+def _dari_belajar(jalankan) -> _Respons:
+    """Jalankan rute Belajar; `BH.TidakAda` menjadi 404 identik lewat jalur `_TidakAda` yang sama dengan rute lain."""
+    try:
+        jawaban = jalankan()
+    except BH.TidakAda as galat:
+        raise _TidakAda(galat) from galat
+    if jawaban.tujuan is not None:
+        return _alihkan(jawaban.tujuan)
+    return _halaman_tautan(jawaban.isi, jawaban.kode)
 
 
 def _isi_galat(pasangan: Dict[str, list]) -> str:
@@ -314,6 +335,8 @@ def _jalankan_post(pengguna: str, rute: tuple, isian: Dict[str, str]) -> _Respon
 def _layani_post(kon, siswa_id: int, rute: tuple, isian: Dict[str, str]) -> _Respons:
     nama, id_mentah = rute
     sekarang = _sekarang()
+    if nama == _RUTE_BELAJAR:
+        return _dari_belajar(lambda: BH.layani_post(kon, siswa_id, isian, sekarang))
     if nama == _POST_MULAI:
         return _mulai(kon, siswa_id, sekarang, isian)
     sesi_id = _angka_id(id_mentah)

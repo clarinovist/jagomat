@@ -50,6 +50,14 @@ Catatan:
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya
   kunci/pembahasan yang terlihat dari halaman orang tua; soal yang tersimpan di sesi anak tetap tidak ditampilkan,
   dan tanda contoh hari itu dilarang masuk Latihan Fokus.
+- **Belajar jenis soal** (keputusan Pemilik 16 Des 2026; sakelar `lomba_belajar_aktif`, bawaan mati, di bawah `OSN_LOMBA`;
+  `/murid/lomba/belajar...`): **pengecualian palang murid**. Di sisi anak tampil contoh berjawaban, lalu untuk soal Belajar
+  kunci, jawaban benar, dan langkah pembahasan sesudah anak menjawab. Batasnya: soal dan contoh itu dibuat server dan tidak pernah
+  bertanda tangan sama dengan soal tersimpan anak (semua sesi, termasuk yang berjalan) atau contoh hari itu; Belajar ditolak selama
+  ada sesi Latihan/Simulasi/Fokus berjalan; tidak ada baris di `lomba_sesi`/`lomba_soal`. Label kesalahan pengecoh, malrule, kode
+  diagnosis, dan kontak tetap tidak tampil. `siswa_id` hanya dari sesi murid; anak tanpa hak, event tidak aktif, sakelar mati,
+  atau jenis di luar bank event = 404 identik tanpa tulis. Keterbatasan diterima: sesi Latihan/Simulasi sesudahnya tidak memeriksa
+  soal Belajar.
 - **Tombol "Bantu jelaskan dengan AI"** (keputusan Pemilik 14 Des 2026; sakelar `ortu_bantu_ai_aktif`, bawaan mati)
   di bawah jawaban contoh itu hanya **menyalin** sebuah pertanyaan ke papan klip perangkat: jenis soal, topik, contoh
   soal, langkah, jawaban contoh, kelas anak, dan kalimat "Anak sering salah di jenis soal ini". Tanpa nama, id,

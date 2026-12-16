@@ -17,6 +17,7 @@ import contest_komponen as KP
 import contest_paket as PK
 import lomba_hasil_resmi as hasil_resmi
 import contest_pages as P
+import contest_belajar_pages as BP
 from contest_format import label_tanggal_relatif, tanggal_panjang_penuh
 from contest_style import GAYA_AWAL
 
@@ -73,18 +74,18 @@ def _tombol_fokus(paket) -> str:
     return f'<a class="pilihan-mode" href="{P.ALAMAT_FOKUS}">{_isi_baris_mode(KP.IKON_BINTANG, "fok", isi)}</a>'
 
 
-def _pilih_mode(paket, fokus_tersedia: bool = False) -> str:
+def _pilih_mode(paket, fokus_tersedia: bool = False, belajar_tersedia: bool = False) -> str:
     simulasi = paket.format_mode(PK.MODE_SIMULASI)
     catatan = _catatan_simulasi(simulasi.jumlah_pg, simulasi.isian_tampil)
     fokus = _tombol_fokus(paket) if fokus_tersedia else ""
     return ('<div class="pilih-mode">' + _tombol_mode(paket, PK.MODE_LATIHAN)
             + _tombol_mode(paket, PK.MODE_SIMULASI) + fokus + "</div>"
-            + f'<p class="catatan-kecil">{html.escape(catatan)}</p>')
+            + f'<p class="catatan-kecil">{html.escape(catatan)}</p>' + (BP.tombol_awal() if belajar_tersedia else ""))
 
 
-def _aksi(ringkas: "RingkasAnak", fokus_tersedia: bool = False) -> str:
+def _aksi(ringkas: "RingkasAnak", fokus_tersedia: bool = False, belajar_tersedia: bool = False) -> str:
     if ringkas.berjalan is None:
-        return _pilih_mode(ringkas.paket, fokus_tersedia)
+        return _pilih_mode(ringkas.paket, fokus_tersedia, belajar_tersedia)
     sesi = ringkas.berjalan
     siapa = PK.LABEL_BERJALAN.get(sesi.mode, PK.LABEL_BERJALAN[PK.MODE_LATIHAN])
     status = (f'<div class="kotak-berjalan" role="status"><span class="pm-ik sim" aria-hidden="true">{KP.IKON_JAM}</span>'
@@ -197,10 +198,10 @@ def _hasil_resmi(hasil: Sequence[hasil_resmi.HasilResmi]) -> str:
 
 
 def halaman_awal(ringkas: "RingkasAnak", hasil: Sequence[hasil_resmi.HasilResmi] = (),
-                 fokus_tersedia: bool = False) -> bytes:
+                 fokus_tersedia: bool = False, belajar_tersedia: bool = False) -> bytes:
     """Penjelasan singkat + Mulai, atau Lanjutkan (ke soal kosong pertama) bila ada sesi berjalan."""
     isi = f"""{KP.bilah_beranda()}
 <main class="isi awal-lomba">{_hero(ringkas)}{_baris_target(ringkas)}
-<section class="aksi-awal" aria-label="Pilih latihan">{_aksi(ringkas, fokus_tersedia)}</section>
+<section class="aksi-awal" aria-label="Pilih latihan">{_aksi(ringkas, fokus_tersedia, belajar_tersedia)}</section>
 {_nilai_terbaik(ringkas)}{_latihan_terakhir(ringkas)}{_hasil_resmi(hasil)}</main>"""
     return P.dokumen("Latihan Lomba", isi, gaya_tambahan=GAYA_AWAL)

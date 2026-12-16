@@ -606,6 +606,31 @@ def test_bundle_hasil_menghapus_tanda_fokus_lomba_anak_target_dan_tidak_menyentu
         assert _hitung_fokus_lomba(kon, target_sid) == 1
 
 
+def _hitung_belajar_lomba(kon, siswa_id):
+    import contest_belajar_selesai
+
+    return len(contest_belajar_selesai.sudah(kon, siswa_id, "event-uji"))
+
+
+def test_bundle_hasil_menghapus_tanda_sudah_belajar_anak_target_dan_tidak_menyentuh_lain(penyimpanan):
+    import contest_belajar_selesai
+
+    paths, _bundle, hasil, target_sid, lain_sid, *_ = penyimpanan
+    with database.buka(paths["belajar"]) as kon:
+        contest_belajar_selesai.tandai(kon, target_sid, "event-uji", "bil_a", 1_800_000_020)
+        contest_belajar_selesai.tandai(kon, lain_sid, "event-uji", "bil_a", 1_800_000_020)
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    _jalankan(penyimpanan, _perintah(inv))
+
+    with database.buka(hasil / "bundle" / "latihan.db") as kon:
+        assert _hitung_belajar_lomba(kon, target_sid) == 0
+        assert _hitung_belajar_lomba(kon, lain_sid) == 1
+    with database.buka(paths["belajar"]) as kon:
+        assert _hitung_belajar_lomba(kon, target_sid) == 1
+
+
 def test_bundle_hasil_tanpa_tabel_latihan_lomba_tetap_berhasil(penyimpanan):
     """Basis lama tanpa tabel lomba (belum migrasi aditif) tidak menggagalkan hapus."""
     paths, *_ = penyimpanan

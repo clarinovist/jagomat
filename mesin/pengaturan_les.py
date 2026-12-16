@@ -52,6 +52,7 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "xp_level_aktif": (BOOL, False, "XP dan Level anak", (0, 1)),
     "lomba_fokus_aktif": (BOOL, False, "Latihan Fokus untuk anak", (0, 1)),
     "ortu_bantu_ai_aktif": (BOOL, False, "Tombol Bantu jelaskan dengan AI", (0, 1)),
+    "lomba_belajar_aktif": (BOOL, False, "Belajar jenis soal untuk anak", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),
     "jam_jawab_pengganti": (ANGKA, JAM_JAWAB_BAWAAN, "Batas menjawab tawaran pengganti (jam)", (1, 24)),
     "jam_mendadak_pengganti": (ANGKA, JAM_MENDADAK_BAWAAN,
