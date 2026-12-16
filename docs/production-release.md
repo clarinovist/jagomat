@@ -31,9 +31,14 @@ integrity ok, sha256 `d09dd9db…`), lalu `docker exec osn-mesin python /app/<x>
 `pesanan_transfer_migrasi --termasuk-pesanan` → purna → kelas → jadwal → tagihan → harga → refund → refund_nominal →
 pengembalian_kelas → `profil_guru_settings`; semua exit 0. **Verifikasi:** 11 validator True, integrity ok, foreign_key_check
 0, tabel 36 → 68, jalankan ulang 10 migrator exit 0 (idempoten), pemilik berkas tetap 10001, container healthy, smoke `/` 200,
-`/akun` 401, `/murid/` 303. **Belum:** layar admin belum dilihat ulang oleh Pemilik; `OSN_TRANSFER_PRODUKSI` belum dipasang
-(pesanan Peta tetap "Belum dibuka"); di luar scope dan belum dipasang: `paket_*`, `sensor_*`, `policy_receipt`,
-`kuota_pendamping_*`, tabel tambahan `latihan.db`. **Recovery:** hentikan container → salin `admin-control.db` dari bundle
+`/akun` 401, `/murid/` 303. **Lanjutan 10:35 WIB (izin Pemilik):** backup `20261216-103450`, lalu `policy_schema.migrasikan` (memasang `sensor_*` +
+`policy_receipt`) di `admin-control.db` dan `database.migrasikan_operasi_foto` di `latihan.db`; validator True, integrity ok,
+FK 0, jalankan ulang idempoten. Fiturnya tetap mati (`SENSOR_KOLEKSI_SIAP` tidak diset; Pendamping dicabut). **Sengaja tidak
+dipasang:** `paket_*` (paket8 opt-in langganan guru lama) dan `kuota_pendamping_*` (Pendamping dicabut tahap C); tabel tambahan
+`latihan.db` dan berkas `guru-*.db` dibuat lazy. `OSN_TRANSFER_PRODUKSI=1` ditambahkan ke `/opt/osn/visual.conf` (cadangan
+`visual.conf.bak-20261216`, root 0600); baru berlaku saat container dibuat ulang oleh rilis SHA baru (deployer tidak swap bila
+kandidat = image aktif). Sakelar `PESANAN_TRANSFER_AKTIF`, funnel, dan rekening publik sudah terpenuhi. **Belum:** layar
+admin belum dilihat ulang oleh Pemilik; rilis pembawa env belum dijalankan. **Recovery:** hentikan container → salin `admin-control.db` dari bundle
 (10001:10001, 0600) → hapus -wal/-shm basi → jalankan → cek health.
 
 ## Reset data menyeluruh "mulai dari nol" — 15 Desember 2026 malam
