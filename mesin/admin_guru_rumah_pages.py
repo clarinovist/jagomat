@@ -499,23 +499,35 @@ def _butir_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> list:
 
 
 def _tindakan_akun(guru: G.GuruRingkas) -> str:
-    """Kartu "Tindakan" tanpa Reset sandi/Keluarkan perangkat yang sudah ada di kepala halaman.
+    """Kartu "Tindakan" tanpa Reset sandi/Keluarkan perangkat (kepala halaman) dan tanpa hapus login (Zona bahaya).
 
-    Dua aksi itu hanya dirender sekali (aksi kepala, tautan yang sama ke halaman tinjau); butir lain
-    (hapus login, tambah ke lembaga, lihat anak, nonaktifkan) tetap di sini supaya tidak ada aksi yang hilang.
+    Butir yang tersisa: tambah ke lembaga dan lihat anak. Tanpa butir = tanpa kartu.
+    """
+    lembaga = "" if guru.lembaga else '<a class="admin-tautan" href="%s">Tambah ke lembaga</a>' % e(RUTE_LEMBAGA)
+    siswa = ('<a class="admin-tautan" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a>' % e(guru.id_akun)
+             if guru.jumlah_siswa else "")
+    if not (lembaga or siswa):
+        return ""
+    return (
+        '<section class="admin-kartu"><h2>Tindakan</h2><p class="admin-aksi-baca">%s%s</p>'
+        '<p class="admin-meta">Setiap tindakan meminta sandi admin dan tercatat di Riwayat admin.</p></section>'
+        % (lembaga, siswa))
+
+
+COPY_HAPUS_LOGIN = "Hapus login: akun guru ini dihapus permanen dan tidak bisa masuk lagi."
+
+
+def _hapus_login(guru: G.GuruRingkas) -> str:
+    """Hapus login di Zona bahaya, di samping Nonaktifkan (temuan uji 16 Des 2026: admin mencarinya di sini).
+
+    Guru yang masih terikat lembaga mendapat alasan + tautan Lembaga, bukan tautan hapus.
     """
     hapus = (
         lama.catatan_tahan_hapus(guru.peran_lembaga, guru.lembaga)
         if guru.lembaga else
         '<a class="admin-tautan admin-bahaya" href="%s">Tinjau penghapusan login</a>' % e(
             lama.alamat_tinjau("account_login_delete", guru.id_akun)))
-    lembaga = "" if guru.lembaga else '<a class="admin-tautan" href="%s">Tambah ke lembaga</a>' % e(RUTE_LEMBAGA)
-    siswa = ('<a class="admin-tautan" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a>' % e(guru.id_akun)
-             if guru.jumlah_siswa else "")
-    return (
-        '<section class="admin-kartu"><h2>Tindakan</h2><p class="admin-aksi-baca">%s%s%s</p>'
-        '<p class="admin-meta">Setiap tindakan meminta sandi admin dan tercatat di Riwayat admin.</p></section>'
-        % (hapus, lembaga, siswa))
+    return '<p>%s</p>%s' % (e(COPY_HAPUS_LOGIN), hapus)
 
 
 def _banner_belum_lembaga(data: B.DetailGuru, *, boleh_aksi: bool,
@@ -825,8 +837,8 @@ def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool, peta_nama) -> str:
         isi = lama._kartu_nonaktif(data.guru, peta_nama)
     else:
         isi = ('<p>Nonaktifkan: guru keluar dari semua perangkat dan tidak muncul di penempatan baru. '
-               'Anak dan jadwal tidak dihapus, dan tindakan bisa dibatalkan.</p>%s'
-               % _tombol_nonaktifkan(data.guru))
+               'Anak dan jadwal tidak dihapus, dan tindakan bisa dibatalkan.</p>%s%s'
+               % (_tombol_nonaktifkan(data.guru), _hapus_login(data.guru)))
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
 

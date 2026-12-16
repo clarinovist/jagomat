@@ -484,3 +484,41 @@ def test_banner_belum_lembaga_hanya_untuk_guru_tanpa_lembaga():
     isi = rp._banner_belum_lembaga(tanpa, boleh_aksi=False, lembaga=())
     assert "Belum masuk lembaga." in isi and "Guru ini belum bisa menerima murid." in isi
     assert rp._banner_belum_lembaga(dengan, boleh_aksi=False, lembaga=()) == ""
+
+
+# --- Temuan uji 16 Des 2026 (lanjutan): admin mencari hapus login di samping "Nonaktifkan guru" ------------
+
+def _detail(siap, nama):
+    kode, isi, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(nama)), cookie=_admin(siap))
+    assert kode == 200
+    return isi
+
+
+def test_hapus_login_guru_bebas_hanya_di_zona_bahaya(siap):
+    isi = _detail(siap, MANDIRI)
+    sebelum, zona = isi.split('aria-label="Zona bahaya"', 1)
+    tautan = "aksi=account_login_delete&amp;id=%s&amp;dari=guru" % _id(MANDIRI)
+    assert tautan in zona and "Tinjau penghapusan login" in zona
+    assert rumah.COPY_HAPUS_LOGIN in zona
+    assert "account_login_delete" not in sebelum            # satu aksi satu entry point
+    assert "Lihat anak" in sebelum and "Tambah ke lembaga" in sebelum   # kartu Tindakan tetap ada
+
+
+@pytest.mark.parametrize("peran", ["pemilik", "anggota"])
+def test_hapus_login_guru_di_lembaga_alasannya_di_zona_bahaya(siap, peran):
+    nama = LEMBAGA_GURU
+    if peran == "anggota":
+        nama = MANDIRI
+        with siap.buka() as kon:
+            lid = lembaga_store.lembaga_milik(kon, LEMBAGA_GURU)["id"]
+            lembaga_store.tambah_anggota(kon, lembaga_id=lid, guru=MANDIRI)
+    isi = _detail(siap, nama)
+    zona = isi.split('aria-label="Zona bahaya"', 1)[1]
+    assert "Hapus login tidak tersedia: akun ini masih %s lembaga Lembaga Rumah" % peran in zona
+    assert "Nonaktifkan guru tidak menghapus login" in zona
+    assert "account_login_delete" not in isi
+
+
+def test_kartu_tindakan_tidak_tampil_kosong(siap):
+    isi = _detail(siap, LEMBAGA_GURU)   # di lembaga dan tanpa anak: tidak ada butir Tindakan
+    assert "<h2>Tindakan</h2>" not in isi

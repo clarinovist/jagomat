@@ -42,7 +42,7 @@ KASUS = (
     ("token_hapus_untuk_anggota_lembaga_tetap_dibuat", H, [
         ("    if aksi == AKSI_HAPUS_LOGIN and guru.lembaga:", "    if False:"),
     ], TES_HTTP, "test_tinjauan_dari_guru_menolak_target_salah_aksi_salah_dan_hapus_untuk_pemilik_lembaga"),
-    # Sejak S2 (admin baru) detail guru merender kartu Tindakan lewat admin_guru_rumah_pages._tindakan_akun.
+    # Sejak 16 Des 2026 hapus login di detail guru ada di Zona bahaya lewat admin_guru_rumah_pages._hapus_login.
     ("tautan_hapus_untuk_anggota_lembaga_tampil", "admin_guru_rumah_pages.py", [
         ("        if guru.lembaga else\n        '<a class=\"admin-tautan admin-bahaya\"", "        if False else\n        '<a class=\"admin-tautan admin-bahaya\""),
     ], TES_HTTP, "test_kelola_menautkan_aksi_dan_menyembunyikan_hapus_untuk_guru_di_lembaga"),

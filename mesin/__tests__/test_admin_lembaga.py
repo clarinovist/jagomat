@@ -881,6 +881,25 @@ def test_banner_dilepas_id_format_asing_404(siap, nilai):
     assert kode == 404
 
 
+def test_banner_dilepas_menunjuk_zona_bahaya():
+    import admin_lembaga_pages as ui
+    assert "di Zona bahaya" in ui.banner_dilepas(ui.GuruDilepas("guru-x1", "/admin?section=guru&id=akun_x"))
+
+
+def test_tambah_guru_tidak_memilih_guru_otomatis(siap):
+    blok = _blok(_halaman(siap), ANGGOTA, 'name="lembaga_id" value="%d"' % siap.satu)
+    opsi = re.findall(r"<option\b[^>]*>", blok)
+    assert opsi[0] == '<option value="" selected>' and len(opsi) > 1
+    assert all("selected" not in o for o in opsi[1:])
+
+
+def test_tambah_guru_tanpa_pilihan_ditolak_400_tanpa_efek(siap):
+    sebelum = _keadaan(siap)
+    form = _sah(siap, ANGGOTA, lid=siap.satu, guru="")
+    assert _post(siap, ANGGOTA, form)[0] == 400
+    assert _keadaan(siap) == sebelum
+
+
 def test_banner_dilepas_akun_nonaktif_tanpa_petunjuk_hapus_dan_nama_di_escape():
     import admin_lembaga_pages as ui
     nonaktif = ui.banner_dilepas(ui.GuruDilepas("<b>guru</b>", "/admin?section=guru&id=akun_x", nonaktif=True))

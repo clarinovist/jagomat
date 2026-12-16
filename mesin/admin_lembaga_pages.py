@@ -50,7 +50,7 @@ COPY_KOSONG = (
 KUNCI_DILEPAS = "dilepas"
 COPY_DILEPAS = "%s sudah dilepas dari lembaga."
 COPY_DILEPAS_HAPUS = ('Loginnya belum dihapus. Untuk menghapusnya, buka akun guru ini lalu pilih '
-                      '"Tinjau penghapusan login" di kartu Tindakan.')
+                      '"Tinjau penghapusan login" di Zona bahaya.')
 LABEL_BUKA_AKUN = "Buka akun %s"
 
 
@@ -188,6 +188,10 @@ def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ..
 _TAUTAN_BUAT_GURU = '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_teacher_create&amp;dari=lembaga">Buat akun guru baru</a>'
 
 
+# Pilihan kosong lebih dulu: guru yang baru dilepas tidak boleh terpilih otomatis lalu ikut "Tambah" (temuan uji 16 Des 2026).
+OPSI_PILIH_GURU = '<option value="" selected>Pilih guru…</option>'
+
+
 def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> str:
     tinjauan = token.tambah.get(lembaga_id)
     if tinjauan is None:
@@ -198,9 +202,9 @@ def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> 
     return (
         '<div class="admin-bagian admin-lembaga-bagian">'
         '<form class="admin-lembaga-baris-form" method="post" action="%s/anggota">%s'
-        '<label>Tambah guru yang belum bergabung<select name="guru" required>%s</select></label>%s'
+        '<label>Tambah guru yang belum bergabung<select name="guru" required>%s%s</select></label>%s'
         '%s<button class="admin-tombol" type="submit">Tambah</button></form></div>'
-    ) % (RUTE, _tersembunyi(token.csrf, tinjauan, lembaga_id), _pilihan(calon), _kolom_sandi(),
+    ) % (RUTE, _tersembunyi(token.csrf, tinjauan, lembaga_id), OPSI_PILIH_GURU, _pilihan(calon), _kolom_sandi(),
          _TAUTAN_BUAT_GURU)
 
 
