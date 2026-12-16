@@ -64,6 +64,7 @@ def test_hari_wib_tidak_mengikuti_host(zona_host, monkeypatch, instan, harapan):
     assert report_metrics.hari_wib().isoformat() == harapan
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize('jam', [16, 17, 23])
 def test_http_bukti_hari_ini_tidak_hilang_di_batas_wib(zona_host, monkeypatch, tmp_path, jam):
     instan = datetime(2026, 9, 21, jam, tzinfo=timezone.utc)

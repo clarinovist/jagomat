@@ -36,6 +36,7 @@ def test_penguasaan_semua_konteks_pakai_satu_tanggal(monkeypatch):
     assert panggilan == []
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 @pytest.mark.parametrize('permukaan', ['keadaan', 'kartu', 'laporan'])
 def test_operasi_pilot_memotret_hari_sekali_tanpa_mutasi(server, monkeypatch, permukaan):
     isi_pilot(server)
