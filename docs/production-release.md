@@ -105,6 +105,12 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 16 Des 2026 20:34 WIB: 312e8d09** (`312e8d09aa3818b41dddd0cad086ca7a40610a70`, digest `sha256:db8bd37c…284a`):
+rilis rutin ke-13, Belajar jenis soal untuk anak (sakelar `lomba_belajar_aktif`, bawaan MATI dan belum dinyalakan) dan tujuh
+jenis soal baru SASMO kelas 2 (bank 25 menjadi 32 jenis, langsung berlaku untuk sesi baru event kelas 2); izin rilis Pemilik
+16 Des. CI dispatch 49807990926 (push 49807938534) hijau, recovery `sha256:cf1423e7…4cc8`, backup online `20261216-203313`,
+deployer exit 0, smoke publik lulus; container `healthy` dengan image kandidat. Layar anak berdata belum dicek manual pascarilis.
+
 **Live 16 Des 2026 15:27 WIB: ffc5555a** (`ffc5555ae335dc1ab0f1f087dfd7776f67b6a77d`, digest `sha256:1738bdcf…1717`):
 rilis rutin ke-12, temuan uji 16 Des lanjutan (hapus login guru pindah ke Zona bahaya detail guru; dropdown Tambah guru di
 Lembaga diawali "Pilih guru…"; izin push+deploy Pemilik 16 Des). CI dispatch 49752624171 (push 49752626005) hijau, recovery
