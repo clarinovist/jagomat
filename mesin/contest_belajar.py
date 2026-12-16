@@ -43,6 +43,9 @@ NAMA_ANAK_SASMO = {
     "kriptaritma": "Huruf menjadi angka", "kubus_cat": "Kubus dicat", "lintasan_grid": "Jalan terpendek",
     "persamaan_lambang": "Buah menjadi angka", "pola_berulang": "Pola berulang", "putar_cermin": "Putar dan cermin",
     "sarang_merpati": "Ambil tanpa melihat", "umur_rantai": "Selisih umur", "urutan_baris": "Urutan anak berbaris",
+    "susun_bilangan": "Menyusun bilangan", "angka_hilang": "Angka yang hilang", "tumpukan_kubus": "Tumpukan kubus",
+    "jaring_kubus": "Jaring kubus", "teka_kisi": "Teka-teki kisi", "piktogram": "Piktogram dan turus",
+    "antrean": "Anak dalam antrean",
 }
 _POLA_ISIAN = re.compile(r"^[0-9]{1,6}$")
 

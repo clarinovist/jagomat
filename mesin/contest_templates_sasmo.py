@@ -15,6 +15,8 @@ import contest_templates_sasmo_cerita as _cerita
 import contest_templates_sasmo_geometri as _geometri
 import contest_templates_sasmo_nonrutin as _nonrutin
 import contest_templates_sasmo_p2 as _p2
+import contest_templates_sasmo_p2_b as _p2_b
+import contest_templates_sasmo_p2_c as _p2_c
 import contest_templates_sasmo_statistika as _statistika
 
 # Label jenis untuk Guru (halaman "Paling sering salah"), sama untuk semua kelas. Disalin ke `contest_label_jenis`
@@ -54,9 +56,16 @@ LABEL_JENIS = {
     "putar_cermin": "Pola diputar atau dicerminkan",
     "kubus_cat": "Kubus kecil dengan sisi tercat",
     "korek": "Batang korek susunan bangun",
+    "susun_bilangan": "Menyusun bilangan dari kartu angka",
+    "angka_hilang": "Angka yang hilang pada kalimat matematika",
+    "tumpukan_kubus": "Menghitung tumpukan kubus satuan",
+    "jaring_kubus": "Jaring kubus dan sisi berhadapan",
+    "teka_kisi": "Teka-teki kisi berjumlah sama",
+    "piktogram": "Membaca piktogram dan tabel turus",
+    "antrean": "Banyak anak dalam antrean",
 }
 
-MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika, _p2)
+MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika, _p2, _p2_b, _p2_c)
 
 
 def keluarga() -> Tuple[D.Keluarga, ...]:
