@@ -83,6 +83,27 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 16 Des 2026 09:41 WIB: 377dd9ba** (`377dd9baba53f8bcc84276de56397070068fafba`, digest `sha256:74031480…2306`):
+semua commit main sejak 6e29c2b6 (sesi panel guru/admin terpisah, transfer manual tanpa Midtrans, ringkasan jadwal,
+pengajuan, ID lomba otomatis, revisi laporan bertopik tambahan, perbaikan test). Rilis rutin ke-8: CI dispatch 49702028551
+(push 49702016484) hijau, kontrak **tetap `d634fe2d…`**, recovery c38618ff `sha256:eaed6efb…a0f6`, backup online
+`20261216-094039`, deployer exit 0, smoke publik lulus. Pascarilis: sehat, revisi 377dd9ba, log 1 `BrokenPipeError` pada
+tulis 401 `/akun` (klien menutup koneksi), tanpa galat DB.
+
+**Gate:** test terarah lokal 22 berkas test yang berubah sejak 6e29c2b6 + kontrak: 743 lolos, 1 gagal (kontrak, lihat
+bawah); setelah perbaikan 8 berkas lomba + kontrak 213 lolos, `-W error`. Kompilasi dan `check_repo` bersih. Full suite
+tidak dijalankan.
+
+**Tiga penghalang yang dibereskan:** (1) 3090c279 menaruh `id_otomatis` (baca-saja) di `admin_lomba_store.py`; sidik kontrak
+menghitung semua `*store*.py` sehingga kontrak jadi `ddb34081…` tanpa perubahan skema dan manifest CI ditolak
+(`metadata_rilis_ditolak`, dispatch 49695941276). 377dd9ba memindahkannya ke `admin_lomba_http.py`; berkas store kembali
+identik e7540faf. (2) Reset 15 Des malam tidak membuat `pendamping.db`, padahal `backup_harian.py` mewajibkannya:
+**cron backup harian 15 Des 21.45 gagal** (bundle terakhir sebelum perbaikan `20261215-205323`). Atas izin Pemilik dibuat
+kosong lewat `assistant_schema.siapkan` di container live (v5, WAL, integrity ok, tanpa tabel tahap C). (3) Reset juga tidak
+membawa `deepseek.key`; deployer menolak di `konfigurasi()` tanpa pesan. Atas izin Pemilik disalin dari
+`arsip-reset-20261215/data-lama` (10001:10002, 640; sidik sama dengan kunci di env container lama). Pelajaran: seed reset
+data berikutnya wajib menyertakan `pendamping.db` dan `deepseek.key`, lalu uji `backup_harian.py` sekali.
+
 **Live 15 Des 2026 20:37 WIB: 6e29c2b6** (`6e29c2b648829129b069447ba09a4ad4e55a2c89`, digest `sha256:71066205…907d`):
 hapus keluarga kini melepas tanda terima pendaftaran mode anak bersama akunnya. Sebelumnya keluarga yang anaknya mendaftar
 sendiri lewat halaman publik tidak bisa dihapus: login anak dihapus dan profilnya dianonimkan, tetapi intent + receipt publik
