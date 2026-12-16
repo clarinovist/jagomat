@@ -283,6 +283,15 @@ LABEL_JENIS: Dict[str, str] = {
     "osn_kom_pilih_larang_isian": "OSN: Memilih tim dengan larangan atau pasangan (isian)",
     "osn_sta_rata_tukar": "OSN: Rata-rata setelah data diganti",
     "osn_sta_rata_tukar_isian": "OSN: Rata-rata setelah data diganti (isian)",
+    # Gelombang 4 (17 Des 2026): lima jenis tambahan; logika kelompok dan hasil negatif hanya pilihan ganda.
+    "osn_bil_hasil_negatif": "OSN: Hasil perhitungan bilangan negatif",
+    "osn_geo_permukaan_min": "OSN: Luas permukaan paling kecil",
+    "osn_geo_permukaan_min_isian": "OSN: Luas permukaan paling kecil (isian)",
+    "osn_kom_logika_kelompok": "OSN: Logika membagi dua kelompok dari petunjuk",
+    "osn_kom_logika_nilai": "OSN: Logika mencocokkan anak dan bilangan",
+    "osn_kom_logika_nilai_isian": "OSN: Logika mencocokkan anak dan bilangan (isian)",
+    "osn_kom_simbol_tabel": "OSN: Simbol dalam tabel dengan jumlah baris/kolom",
+    "osn_kom_simbol_tabel_isian": "OSN: Simbol dalam tabel dengan jumlah baris/kolom (isian)",
 }
 
 # SASMO (bank kelas sasmo_p2..p6): satu label per jenis untuk semua kelas, disusun dari katalog SASMO.

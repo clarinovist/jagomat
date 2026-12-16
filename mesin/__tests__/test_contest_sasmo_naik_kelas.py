@@ -71,8 +71,9 @@ def test_katalog_memuat_jenis_naik_kelas_dan_jenis_baru_di_kelas_yang_benar():
     for nama, (kelas, _, _) in BARU.items():
         ada = {k for k in D.KELAS if _tid(nama, k) in TEMPLATE}
         assert ada == set(kelas), (nama, ada)
-    assert len(S.katalog(2)) == 33 and len(S.katalog(3)) == 23 + 8 + 2 and len(S.katalog(4)) == 23 + 8 + 2
-    assert len(S.katalog(5)) == 26 + 8 + 4 and len(S.katalog(6)) == 27 + 8 + 4
+    # suku terakhir = jenis langka 17 Des 2026 (angka terbalik; pewarnaan peta kelas 3-5; jadwal kelas 3-4)
+    assert len(S.katalog(2)) == 33 + 1 and len(S.katalog(3)) == 23 + 8 + 2 + 3 and len(S.katalog(4)) == 23 + 8 + 2 + 3
+    assert len(S.katalog(5)) == 26 + 8 + 4 + 2 and len(S.katalog(6)) == 27 + 8 + 4 + 1
 
 
 def test_kelas_2_tidak_menerima_jenis_baru_selain_tanda_hilang():

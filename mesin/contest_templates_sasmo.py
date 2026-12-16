@@ -14,6 +14,7 @@ import contest_templates_sasmo_aritmetika_b as _aritmetika_b
 import contest_templates_sasmo_cerita as _cerita
 import contest_templates_sasmo_baru as _baru
 import contest_templates_sasmo_geometri as _geometri
+import contest_templates_sasmo_langka as _langka
 import contest_templates_sasmo_naik_a as _naik_a
 import contest_templates_sasmo_naik_b as _naik_b
 import contest_templates_sasmo_naik_c as _naik_c
@@ -71,9 +72,13 @@ LABEL_JENIS = {
     "persen_cerita": "Persen dalam soal cerita",
     "campuran": "Campuran dua larutan atau harga",
     "tampak_kubus": "Tampak atas, depan, dan samping kubus",
+    "angka_terbalik": "Kartu bilangan diputar setengah putaran",
+    "pewarnaan_peta": "Mewarnai peta, daerah bersebelahan beda",
+    "jadwal_optimal": "Jadwal dengan waktu paling singkat",
 }
 
-MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika, _p2, _p2_b, _p2_c, _naik_a, _naik_b, _naik_c, _baru)
+MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika, _p2, _p2_b, _p2_c, _naik_a, _naik_b, _naik_c, _baru,
+         _langka)
 
 
 def keluarga() -> Tuple[D.Keluarga, ...]:

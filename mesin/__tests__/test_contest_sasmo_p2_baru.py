@@ -41,7 +41,7 @@ def _param(soal):
 
 def test_tujuh_jenis_baru_terdaftar_di_kelas_2_dan_yang_belum_naik_tidak_di_kelas_lain():
     assert set(TEMPLATE) == set(BARU)
-    assert len(S.katalog(2)) == 33     # 19 jenis dikecilkan + 13 jenis khas kelas 2 (6 lama + 7 baru) + tanda_hilang
+    assert len(S.katalog(2)) == 34     # 19 jenis dikecilkan + 13 jenis khas kelas 2 (6 lama + 7 baru) + tanda_hilang + angka_terbalik
     for nama, (topik, jenis, tingkat) in BARU.items():
         t = TEMPLATE[nama]
         assert (t.topik, t.jenis, t.tingkat, t.bank) == (topik, jenis, tingkat, "sasmo_p2")
@@ -347,7 +347,7 @@ def test_simulasi_dan_latihan_kelas_2_tetap_terakit_dan_memakai_jenis_baru(monke
     assert set(BARU) <= dipakai
     monkeypatch.setenv(contest_bank.SAKELAR_SASMO, "1")
     pool_bank, terlarang, latihan = contest_bank.pool("sasmo_p2"), set(), set()
-    assert len(pool_bank) == 33
+    assert len(pool_bank) == 34
     for seed in range(25):
         sesi = contest_session.rakit_sesi(seed, pool_bank, frozenset(terlarang), mode=contest_paket.MODE_LATIHAN)
         assert len(sesi.butir) == 10 and sum(b.soal.jenis == C.JENIS_ISIAN for b in sesi.butir) == 3

@@ -48,6 +48,7 @@ NAMA_ANAK_SASMO = {
     "jaring_kubus": "Jaring kubus", "teka_kisi": "Teka-teki kisi", "piktogram": "Piktogram dan turus",
     "antrean": "Anak dalam antrean", "tanda_hilang": "Tanda yang hilang", "persen_cerita": "Persen dalam cerita",
     "campuran": "Campuran dua bahan", "tampak_kubus": "Tampak kubus",
+    "angka_terbalik": "Angka diputar terbalik", "pewarnaan_peta": "Mewarnai peta", "jadwal_optimal": "Jadwal paling cepat",
     "cara_bayar": "Cara membayar", "digit_hilang": "Angka agar habis dibagi", "digit_terakhir": "Angka satuan",
     "kecepatan_kerja": "Kecepatan dan keran", "logika_jujur": "Jujur atau bohong", "luas_arsir": "Luas daerah arsiran",
     "pecahan_sisa": "Pecahan dari sisa", "rasio_pindah": "Perbandingan berubah", "teleskopik": "Jumlah pecahan berantai",
