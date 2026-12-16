@@ -47,7 +47,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   (nama login tanpa sandi/kontak) mengarah ke cek gratis; orang tua melihat hasil
   lewat halaman orang tua di akun anak (bisa dipasangi PIN tirai): cek kemampuan, Peta
   Kemampuan (otomatis, dengan jalur Guru sebagai cadangan), tagihan, jadwal, laporan, tugas.
-  Satu halaman Masuk untuk anak, guru, dan admin; lupa sandi anak: admin memverifikasi pemohon
+  Masuk umum tetap di `/masuk`. Untuk bekerja bersamaan di perangkat tim, buka `/admin/masuk` dan `/guru/masuk`. Keluar dari setiap panel sebelum menyerahkan perangkat. Untuk lupa sandi anak, admin memverifikasi pemohon
   lewat jalur terpisah lalu membuat **sandi sementara** dari tab Login detail anak (dibuat sistem,
   tampil sekali sebagai pop-up dengan Salin pesan untuk orang tua, `no-store`, perlu sandi admin; tanpa reset
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama

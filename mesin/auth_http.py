@@ -6,6 +6,7 @@ Façade ``web.Penangan`` tetap tersedia agar API pemanggil lama bertahan.
 from __future__ import annotations
 
 import html
+import http.cookies
 import logging
 import sqlite3
 import urllib.parse
@@ -82,7 +83,7 @@ def _pintu_daftar() -> str:
     )
 
 
-def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False) -> bytes:
+def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, panel: str = "") -> bytes:
     """Render form masuk editorial; façade lama tetap berada di ``web``."""
     from font_lokal import tag_font_lokal, tanpa_impor_font_cdn
     from style_stitch import gaya_stitch
@@ -90,6 +91,11 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False) ->
     from teacher_style import SKRIP_MATA_SANDI
 
     lanjut = tujuan_lanjut(lanjut)
+    tujuan = f"/{panel}/masuk" if panel else "/masuk"
+    sapaan = _sapaan_masuk()
+    if panel:
+        sapaan = sapaan.replace("AKUN BELAJARMU", "PANEL " + panel.upper())
+        sapaan += '<p class="masuk-petunjuk-st">Sesi panel terpisah. Keluar dari tiap panel sebelum menyerahkan perangkat.</p>'
     isian_lanjut = (
         f'<input type="hidden" name="lanjut" value="{html.escape(lanjut)}">'
         if lanjut else ""
@@ -129,9 +135,9 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False) ->
       </div>
     </div>
     <section class="masuk-kartu-st" aria-labelledby="judul-masuk">
-      {_sapaan_masuk()}
+      {sapaan}
       {kabar}
-      <form class="masuk-form-st" method="post" action="/masuk"{deskripsi_galat}>
+      <form class="masuk-form-st" method="post" action="{tujuan}"{deskripsi_galat}>
         {isian_lanjut}
         <div class="masuk-field-st">
           <label for="nama">Nama pengguna</label>
@@ -170,7 +176,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     nilai_lanjut = q.get("lanjut", [])
     lanjut = tujuan_lanjut(nilai_lanjut[0]) if len(nilai_lanjut) == 1 else ""
     if q.get("keluar") == ["1"]:
-        penangan._kirim(halaman_masuk(galat, lanjut=lanjut, keluar=True))
+        penangan._kirim(halaman_masuk(galat, lanjut=lanjut, keluar=True, panel=getattr(penangan, "panel", "")))
         return True
     penangan._kirim(
         penangan._halaman_masuk_stitch(galat=galat, lanjut=lanjut)
@@ -227,7 +233,8 @@ def proses_masuk(penangan, data: dict) -> None:
         )
         return
     principal = auth.autentikasi(nama, sandi)
-    if principal is None:
+    panel = getattr(penangan, "panel", "")
+    if principal is None or (panel and principal.peran != panel):
         laju_masuk.catat_gagal(nama, ip)
         penangan._kirim(
             penangan._halaman_masuk_stitch(
@@ -258,6 +265,18 @@ def proses_masuk(penangan, data: dict) -> None:
     penangan.send_response(303)
     penangan.send_header("Location", tujuan)
     penangan.send_header("Set-Cookie", penangan._set_cookie(token))
+    # Jangan biarkan akun lama dengan peran sama muncul kembali setelah keluar.
+    if panel:
+        try:
+            lama = http.cookies.SimpleCookie(penangan.headers.get("Cookie", "")).get("osn_sesi")
+        except http.cookies.CookieError:
+            lama = None
+        utama = sessions.ambil_principal(lama.value) if lama else None
+        if utama and utama.peran == panel:
+            penangan.send_header("Set-Cookie", "osn_sesi=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
+    elif principal.peran in ("admin", "guru"):
+        peran = principal.peran
+        penangan.send_header("Set-Cookie", f"osn_{peran}=; Path=/{peran}; Max-Age=0; HttpOnly; SameSite=Lax")
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()
 
@@ -294,7 +313,8 @@ def tangani_post(penangan, jalur: str) -> bool:
         import tirai_orang_tua
         tirai_orang_tua.tutup_sesi(token)
     penangan.send_response(303)
-    penangan.send_header("Location", RUTE_SESUDAH_KELUAR)
+    panel = getattr(penangan, "panel", "")
+    penangan.send_header("Location", ("/" + panel if panel else "") + RUTE_SESUDAH_KELUAR)
     penangan.send_header("Set-Cookie", penangan._set_cookie(None))
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()

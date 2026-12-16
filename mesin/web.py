@@ -29,6 +29,7 @@ import brand
 import database
 import metrik_runtime
 import sessions
+import panel_session
 from account_pages import (
     PETA_SECTION_AKUN,
     halaman_akun,
@@ -97,6 +98,8 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin/kurikulum/cetakan/baru", "admin"),  # Cetakan C2: form cetakan baru (`?kelas=&bab=`)
     ("/admin/kurikulum/cetakan/periksa", "admin"),  # Cetakan C2: pola, 10 contoh, kelayakan, riwayat (`?id=`)
     ("/", "publik"),  # landing; guru/admin melihat berandanya sendiri
+    ("/admin/masuk", "publik"),
+    ("/guru/masuk", "publik"),
     ("/masuk", "publik"),
     ("/daftar", "publik"),
     ("/cek-kemampuan", "publik"),  # funnel: 200 "belum dibuka" bila FUNNEL_AKTIF mati
@@ -221,6 +224,8 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kurikulum/cetakan/nonaktifkan", "admin"),  # aktif -> nonaktif; sandi ulang
     ("/admin/kurikulum/cetakan/aktifkan", "admin"),  # nonaktif -> aktif; uji kelayakan + sandi ulang
     ("/admin/kurikulum/cetakan/draf-ai", "admin"),  # Cetakan C3: minta draf ke AI; tinjauan (kelas, bab) + sandi ulang + kuota
+    ("/admin/masuk", "publik"),
+    ("/guru/masuk", "publik"),
     ("/masuk", "publik"),  # form publik: dikecualikan dari palang asal
     ("/daftar", "publik"),
     ("/murid/", "murid"),
@@ -392,6 +397,7 @@ class Penangan(BaseHTTPRequestHandler):
             return self._kirim_privat(isi, kode)
         if assistant_browser.memiliki_pilihan_isi(isi):
             isi, _izin_skrip = assistant_browser.lengkapi_respons(isi)
+        isi = panel_session.tautan(self, isi)
         self.send_response(kode)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(isi)))
@@ -416,7 +422,7 @@ class Penangan(BaseHTTPRequestHandler):
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
-        isi, izin_skrip = assistant_browser.lengkapi_respons(isi)
+        isi, izin_skrip = assistant_browser.lengkapi_respons(panel_session.tautan(self, isi))
         izin_offline = "'sha256-" + HASH_OFFLINE + "'"
         if izin_skrip.startswith("script-src "):
             izin_skrip = izin_skrip.replace(
@@ -588,6 +594,8 @@ class Penangan(BaseHTTPRequestHandler):
         if terkirim is None:
             terkirim = self._header_terkirim = set()
         terkirim.add(str(keyword).lower())
+        if keyword.lower() == "location":
+            value = panel_session.alamat(getattr(self, "panel", ""), value)
         super().send_header(keyword, value)
 
     def _baca_tubuh(self, batas: int) -> bytes | None:
@@ -619,7 +627,7 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _jalur_kredensial(self) -> bool:
         """Halaman yang memuat isian sandi: CSP ketat wajib, termasuk anti-frame."""
-        return urllib.parse.urlparse(self.path).path.rstrip("/") in ("/masuk", "/daftar")
+        return urllib.parse.urlparse(self.path).path.rstrip("/") in ("/masuk", "/daftar", *panel_session.PINTU)
 
     def _header_csp_kredensial(self, isi: bytes) -> None:
         """CSP halaman kredensial; hash dihitung dari skrip yang dipakai halaman."""
@@ -674,7 +682,7 @@ class Penangan(BaseHTTPRequestHandler):
         raw = self.headers.get("Cookie", "") or ""
         try:
             c = http.cookies.SimpleCookie(raw)
-            m = c.get("osn_sesi")
+            m = c.get("osn_" + (getattr(self, "panel", "") or "sesi"))
             return m.value if m else None
         except Exception:
             return None
@@ -682,16 +690,18 @@ class Penangan(BaseHTTPRequestHandler):
     def _set_cookie(self, token: str | None) -> str:
         import http.cookies
 
+        panel = getattr(self, "panel", "")
+        nama = "osn_" + (panel or "sesi")
         if token is None:
-            return "osn_sesi=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+            return f"{nama}=; Path=/{panel}; Max-Age=0; HttpOnly; SameSite=Lax"
         c = http.cookies.SimpleCookie()
-        c["osn_sesi"] = token
-        c["osn_sesi"]["path"] = "/"
-        c["osn_sesi"]["httponly"] = True
-        c["osn_sesi"]["samesite"] = "Lax"
+        c[nama] = token
+        c[nama]["path"] = "/" + panel
+        c[nama]["httponly"] = True
+        c[nama]["samesite"] = "Lax"
         if self._di_https():
-            c["osn_sesi"]["secure"] = True
-        c["osn_sesi"]["max-age"] = str(sessions.TTL_DETIK)
+            c[nama]["secure"] = True
+        c[nama]["max-age"] = str(sessions.TTL_DETIK)
         return c.output(header="").strip()
 
     def _di_https(self) -> bool:
@@ -717,6 +727,9 @@ class Penangan(BaseHTTPRequestHandler):
         if not auth.wajib_sandi():
             return None
         principal = sessions.ambil_principal(self._ambil_token())
+        panel = getattr(self, "panel", "")
+        if panel:
+            return principal if principal and principal.peran == panel else None
         if principal is not None:
             return principal
         kred = self._kredensial()
@@ -860,7 +873,11 @@ class Penangan(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _rute_get(self) -> None:
+        panel_session.siapkan(self)
         jalur = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
+        if jalur in panel_session.PINTU:
+            import auth_http
+            return auth_http.tangani_get(self, "/masuk")
         # Runtime pembayaran produksi (fail-closed) dicoba sekali per server sebelum
         # permukaan pembayaran mana pun; tanpa secret sah, seluruh sakelar tetap OFF.
         import subscription_produksi
@@ -1032,7 +1049,7 @@ class Penangan(BaseHTTPRequestHandler):
     def _halaman_masuk_stitch(self, galat: str = "", *, lanjut: str = "") -> bytes:
         """Façade kompatibel untuk renderer login milik ``auth_http``."""
         import auth_http
-        return auth_http.halaman_masuk(galat, lanjut=lanjut)
+        return auth_http.halaman_masuk(galat, lanjut=lanjut, panel=getattr(self, "panel", ""))
 
     def _handle_masuk(self, data: dict) -> None:
         """Façade kompatibel untuk login yang kini dimiliki ``auth_http``."""
@@ -1040,7 +1057,13 @@ class Penangan(BaseHTTPRequestHandler):
         auth_http.proses_masuk(self, data)
 
     def _rute_post(self) -> None:
+        panel_session.siapkan(self)
         jalur = urllib.parse.urlparse(self.path).path.rstrip("/")
+        if jalur in panel_session.PINTU:
+            import auth_http
+            if self._asal_sama_post():
+                auth_http.tangani_post(self, "/masuk")
+            return
         import subscription_produksi
         subscription_produksi.pastikan_terpasang(self.server)
         import subscription_callback

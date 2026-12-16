@@ -193,6 +193,8 @@ def _token_tema(penangan, principal) -> str:
 
 def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_tambahan="", connect_self=False):
     """Kirim HTML privat. `skrip_tambahan` ikut digabung ke skrip berhash yang sudah ada."""
+    import panel_session
+    isi = panel_session.tautan(penangan, isi)
     penangan.send_response(kode)
     penangan.send_header("Content-Type", "text/html; charset=utf-8")
     penangan.send_header("Content-Length", str(len(isi)))
@@ -228,8 +230,9 @@ def _tidak_ada(penangan):
     _kirim_privat(
         penangan,
         admin_pages.halaman_admin(
-            "ringkasan", '<section class="admin-kartu"><h2>Halaman tidak ada</h2></section>',
-            pengguna="pengelola", tema=_tema_cookie(penangan),
+            "ringkasan", '<section class="admin-kartu"><h2>Halaman tidak ada</h2>'
+            '<p>Periksa alamat atau <a href="/admin/masuk">masuk ke panel admin</a> lagi.</p></section>',
+            pengguna="Akses terbatas", tema=_tema_cookie(penangan),
         ),
         404,
     )

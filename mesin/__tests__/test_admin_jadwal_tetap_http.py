@@ -100,6 +100,37 @@ def cookie(sesi_admin, gerbang_menyala):
 
 # --- util ---------------------------------------------------------------------------------------
 
+def test_tiga_tab_putus_jadwal_dan_keluar_terpisah(server, berkas_tetap, waktu, gerbang_menyala, admin_jadwal):
+    def masuk(jalur, akun):
+        kode, _, h = minta_mentah(server, jalur, data={"nama": akun[0], "sandi": akun[1]})
+        assert kode == 303
+        return h["Set-Cookie"].split(";")[0]
+
+    admin = masuk("/admin/masuk", AKUN_ADMIN)
+    guru = masuk("/guru/masuk", AKUN_A)
+    anak = masuk("/masuk", AKUN_MURID)
+    headers = {"Cookie": "; ".join((admin, guru, anak))}
+    assert minta_mentah(server, "/guru/jadwal-mengajar", headers=headers)[0] == 200
+    usulan = _usul(_guru_a(), "1@960-1140;4@960-1140")
+    kode, isi, _ = minta_mentah(server, JALUR, headers=headers)
+    assert kode == 200 and 'action="/admin/ruang/keluar"' in isi
+    data = _form_putus(minta_mentah(server, _jalur_guru(_guru_a()), headers=headers)[1], usulan, "setuju")
+    data["kembali"] = "kapasitas"
+    kode, _, h = minta_mentah(server, _jalur_guru(_guru_a()), data=data, headers=headers)
+    assert kode == 303 and h["Location"] == "/admin/jadwal/kapasitas"
+    assert tetap.menunggu(_guru_a()) is None
+    assert minta_mentah(server, h["Location"], headers=headers)[0] == 200
+    assert minta_mentah(server, "/admin/ruang/keluar", data={}, headers=headers)[0] == 303
+    assert minta_mentah(server, JALUR, headers=headers)[0] == 404
+    assert minta_mentah(server, "/guru/jadwal-mengajar", headers=headers)[0] == 200
+
+
+def test_pintu_dan_kuki_panel_menolak_peran_lain(server, cookie):
+    kode, isi, h = minta_mentah(server, "/admin/masuk", data={"nama": AKUN_A[0], "sandi": AKUN_A[1]})
+    assert kode == 200 and "Set-Cookie" not in h and 'action="/admin/masuk"' in isi
+    salah = {"Cookie": "osn_guru=" + cookie}
+    assert minta_mentah(server, "/guru/ruang/akun", headers=salah)[0] == 401
+
 def _guru_a() -> str:
     return id_akun(AKUN_A)
 
