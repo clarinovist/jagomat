@@ -31,7 +31,7 @@ import lembaga_store as toko
 RUTE = "/admin/lembaga"
 JUDUL = "Lembaga"
 SUBJUDUL = "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin."
-KUNCI_QUERY = frozenset({"baru", ui.KUNCI_TINJAU_KOORDINATOR, "lembaga_id", "calon", "guru"})
+KUNCI_QUERY = frozenset({"baru", ui.KUNCI_TINJAU_KOORDINATOR, "lembaga_id", "calon", "guru", ui.KUNCI_DILEPAS})
 AKSI_POST = {
     "/admin/lembaga/buat": ui.AKSI_BUAT,
     "/admin/lembaga/anggota": ui.AKSI_TAMBAH,
@@ -50,6 +50,7 @@ def _sidik_koordinator(nama: str) -> str:
     """Sidik nama koordinator lama di metadata tinjauan (tanpa membocorkan nama)."""
     return hashlib.sha256(str(nama).casefold().encode("utf-8")).hexdigest()
 _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
+_POLA_ID_AKUN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 def nama_guru_aktif() -> tuple:
@@ -85,6 +86,22 @@ def _buka_buat(query: dict) -> bool:
     if query["baru"] != "1":
         raise ValueError("baru tidak sah")
     return True
+
+
+def _guru_dilepas(nilai: Optional[str], terikat: frozenset) -> Optional[ui.GuruDilepas]:
+    """`?dilepas=<id akun>` sesudah Lepas: banner menuju akun guru itu bila ia guru yang kini bebas lembaga.
+
+    Id dengan format asing ditolak (404 seperti parameter tak sah lain); id yang tidak lagi cocok (akun sudah dihapus,
+    bukan guru, atau sudah masuk lembaga lagi) cukup tanpa banner.
+    """
+    if nilai is None:
+        return None
+    if not _POLA_ID_AKUN.fullmatch(nilai):
+        raise ValueError("dilepas tidak sah")
+    akun = next((a for a in auth.muat_akun() if a.get("id_akun") == nilai), None)
+    if akun is None or akun.get("peran", "guru") != "guru" or akun["pengguna"] in terikat:
+        return None
+    return ui.GuruDilepas(akun["pengguna"], guru_ui.alamat_guru(nilai), bool(akun.get("dinonaktifkan")))
 
 
 class NamaTidakCocok(ValueError):
@@ -159,6 +176,7 @@ def tangani_get(penangan, jalur) -> bool:
             riwayat = _riwayat_tampil(kon, lembaga)
             sejak = lembaga_baca.tanggal_anggota(kon)
         calon = tuple(g for g in nama_guru_aktif() if g not in terikat)
+        dilepas = _guru_dilepas(query.get(ui.KUNCI_DILEPAS), terikat)
         token = _token_form(penangan, principal, lembaga, anak_guru)
     except ValueError:
         h._tidak_ada(penangan)
@@ -172,7 +190,7 @@ def tangani_get(penangan, jalur) -> bool:
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "lembaga",
         ui.halaman(lembaga, calon, token, buka_buat=buka_buat, anak_lembaga=anak_lembaga,
-                   riwayat=riwayat, sejak=sejak),
+                   riwayat=riwayat, sejak=sejak, dilepas=dilepas),
         penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
         aksi_header=ui.aksi_kepala(token),
     ), skrip=True)
@@ -348,11 +366,26 @@ def _jalankan(jalur: str, meta: dict, data: dict, oleh: str) -> None:
 
 
 def _tujuan_sukses(jalur: str, meta: dict) -> str:
-    """Tambah anggota dari detail guru (tinjauan `halaman`=guru) kembali ke detail guru itu; selain itu daftar Lembaga."""
+    """Tambah anggota dari detail guru (tinjauan `halaman`=guru) kembali ke detail guru itu; Lepas kembali ke Lembaga
+    dengan `?dilepas=<id akun>` (banner menuju akun guru itu); selain itu daftar Lembaga."""
     akun = meta.get("akun")
     if jalur.endswith("/anggota") and meta.get("halaman") == "guru" and type(akun) is str:
         return guru_ui.alamat_guru(akun) + "&pesan=lembaga"
+    if jalur.endswith("/lepas") and type(akun) is str:
+        return _tujuan_lepas(akun)
     return RUTE
+
+
+def _tujuan_lepas(guru: str) -> str:
+    """Lembaga + id akun guru yang baru dilepas. DB sudah commit: galat baca akun cukup kembali ke daftar polos."""
+    try:
+        akun = auth.cari_akun(guru)
+    except (ValueError, OSError):
+        return RUTE
+    id_akun = (akun or {}).get("id_akun")
+    if not isinstance(id_akun, str) or not _POLA_ID_AKUN.fullmatch(id_akun):
+        return RUTE
+    return "%s?%s=%s" % (RUTE, ui.KUNCI_DILEPAS, id_akun)
 
 
 def tangani_post(penangan, jalur) -> bool:

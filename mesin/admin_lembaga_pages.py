@@ -47,6 +47,33 @@ COPY_KOSONG = (
 )
 
 
+KUNCI_DILEPAS = "dilepas"
+COPY_DILEPAS = "%s sudah dilepas dari lembaga."
+COPY_DILEPAS_HAPUS = ('Loginnya belum dihapus. Untuk menghapusnya, buka akun guru ini lalu pilih '
+                      '"Tinjau penghapusan login" di kartu Tindakan.')
+LABEL_BUKA_AKUN = "Buka akun %s"
+
+
+@dataclass(frozen=True)
+class GuruDilepas:
+    """Guru yang baru dilepas (dari `?dilepas=`): nama, alamat detail akunnya, dan apakah akunnya nonaktif."""
+    nama: str
+    alamat: str
+    nonaktif: bool = False
+
+
+def banner_dilepas(guru: Optional[GuruDilepas]) -> str:
+    """Banner sesudah Lepas: hapus login ada di halaman akun guru, bukan di Lembaga (temuan uji 16 Des 2026).
+
+    Akun nonaktif tidak punya tombol hapus login, jadi petunjuk hapus hanya untuk akun aktif.
+    """
+    if guru is None:
+        return ""
+    petunjuk = "" if guru.nonaktif else " " + COPY_DILEPAS_HAPUS
+    return ('<p class="admin-pesan" role="status">%s <a class="admin-tautan" href="%s">%s</a></p>'
+            % (e(COPY_DILEPAS % guru.nama + petunjuk), e(guru.alamat), e(LABEL_BUKA_AKUN % guru.nama)))
+
+
 def teks_konfirmasi_lepas(guru: str, jumlah_anak: int) -> str:
     """Teks `confirm()` lepas anggota; menyebut bahwa anaknya tetap milik guru itu."""
     if jumlah_anak <= 0:
@@ -323,12 +350,13 @@ def _baris_anggota_baca(anggota: Tuple[str, ...], sejak: Optional[Mapping[str, s
 def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[TokenLembaga],
             *, buka_buat: bool = False, anak_lembaga: Optional[Mapping[int, int]] = None,
             riwayat: Optional[Mapping[int, Sequence[BarisRiwayat]]] = None,
-            sejak: Optional[Mapping[str, str]] = None) -> str:
+            sejak: Optional[Mapping[str, str]] = None, dilepas: Optional[GuruDilepas] = None) -> str:
     """``lembaga`` = [(baris, anggota)], ``calon`` = guru yang belum terikat.
 
     ``token`` None (sesi bukan cookie) = halaman hanya-baca tanpa form tulis.
     ``anak_lembaga`` = jumlah anak per id lembaga (None = jumlah tidak ditampilkan).
     riwayat = Riwayat aksi per id lembaga (None = kosong).
+    ``dilepas`` = guru yang baru dilepas (banner menuju akunnya), None = tanpa banner.
     """
     def jumlah(baris) -> Optional[int]:
         return None if anak_lembaga is None else anak_lembaga.get(int(baris["id"]))
@@ -340,7 +368,7 @@ def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[Toke
     else:
         isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG, aksi_kepala(token))
     catatan = '<p class="admin-meta admin-catatan-garis">%s</p>' % e(COPY_CATATAN)
-    return _form_buat(token, calon, buka_buat) + isi + catatan
+    return banner_dilepas(dilepas) + _form_buat(token, calon, buka_buat) + isi + catatan
 
 
 COPY_GALAT_JUDUL = "Lembaga tidak bisa dimuat"

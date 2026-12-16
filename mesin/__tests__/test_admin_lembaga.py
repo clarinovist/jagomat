@@ -286,7 +286,7 @@ def test_lepas_sukses_anak_tetap_milik_guru_tanpa_jejak_pindah(siap, caplog):
     id_admin = auth.cari_akun("Admin-C")["id_akun"]
     with caplog.at_level("WARNING", logger="admin_lembaga_http"):
         kode, _, tajuk = _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))
-    assert kode == 303 and tajuk["Location"] == "/admin/lembaga"
+    assert kode == 303 and tajuk["Location"] == "/admin/lembaga?dilepas=" + auth.cari_akun("guru-x1")["id_akun"]
     assert _keadaan(siap)[0][1] == ()
     assert (auth.BERKAS_SANDI.read_bytes(), admin_store.BAWAAN.read_bytes()) == sebelum_berkas
     assert _keadaan_anak(siap) == sebelum_anak              # nama, pemilik, dan jejak pindah identik
@@ -843,3 +843,47 @@ def test_copy_lembaga_ikut_mockup_dan_sandi_tetap_di_form():
     assert "Ketik nama lembaga untuk memastikan." in zona and "<label>Sandi admin<input" in zona
     assert tambah.index("Buat akun guru baru") < tambah.index(">Tambah</button>")
     assert "<label>Sandi admin<input" in tambah
+
+
+# --- Temuan uji 16 Des 2026: sesudah Lepas, admin tidak tahu hapus login ada di halaman akun guru ----------
+
+def _banner(isi):
+    cocok = re.search(r'<p class="admin-pesan" role="status">.*?</p>', isi, re.S)
+    return cocok.group(0) if cocok else ""
+
+
+def test_sesudah_lepas_banner_menaut_ke_akun_guru_yang_punya_tombol_hapus_login(siap):
+    id_akun = auth.cari_akun("guru-x1")["id_akun"]
+    kode, _, tajuk = _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))
+    assert kode == 303 and tajuk["Location"] == "/admin/lembaga?dilepas=" + id_akun
+    kode, isi, _ = _minta(siap, tajuk["Location"], cookie=siap.token)
+    banner = _banner(isi)
+    assert kode == 200 and "guru-x1 sudah dilepas dari lembaga." in banner
+    assert "Tinjau penghapusan login" in banner
+    assert 'href="/admin?section=guru&amp;id=%s"' % id_akun in banner
+    kode, detail, _ = _minta(siap, "/admin?section=guru&id=%s" % id_akun, cookie=siap.token)
+    assert kode == 200 and "aksi=account_login_delete&amp;id=%s" % id_akun in detail
+
+
+def test_banner_dilepas_tidak_tampil_tanpa_parameter_atau_untuk_guru_yang_masih_terikat(siap):
+    assert _banner(_halaman(siap)) == ""
+    masih = auth.cari_akun("guru-x1")["id_akun"]   # anggota Les Satu
+    pemilik = auth.cari_akun("guru-x2")["id_akun"]  # koordinator Les Dua
+    admin = auth.cari_akun("Admin-C")["id_akun"]
+    for id_akun in (masih, pemilik, admin, "akun_tidak_ada"):
+        kode, isi, _ = _minta(siap, "/admin/lembaga?dilepas=" + id_akun, cookie=siap.token)
+        assert kode == 200 and _banner(isi) == "", id_akun
+
+
+@pytest.mark.parametrize("nilai", ["", "akun%3Cb%3E", "a" * 65, "akun+1"])
+def test_banner_dilepas_id_format_asing_404(siap, nilai):
+    kode, _, _ = _minta(siap, "/admin/lembaga?dilepas=" + nilai, cookie=siap.token)
+    assert kode == 404
+
+
+def test_banner_dilepas_akun_nonaktif_tanpa_petunjuk_hapus_dan_nama_di_escape():
+    import admin_lembaga_pages as ui
+    nonaktif = ui.banner_dilepas(ui.GuruDilepas("<b>guru</b>", "/admin?section=guru&id=akun_x", nonaktif=True))
+    assert "&lt;b&gt;guru&lt;/b&gt; sudah dilepas dari lembaga." in nonaktif and "<b>" not in nonaktif
+    assert "Tinjau penghapusan login" not in nonaktif and 'href="/admin?section=guru&amp;id=akun_x"' in nonaktif
+    assert ui.banner_dilepas(None) == ""
