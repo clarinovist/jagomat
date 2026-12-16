@@ -68,8 +68,12 @@ def _jumlah_order() -> int:
     return keadaan_ledger()["pesanan_order"]
 
 
-def test_satu_klik_dari_halaman_orang_tua_membuat_pesanan_lalu_tampil_pembayaran(transfer, murid):
+@pytest.mark.parametrize("mandiri", [False, True])
+def test_satu_klik_dari_halaman_orang_tua_membuat_pesanan_lalu_tampil_pembayaran(transfer, murid, monkeypatch, mandiri):
     # Arrange
+    if mandiri:
+        transfer.server.pembayaran_runtime = None
+        monkeypatch.setenv("OSN_TRANSFER_PRODUKSI", "1")
     sesi = _cookie(transfer, murid)
     tok = _token_dari_form(_halaman_ortu(transfer, sesi))
 

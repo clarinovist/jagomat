@@ -54,6 +54,28 @@ def test_pesan_hasil_simpan_tampil_setelah_dialihkan(server, jadwal, aksi, pesan
     _kode, isi, _ = server.minta(tajuk["Location"], auth=AKUN_A)
 
     assert PESAN % pesan in isi
+    assert 'name="aksi"' not in _badan(isi)
+    assert ("Edit laporan" if aksi == "kirim" else "Lanjutkan mengisi") in isi
+    assert "Pecahan senilai" in isi
+
+
+def test_tambahan_ikut_laporan_dan_bisa_diedit(server, jadwal):
+    import guru_pertemuan_aturan as aturan
+    pid = jadwal["mini_a1"]
+    isian = _isian_peramban(_halaman(server, pid))
+    opsi = aturan.daftar_topik_jurnal()
+    catatan = {k: "Lancar." for k in isian if k.startswith("catatan")}
+    form = {**isian, **catatan, "aksi": "kirim", "materi": "Nilai tempat",
+            "tambahan_1": opsi[1], "tambahan_2": opsi[2]}
+    for buruk in (opsi[0], opsi[2], "asing"):
+        assert _kirim(server, pid, {**form, "tambahan_1": buruk})[0] == 400
+    assert _kirim(server, pid, form)[0] == 303
+    isi = _halaman(server, pid)
+    assert "Edit laporan" in isi and aturan.label_topik(opsi[2]) in isi
+    _, edit, _ = server.minta(_jalur(pid) + "?edit=1", auth=AKUN_A)
+    ulang = _isian_peramban(edit)
+    assert ulang["tambahan_1"] == opsi[1] and ulang["tambahan_2"] == opsi[2]
+    assert ulang["materi"] == "Nilai tempat"
 
 
 def test_lewat_batas_isi_hanya_dibaca_dengan_isian_terakhir(server, jadwal, jam):

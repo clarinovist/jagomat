@@ -296,6 +296,14 @@ def test_pesan_detail_guru_tak_dikenal_tanpa_banner(siap):
                                       "Guru dimasukkan ke lembaga."))
 
 
+def test_jadwal_ringkas_dan_per_hari():
+    import admin_guru_rumah_pages as halaman
+    teks = "Senin 09.00–12.00; Senin 13.00–16.00; Selasa 08.30–09.00"
+    assert halaman.ringkas_jam(teks) == "2 hari · 6 jam 30 menit"
+    html = halaman.jadwal_harian(teks)
+    assert html.count("Senin") == 1 and "13.00–16.00" in html and "Selasa" in html
+
+
 def test_daftar_guru_ringkas_jadwal_tetap_tanpa_500(siap, monkeypatch):
     """Jadwal tetap aktif mengubah teks di daftar Guru; pemanggilan ringkas_blok tidak boleh menjatuhkan halaman."""
     import guru_jadwal_tetap_aturan as tetap_aturan

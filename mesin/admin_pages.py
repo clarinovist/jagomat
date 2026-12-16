@@ -180,7 +180,7 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
     elif sid == "jadwal_private":
         pasangan.append((sinyal.private_menunggu, "pengajuan jadwal Private menunggu"))
     elif sid == "ketersediaan":
-        pasangan.append((sinyal.ketersediaan_menunggu, "izin guru menunggu keputusan"))
+        pasangan.append((sinyal.ketersediaan_menunggu, "jadwal atau izin guru menunggu keputusan"))
     elif sid == "pesan_wa":
         # Antrean pesan WhatsApp yang siap kirim (nomor + tautan orang tua ada); dihitung di cache sinyal.
         pasangan.append((sinyal.wa_siap, "pesan siap dikirim"))

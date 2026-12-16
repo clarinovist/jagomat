@@ -29,6 +29,9 @@ GERBANG, THTTP, BERKAS = "mesin/pesanan_transfer_gerbang.py", "mesin/pesanan_tra
 MULTI, PHTTP, TPAGES = "mesin/bukti_multipart.py", "mesin/pesanan_http.py", "mesin/pesanan_transfer_pages.py"
 
 KASUS = (
+    ("ledger-transfer-mandiri",
+     ((GERBANG, "with pesanan_transfer.buka(admin_store.BAWAAN):", "if True:"),),
+     (T + "test_pesanan_transfer_migrasi.py::test_transfer_mandiri_pasca_reset_menunggu_kedua_ledger",)),
     ("izin-transfer-mandiri",
      ((GERBANG, 'if os.environ.get("OSN_TRANSFER_PRODUKSI") != "1":', 'if False:'),),
      ("mesin/__tests__/test_pesanan_murid_http.py::test_transfer_mandiri_wajib_izin_produksi",)),

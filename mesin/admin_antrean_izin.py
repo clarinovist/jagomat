@@ -13,6 +13,7 @@ from typing import Callable, Optional, Tuple
 
 import guru_izin
 import guru_izin_aturan
+import guru_jadwal_tetap_aturan
 import guru_jadwal_tetap_dasar as tetap
 import guru_pengganti_tawar as gpt
 import jadwal_dasar as jd
@@ -97,7 +98,14 @@ def jumlah_tawaran_lewat_ingat(sekarang: float) -> int:
     return _aman("tawaran pengganti lewat batas ingat", lambda: _hitung_tawaran_lewat_ingat(sekarang))
 
 
-def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAntrean, ...]:
+def jumlah_perubahan() -> int:
+    """Hanya usulan guru aktif yang bisa diputus di halaman kapasitas."""
+    if not guru_jadwal_tetap_aturan.guru_jadwal_tetap_aktif():
+        return 0
+    return _aman("perubahan jadwal", lambda: len(set(tetap.menunggu_semua()).intersection(kb.guru_aktif())))
+
+
+def butir_guru(sekarang: float, menunggu: Optional[int] = None, *, perubahan=0, tanpa=None) -> Tuple[ItemAntrean, ...]:
     """Baris agregat grup Guru (urutan: izin menunggu, izin tanpa pengganti, tawaran); kosong bila tidak ada."""
     hasil = []
     menunggu = jumlah_izin_menunggu() if menunggu is None else menunggu
@@ -106,7 +114,12 @@ def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAnt
             "penting", "%d izin guru menunggu keputusan" % menunggu,
             "Setujui atau tolak izin guru di peta kapasitas. Sesi yang terdampak disusun setelah izin disetujui.",
             JALUR_PERLU_KEPUTUSAN, "Tinjau", utama=True))
-    tanpa = jumlah_izin_tanpa_pengganti(sekarang)
+    if perubahan:
+        hasil.append(ItemAntrean(
+            "penting", "%d perubahan jadwal tetap menunggu keputusan" % perubahan,
+            "Periksa perubahan jam mengajar dan pertemuan yang terdampak.",
+            JALUR_PERLU_KEPUTUSAN, "Tinjau", utama=True))
+    tanpa = jumlah_izin_tanpa_pengganti(sekarang) if tanpa is None else tanpa
     if tanpa:
         hasil.append(ItemAntrean(
             "penting", "%d sesi terdampak izin belum ada pengganti" % tanpa,

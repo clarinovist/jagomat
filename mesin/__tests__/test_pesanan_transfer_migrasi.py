@@ -29,6 +29,21 @@ def _versi(path):
         return kon.execute("PRAGMA user_version").fetchone()[0]
 
 
+def test_transfer_mandiri_pasca_reset_menunggu_kedua_ledger(tmp_path, monkeypatch):
+    import pesanan_transfer_gerbang as gerbang
+    path = _db(tmp_path, pesanan=False)
+    pesanan_rekening.migrasikan(path, sekarang=1)
+    monkeypatch.setattr(admin_store, "BAWAAN", path)
+    monkeypatch.setenv("OSN_TRANSFER_PRODUKSI", "1")
+    assert gerbang.merchant_transfer(None) is None
+    assert _status(path) == (False, False, True)
+    schema_pesanan.migrasikan(path)
+    assert gerbang.merchant_transfer(None) is None
+    assert _status(path) == (True, False, True)
+    pm.migrasikan(path, sekarang=2, termasuk_pesanan=True)
+    assert gerbang.merchant_transfer(None) == "transfer_manual"
+
+
 def test_memasang_transfer_dan_rekening_di_atas_pesanan(tmp_path, capsys):
     path = _db(tmp_path)
     awal = _versi(path)

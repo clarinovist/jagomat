@@ -53,13 +53,13 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
-  pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya.
+  pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya. Laporan sesi memakai satu topik utama untuk statistik dan maksimal dua tambahan untuk orang tua. Setelah disimpan, ringkasan mengarah ke Lanjutkan mengisi atau Edit laporan.
 - **Penjualan dan pembayaran:** Peta Kemampuan mendukung transfer manual tanpa Midtrans bila server mengizinkan dan ledger siap. Paket Belajar, langganan Latihan Harian, Private dan Mini
   Class, Paket Lomba per event (penuh atau upgrade dari les Private; lunas menyalakan Mode Lomba sampai hari H; admin bisa memberi akses gratis beralasan, guru hanya memantau), transfer rekening dengan verifikasi admin, dan halaman Pembayaran bersama.
 - **Admin:** menu berkelompok (Hari ini, Pembayaran, Anak & orang tua, Guru, Harga & rekening,
   Lembaga, Konten, Kurikulum, Pengaturan layanan, Riwayat, Laporan). Daftar sakelar dan
   nilainya di [katalog sakelar](katalog-sakelar.md); siapa melihat apa di
-  [matriks akses](matriks-akses.md).
+  [matriks akses](matriks-akses.md). Ketersediaan guru menghitung izin, perubahan jadwal tetap dan sesi tanpa pengganti. ID event lomba dibuat dari nama dengan akhiran angka bila diperlukan.
 - Akses awal **nonkomersial**. Fondasi paket/pembayaran tidak berarti trial,
   kampanye, checkout v2, refund atau penegakan paket telah dibuka.
 

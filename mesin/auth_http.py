@@ -93,7 +93,9 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
     lanjut = tujuan_lanjut(lanjut)
     tujuan = f"/{panel}/masuk" if panel else "/masuk"
     sapaan = _sapaan_masuk()
+    petunjuk = COPY_PETUNJUK_NAMA
     if panel:
+        petunjuk = f"Gunakan nama pengguna akun {panel}."
         sapaan = sapaan.replace("AKUN BELAJARMU", "PANEL " + panel.upper())
         sapaan += '<p class="masuk-petunjuk-st">Sesi panel terpisah. Keluar dari tiap panel sebelum menyerahkan perangkat.</p>'
     isian_lanjut = (
@@ -143,7 +145,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
           <label for="nama">Nama pengguna</label>
           <input type="text" id="nama" name="nama" autocomplete="username"
                  aria-describedby="petunjuk-nama" required>
-          <p class="masuk-petunjuk-st" id="petunjuk-nama">{html.escape(COPY_PETUNJUK_NAMA)}</p>
+          <p class="masuk-petunjuk-st" id="petunjuk-nama">{html.escape(petunjuk)}</p>
         </div>
         <div class="masuk-field-st">
           <label for="sandi">Kata sandi</label>
@@ -153,7 +155,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
           Masuk <span aria-hidden="true">→</span>
         </button>
       </form>
-      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{_pintu_daftar()}
+      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{"" if panel else _pintu_daftar()}
     </section>
   </div>
 </main>
@@ -267,6 +269,8 @@ def proses_masuk(penangan, data: dict) -> None:
     penangan.send_header("Set-Cookie", penangan._set_cookie(token))
     # Jangan biarkan akun lama dengan peran sama muncul kembali setelah keluar.
     if panel:
+        # Penanda tanpa token agar /masuk hanya menghapus kuki panel yang pernah dipasang.
+        penangan.send_header("Set-Cookie", f"panel_{panel}=1; Path=/; Max-Age={sessions.TTL_DETIK}; HttpOnly; SameSite=Lax")
         try:
             lama = http.cookies.SimpleCookie(penangan.headers.get("Cookie", "")).get("osn_sesi")
         except http.cookies.CookieError:
@@ -274,9 +278,10 @@ def proses_masuk(penangan, data: dict) -> None:
         utama = sessions.ambil_principal(lama.value) if lama else None
         if utama and utama.peran == panel:
             penangan.send_header("Set-Cookie", "osn_sesi=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
-    elif principal.peran in ("admin", "guru"):
+    elif principal.peran in ("admin", "guru") and f"panel_{principal.peran}=1" in penangan.headers.get("Cookie", ""):
         peran = principal.peran
         penangan.send_header("Set-Cookie", f"osn_{peran}=; Path=/{peran}; Max-Age=0; HttpOnly; SameSite=Lax")
+        penangan.send_header("Set-Cookie", f"panel_{peran}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()
 
@@ -316,6 +321,8 @@ def tangani_post(penangan, jalur: str) -> bool:
     panel = getattr(penangan, "panel", "")
     penangan.send_header("Location", ("/" + panel if panel else "") + RUTE_SESUDAH_KELUAR)
     penangan.send_header("Set-Cookie", penangan._set_cookie(None))
+    if panel:
+        penangan.send_header("Set-Cookie", f"panel_{panel}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()
     return True

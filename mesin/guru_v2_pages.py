@@ -1116,6 +1116,21 @@ def _laporan_baca_saja(tampilan: Mapping) -> str:
 
 def _laporan_isian(tampilan: Mapping, kartu_pengganti: str) -> str:
     import guru_pertemuan_pages as pert
+    catatan = tampilan["catatan"]
+    terkirim = catatan["status"] == "terkirim"
+    if not tampilan.get("edit") and (terkirim or (catatan["status"] == "draf" and tampilan.get("pesan"))):
+        aksi = "Edit laporan" if terkirim else "Lanjutkan mengisi"
+        status = "Ringkasan laporan" if tampilan.get("pesan") else pert.COPY_STATUS[catatan["status"]]
+        waktu = waktu_wib(catatan.get("dibuat"))
+        tugas = tampilan.get("tugas")
+        info = pert._bagian_tugas(tugas) if tugas and not tugas["bisa_pilih"] else ""
+        anak = "".join(pert._baris_baca_saja(a) for a in tampilan["anggota"])
+        return (S.kartu(
+            f'<h3>{_e(status)}</h3><p>{_e(waktu)}</p>'
+            f'<p>Topik utama · {_e(pert._label_topik(tampilan))}</p><ul>{anak}</ul>'
+            + pert.isi_pratinjau(tampilan, ringkasan=True) + info
+            + S.tombol(aksi, tampilan["aksi_form"] + "?edit=1"))
+            + kartu_pengganti + _laporan_belum(tampilan.get("belum_diisi") or ()))
     return (
         '<div class="%sgrid2"><div class="%skolom">' % (P, P)
         + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, pert._form(tampilan, v2=True)))

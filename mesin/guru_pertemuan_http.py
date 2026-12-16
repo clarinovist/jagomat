@@ -44,6 +44,8 @@ PANJANG_HANDLE = 16
 POLA_ID = re.compile(r"[1-9][0-9]{0,17}")  # 1 sampai 18 digit tanpa nol di depan; selalu di bawah batas INTEGER
 KUNCI_TOKEN = "token"
 KUNCI_TOPIK = "topik"
+TAMBAHAN = ("tambahan_1", "tambahan_2")
+AWALAN_TOPIK = "Topik tambahan · "
 AWALAN_ANAK = "anak_"
 KUNCI_AKSI = "aksi"
 KUNCI_MATERI = "materi"
@@ -184,8 +186,17 @@ def _catatan_form(terkini: Dict[int, dict]) -> dict:
     """Materi, catatan kelompok, dan status untuk form. Semua anak dalam satu pertemuan memakai status yang sama."""
     if not terkini:
         return {"materi": "", "kelompok": "", "status": None}
-    keadaan = next(iter(terkini.values()))
-    return {"materi": "\n".join(keadaan["materi"]), "kelompok": keadaan["catatan_kelompok"] or "",
+    keadaan = max(terkini.values(), key=lambda baris: baris.get("id", 0))
+    materi = list(keadaan["materi"])
+    tambahan = []
+    if materi and materi[-1].startswith(AWALAN_TOPIK):
+        opsi = {label: kode for kode, label in _opsi_topik()}
+        nama = materi[-1][len(AWALAN_TOPIK):].split(" · ")
+        if len(nama) <= 2 and all(n in opsi for n in nama):
+            tambahan = [opsi[n] for n in nama]
+            materi.pop()
+    return {"materi": "\n".join(materi), "kelompok": keadaan["catatan_kelompok"] or "",
+            "tambahan": tambahan, "dibuat": keadaan.get("dibuat"),
             "status": keadaan["status"]}
 
 
@@ -212,6 +223,7 @@ def _tampilan_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str]
         "topik_terkini": keadaan["topik"],
         "opsi_topik": _opsi_topik(),
         "catatan": _catatan_form(catatan),
+        "edit": urllib.parse.parse_qs(urllib.parse.urlparse(penangan.path).query).get("edit") == ["1"],
         "aksi_form": f"{RUTE_PREFIX}{pertemuan['id']}" if bisa_isi else None,
         "token": _buat_token(principal, penangan._ambil_token(), pertemuan["id"]) if bisa_isi else None,
         "pesan": pesan,
@@ -320,6 +332,8 @@ def _kunci_form_sah(data: dict, peta: Dict[str, str], kelompok: bool, tugas_berl
     ada_aksi = KUNCI_AKSI in data
     wajib = _kunci_wajib(peta, kelompok, ada_aksi)
     izin = wajib | {KUNCI_AKSI} | ({tugas.KUNCI_TUGAS} if tugas_berlaku else set())
+    if ada_aksi:
+        izin = izin.union(TAMBAHAN)
     kunci = set(data)
     return kunci <= izin and wajib <= kunci
 
@@ -347,11 +361,21 @@ def _baris_catatan(principal, pertemuan: dict, data: dict, peta: Dict[str, str],
     status = AKSI_KE_STATUS.get(data[KUNCI_AKSI])
     if status is None:
         raise ValueError("Aksi catatan tidak dikenal.")
+    materi = catatan_aturan.baca_materi(data[KUNCI_MATERI])
+    tambahan = [data[k] for k in TAMBAHAN if data.get(k)]
+    if tambahan:
+        if any(not aturan.topik_sah(t) for t in tambahan) or len(set([data[KUNCI_TOPIK], *tambahan])) != len(tambahan) + 1:
+            raise ValueError("Pilih topik yang berbeda dari daftar.")
+        if status == catatan_aturan.STATUS_TERKIRIM and not materi:
+            raise ValueError("Isi materi yang dibahas sebelum mengirim.")
+        if len(materi) >= catatan_aturan.MAKS_MATERI_BARIS:
+            raise ValueError("Dengan topik tambahan, isi maksimal empat baris materi.")
+        materi.append(AWALAN_TOPIK + " · ".join(aturan.label_topik(t) for t in tambahan))
     siswa_per_order = {a["order_id"]: a["siswa_id"] for a in pertemuan["anggota"]}
     catatan_anak = {siswa_per_order[order_id]: data[AWALAN_CATATAN + handle] for handle, order_id in peta.items()}
     return catatan_dasar.bentuk_baris(
         pertemuan_ref=pertemuan["kunci"], mulai=pertemuan["mulai"], pertemuan_ke=pertemuan["ke"],
-        guru_akun=principal.id_akun, materi=catatan_aturan.baca_materi(data[KUNCI_MATERI]),
+        guru_akun=principal.id_akun, materi=materi,
         catatan_anak_ortu=catatan_anak,
         catatan_kelompok=data[KUNCI_CATATAN_KELOMPOK] if kelompok else None,
         status=status, dibuat=kini,
@@ -397,7 +421,8 @@ def _buat_tugas(penangan, principal, rencana: dict, kini: str) -> bool:
     except gtb.GalatBuat as galat:
         _log.warning("tugas pertemuan gagal dibuat: %s", galat.kode)
         _kirim_tolak(penangan, 503, JUDUL_TUGAS_BELUM,
-                     f"{TEKS_CATATAN_SUDAH_TERSIMPAN} {gth.STATUS_GALAT_BUAT[galat.kode][1]}")
+                     f"{TEKS_CATATAN_SUDAH_TERSIMPAN} {gth.STATUS_GALAT_BUAT[galat.kode][1]} "
+                     "Buka Edit laporan dan pilih kembali tugas. Anak yang sudah mendapat tugas tidak akan mendapat duplikat.")
         return False
     return True
 

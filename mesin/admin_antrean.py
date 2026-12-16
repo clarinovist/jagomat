@@ -398,7 +398,10 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     jumlah_wa = len(wa_siap)
     wa = admin_antrean_wa.butir(wa_siap, sekarang)
     izin_menunggu = admin_antrean_izin.jumlah_izin_menunggu()
-    guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu) + admin_antrean_murid_baru.butir(sekarang)
+    perubahan = admin_antrean_izin.jumlah_perubahan()
+    tanpa = admin_antrean_izin.jumlah_izin_tanpa_pengganti(sekarang)
+    guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu, perubahan=perubahan, tanpa=tanpa)
+    guru += admin_antrean_murid_baru.butir(sekarang)
     semua = _urutkan_tingkat(transfer + harian + kelas + lomba + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
     menunggu_semua = len(transfer) + len(harian) + len(kelas) + len(lomba)
     mendesak = total_operasi + menunggu_semua
@@ -410,6 +413,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         total=len(wa) + len(guru) + menunggu_semua + total_operasi + len(backup) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
         wa_siap=jumlah_wa,
         izin_menunggu=izin_menunggu,
+        jadwal_menunggu=perubahan + tanpa,
         mendesak=mendesak,
         layanan_tersedia=tersedia,
         bukti_backup=bukti,

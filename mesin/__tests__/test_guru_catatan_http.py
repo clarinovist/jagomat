@@ -589,8 +589,11 @@ def test_kirim_ulang_mini_hanya_membuat_untuk_anak_yang_belum(server, jadwal, ge
     assert gagal_untuk not in sudah  # anak yang sudah dibuat sebelum galat (bergantung urutan form) tetap bertugas
 
     monkeypatch.setattr(gtb, "buat_untuk_pertemuan", asli)
-    kode, _isi, _ = _kirim(server, jadwal["mini_a1"], _form_tugas(_halaman(server, jadwal["mini_a1"]),
-                                                                    kelompok=KELOMPOK))
+    pid = jadwal["mini_a1"]
+    assert "Edit laporan" in _halaman(server, pid)
+    kode_edit, edit, _ = server.minta(_jalur(pid) + "?edit=1", auth=AKUN_A)
+    assert kode_edit == 200
+    kode, _isi, _ = _kirim(server, pid, _form_tugas(edit, kelompok=KELOMPOK))
     assert kode == 303
     for siswa in anggota:
         assert len(gtd.daftar_siswa(siswa)) == 1 and len(_sesi_aktif_anak(siswa)) == 1

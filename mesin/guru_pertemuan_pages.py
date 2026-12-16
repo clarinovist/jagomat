@@ -23,7 +23,7 @@ COPY_TOPIK_KOSONG = "Pilih topik"
 COPY_BELUM_DICATAT = "Belum dicatat"
 COPY_AKSES_HABIS = "Akses habis"
 COPY_MATERI = "Materi yang dibahas"
-COPY_MATERI_BANTU = "Satu baris satu materi, maksimal lima. Tampil di halaman orang tua setelah dikirim."
+COPY_MATERI_BANTU = "Satu baris satu materi, maksimal lima atau empat jika ada topik tambahan. Orang tua melihatnya setelah dikirim."
 COPY_CATATAN_KELOMPOK = "Catatan materi kelompok (sama untuk semua orang tua)"
 COPY_CATATAN_ANAK = "Catatan untuk {nama} dan orang tua"
 COPY_DRAF = "Simpan draf"
@@ -241,18 +241,34 @@ def _pilih_topik(tampilan: dict, *, v2: bool) -> str:
             f'<select id="topik" name="topik" required>{_opsi_topik(tampilan["opsi_topik"], terpilih)}</select>')
 
 
+def _tambahan(tampilan):
+    terpilih = list(tampilan["catatan"].get("tambahan", ()))
+    bidang = []
+    for nomor, nilai in enumerate((terpilih + ["", ""])[:2], 1):
+        opsi = "".join('<option value="%s"%s>%s</option>' %
+                       (_e(kode), " selected" if kode == nilai else "", _e(label))
+                       for kode, label in tampilan["opsi_topik"])
+        bidang.append(f'<label>Topik tambahan {nomor}<select name="tambahan_{nomor}">'
+                      f'<option value="">Tidak ada</option>{opsi}</select></label>')
+    buka = " open" if terpilih else ""
+    return (f'<details{buka}><summary>Tambah topik lain (opsional)</summary>'
+            '<p>Pilih hingga dua topik untuk laporan orang tua. Statistik mengikuti topik utama. '
+            'Jika dipilih, tersisa empat baris materi.</p>' + "".join(bidang) + '</details>')
+
+
 def _form(tampilan: dict, *, v2: bool = False) -> str:
     anak = "".join(_fieldset_anak(a) for a in tampilan["anggota"])
     return (f'<form class="pertemuan-form-st" method="post" action="{_e(tampilan["aksi_form"])}">'
             f'<input type="hidden" name="token" value="{_e(tampilan["token"])}">'
             f'{_pilih_topik(tampilan, v2=v2)}'
+            f'{_tambahan(tampilan)}'
             f"{_bagian_materi(tampilan['catatan'], tampilan['jenis'])}"
             f"{anak}"
             f"{_bagian_tugas(tampilan.get('tugas'), v2=v2)}"
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
-def isi_pratinjau(tampilan: dict) -> str:
+def isi_pratinjau(tampilan: dict, *, ringkasan=False) -> str:
     """Isi "Yang dilihat orang tua" dari isian tersimpan (materi + catatan per anak); tanpa data anak lain.
 
     Hanya teks yang sudah tersimpan di halaman ini (bukan isian yang belum disimpan); Mini menunjukkan materi kelompok
@@ -260,6 +276,10 @@ def isi_pratinjau(tampilan: dict) -> str:
     """
     catatan = tampilan["catatan"]
     bagian = []
+    if catatan.get("tambahan"):
+        opsi = dict(tampilan["opsi_topik"])
+        bagian.append("<p><strong>Topik tambahan</strong> " +
+                      " · ".join(_e(opsi[k]) for k in catatan["tambahan"]) + "</p>")
     materi = catatan["materi"].strip()
     if materi:
         bagian.append(f'<p><strong>Materi yang dibahas:</strong> {_e(materi)}</p>')
@@ -271,6 +291,8 @@ def isi_pratinjau(tampilan: dict) -> str:
             bagian.append(f'<p><strong>Catatan untuk orang tua {_e(anak["nama"])}:</strong> {_e(teks)}</p>')
     if not bagian:
         bagian.append(f'<p>{_e(COPY_PRATINJAU_KOSONG)}</p>')
+    if ringkasan:
+        return "".join(bagian)
     return f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}'
 
 

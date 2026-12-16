@@ -155,13 +155,46 @@ def _sinyal(baris: B.BarisGuru) -> str:
     return _chip(B.LABEL_SINYAL.get(baris.sinyal, baris.sinyal), B.NADA_SINYAL.get(baris.sinyal, "netral"))
 
 
+def _per_hari(teks):
+    hari = {}
+    for blok in teks.split("; "):
+        nama, _, jam = blok.partition(" ")
+        hari.setdefault(nama, []).append(jam)
+    return hari
+
+
+def jadwal_harian(teks):
+    return "<br>".join("%s %s" % (e(hari), " · ".join(e(j) for j in jam))
+                       for hari, jam in _per_hari(teks).items())
+
+
+def ringkas_jam(teks):
+    """Ringkas blok WIB kanonik dari ringkas_blok."""
+    if not teks or teks == B.COPY_TANPA_JADWAL:
+        return B.COPY_TANPA_JADWAL
+    hari = _per_hari(teks)
+    total = 0
+    for daftar in hari.values():
+        for blok in daftar:
+            try:
+                awal, akhir = blok.split("–")
+                jam, menit = map(int, awal.split("."))
+                jam2, menit2 = map(int, akhir.split("."))
+            except ValueError:
+                return teks
+            total += 60 * (jam2 - jam) + menit2 - menit
+    jam, menit = divmod(total, 60)
+    durasi = " ".join(x for x in (f"{jam} jam" if jam else "", f"{menit} menit" if menit else "") if x)
+    return f"{len(hari)} hari · {durasi}"
+
+
 def _jadwal_cell(baris: B.BarisGuru, tersedia: bool) -> str:
     if not tersedia:
         return '<span class="admin-redup">\u2014</span>'
     teks = baris.jadwal or B.COPY_TANPA_JADWAL
     if teks == B.COPY_TANPA_JADWAL:
         return '<span class="admin-redup">%s</span>' % e(teks)
-    return e(teks)
+    return jadwal_harian(teks)
 
 
 def _terakhir_cell(baris: B.BarisGuru, gagal: bool) -> str:
@@ -503,11 +536,11 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
     peringatan = _perlu_perhatian(data, boleh_aksi=boleh_aksi)
     stat = '<div class="admin-grid-stat">%s</div>' % "".join((
         _stat("Anak dipegang", "%d" % data.total_anak, "%d Private · %d Mini" % (baris.jumlah_privat, baris.jumlah_mini)),
-        _stat("Jadwal tetap", data.jadwal or B.COPY_TANPA_JADWAL,
+        _stat("Jadwal tetap", ringkas_jam(data.jadwal).replace(" jam", "\u00a0jam").replace(" menit", "\u00a0menit"),
               ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
               else "belum diatur",
-              '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Ubah jam</a>'
-              % e(RUTE_KETERSEDIAAN)),
+              '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s&amp;tab=kelas">Lihat jadwal</a>'
+              % e(alamat_guru(data.guru.id_akun))),
         _stat_pekan(data.pekan),
         _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
     ))
@@ -582,7 +615,7 @@ def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
             '<dt>Usulan menunggu</dt><dd>%s</dd></dl>'
             '<p class="admin-meta"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Buka Ketersediaan guru</a> '
             'untuk melihat dan mengubah grid minggu.</p>'
-            % (e(data.jadwal or B.COPY_TANPA_JADWAL), "Ya" if data.jadwal_menunggu else "Tidak",
+            % (jadwal_harian(data.jadwal) if data.jadwal else e(B.COPY_TANPA_JADWAL), "Ya" if data.jadwal_menunggu else "Tidak",
                e(RUTE_KETERSEDIAAN))
         )
     return (_kartu("Kelas yang diajar", _form_kelas(data, kelas_token)) + _kartu_pekan(data)

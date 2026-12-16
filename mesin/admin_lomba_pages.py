@@ -272,7 +272,9 @@ def _pilihan_target(nilai: str) -> str:
 def _pilihan_isian_latihan(nilai: Mapping) -> str:
     """Isian Latihan per event sebagai radio 0 sampai 3, sesudah durasi Latihan (urutan mockup)."""
     return _pilihan_angka("Isian di Latihan", st.KUNCI_ISIAN_LATIHAN, nilai[st.KUNCI_ISIAN_LATIHAN],
-                          *PK.ISIAN_LATIHAN_RENTANG)
+                          *PK.ISIAN_LATIHAN_RENTANG,
+                          "Pilih jumlah soal isian dari 10 soal latihan. Pilihan 2 berarti 2 isian dan 8 pilihan ganda. "
+                          "Berlaku untuk sesi baru pada bank dengan komposisi yang bisa diatur.")
 
 
 def _pilihan_isian_simulasi(nilai: Mapping) -> str:
@@ -348,8 +350,7 @@ def _form_isian(nilai: Mapping, token: str, action: str, tombol_html: str, id_ba
     """Form ubah (`id_baru` None) atau buat (`id_baru` berisi nilai awal field id)."""
     id_field = ""
     if id_baru is not None:
-        id_field = ('<label>Id event (huruf kecil, angka, garis bawah)<input type="text" name="id" '
-                    'value="%s" pattern="[a-z0-9_]{3,64}" required></label>' % e(id_baru))
+        id_field = _hidden("id", "") + '<p class="admin-meta">ID event dibuat otomatis dari nama event.</p>'
     return ('<form method="post" action="%s" class="admin-form-bagian admin-form-pendek">%s%s%s'
             '%s</form>'
             % (action, _hidden("token", token), id_field, _field_isian(nilai), tombol_html))

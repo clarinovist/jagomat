@@ -263,6 +263,8 @@ def _post_baru(penangan, principal, sesi: str, data: Mapping) -> None:
     isian = _isian_form(data)
     status = _status_simpan(data)
     try:
+        if isian.get("id") == "":
+            isian["id"] = store.id_otomatis(isian.get("nama", ""))
         nilai = store.periksa_isian(isian, dengan_id=True)
         store.buat_event(nilai, principal.pengguna, _kini(), status or store.STATUS_DRAF)
     except store.IsianTolak as galat:

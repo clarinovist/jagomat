@@ -278,6 +278,17 @@ def test_ubah_isian_salah_ditolak_400_tanpa_mengubah_baris(server, nama_kasus, u
 
 # --- buat ---------------------------------------------------------------------------------------
 
+def test_id_otomatis_dan_petunjuk_latihan(server):
+    cookie = _cookie_admin(server)
+    for slug in ("final_2026_level_1", "final_2026_level_1_2"):
+        rute = f"{RUTE}/baru"
+        isi = _get(server, rute, cookie)[1]
+        assert "8 pilihan ganda" in isi and 'type="hidden" name="id"' in isi
+        data = _isian(token=_token_form(isi, rute), id="", nama="Final 2026 - Level 1")
+        kode, _, h = _post(server, rute, cookie, data)
+        assert kode == 303 and h["Location"] == f"{RUTE}/{slug}?hasil=dibuat"
+
+
 def test_buat_event_baru_berstatus_draf_dengan_isian_dari_konstanta(server):
     # Arrange
     cookie = _cookie_admin(server)

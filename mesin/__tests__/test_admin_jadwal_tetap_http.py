@@ -930,11 +930,14 @@ def test_setujui_dari_kartu_perlu_keputusan_memutus_lalu_kembali_ke_peta(
         _hidupkan_kartu_keputusan(monkeypatch, tmp_path)
     usulan_id = _usul(_guru_a(), BLOK_SENIN)
     isian = _form_putus(_halaman(server, "/admin/jadwal/kapasitas", cookie), usulan_id, "setuju")
+    import admin_antrean_izin
+    assert admin_antrean_izin.jumlah_perubahan() == 1
     assert isian["kembali"] == "kapasitas"
 
     kode, _isi, tajuk = minta_admin(server, _jalur_guru(_guru_a()), cookie, isian)
 
     assert kode == 303 and lokasi(tajuk) == "/admin/jadwal/kapasitas"
     assert tetap.menunggu(_guru_a()) is None
+    assert admin_antrean_izin.jumlah_perubahan() == 0
     riwayat = tetap.riwayat(_guru_a(), batas=tetap.BATAS_RIWAYAT_BAWAAN)
     assert riwayat[0]["putusan"] == "setuju"
