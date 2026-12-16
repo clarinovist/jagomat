@@ -1,6 +1,4 @@
 """Respons akun nyata: hash CSP exact, GET/POST, dan consent tanpa efek samping."""
-import base64
-import hashlib
 import re
 
 import pytest
@@ -9,6 +7,7 @@ import admin_store
 import policy_schema
 import policy_store
 import sensor_http
+from csp_test_kit import assert_skrip_inline_berhash, assert_tanpa_handler_inline
 from http_test_kit import ServerUji, SANDI_GURU
 from test_subscription_http import FormParser
 
@@ -23,11 +22,11 @@ def server(tmp_path, monkeypatch):
 
 
 def cek_header(body, headers):
-    scripts = re.findall(r'<script>(.*?)</script>', body, re.S)
-    assert len(scripts) == 1
-    digest = base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode()
+    scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', body, re.S | re.I)
+    assert scripts
+    assert_skrip_inline_berhash(headers, body)
+    assert_tanpa_handler_inline(body)
     csp = headers['Content-Security-Policy']
-    assert "script-src 'sha256-" + digest + "'" in csp
     assert "default-src 'none'" in csp and 'https:' not in csp
     assert headers['Cache-Control'] == 'no-store'
     assert headers['Referrer-Policy'] == 'no-referrer'
