@@ -2,7 +2,7 @@
 
 ### Prasyarat transfer Peta tanpa Midtrans (belum dirilis)
 
-Periksa dahulu dengan koneksi baca-saja ke DB admin bahwa `schema_pesanan.validasi` dan `schema_transfer.validasi` keduanya benar serta rekening publik tersedia. Setelah reset 15 Desember kedua ledger belum terpasang. Jika belum ada, perlukan izin operasi data, backup terverifikasi, gladi di salinan, hold dan migrasi eksplisit dengan `pesanan_transfer_migrasi.py --database <salinan-atau-target-terverifikasi> --termasuk-pesanan`. Ulangi validasi dan cek FK serta idempotensi sebelum membuka akses. Jangan membuka bila skema parsial. Pulihkan bundle saat hold jika migrasi gagal.
+Periksa dahulu dengan koneksi baca-saja ke DB admin bahwa `schema_pesanan.validasi` dan `schema_transfer.validasi` keduanya benar serta rekening publik tersedia. Kedua ledger dipasang ulang 16 Des 2026 10:28 WIB (lihat operasi pulihkan skema di bawah); yang tersisa untuk transfer Peta adalah env `OSN_TRANSFER_PRODUKSI` (belum ada di container) dan rekening publik. Jika belum ada, perlukan izin operasi data, backup terverifikasi, gladi di salinan, hold dan migrasi eksplisit dengan `pesanan_transfer_migrasi.py --database <salinan-atau-target-terverifikasi> --termasuk-pesanan`. Ulangi validasi dan cek FK serta idempotensi sebelum membuka akses. Jangan membuka bila skema parsial. Pulihkan bundle saat hold jika migrasi gagal.
 
 Aktifkan `OSN_TRANSFER_PRODUKSI=1` hanya di konfigurasi server produksi saat rilis berizin. Pastikan kedua sakelar aktif dan rekening terbaca tanpa mencetak nilainya. Periksa gerbang transfer dan status QRIS secara terpisah tanpa transaksi nyata. Untuk membatalkan izin mandiri, cabut variabel dan buat ulang container lewat prosedur rilis. Pertahankan ledger.
 
@@ -19,6 +19,22 @@ cadangan lebih lama `/opt/osn/osn-deploy.bak-20261203T074254`), jadi sumbernya t
 mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan deployer tetap
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
+
+## Pulihkan skema admin-control.db setelah reset — 16 Desember 2026 10:28 WIB
+
+**Sifat:** operasi data, bukan rilis. Image tetap 377dd9ba. Izin Pemilik 16 Des ("langsung di server produksi"); gladi di
+salinan **dilewati atas keputusan Pemilik**; tanpa hold (kit hold masih Caddy, nginx dipakai tenant lain, trafik hampir nol).
+**Sebab:** reset 15 Des hanya menjalankan `database.siapkan` + `admin_store.siapkan`, jadi semua validator skema migrator
+False dan tujuh layar fail-closed (`/murid/paket`, penempatan, Kelompok Mini, Jadwal Private, Ketersediaan guru
+[`StoreBelumSiap`], Profil guru, pesanan Peta). **Langkah:** backup online `20261216-102729` (status ok, `admin-control.db`
+integrity ok, sha256 `d09dd9db…`), lalu `docker exec osn-mesin python /app/<x>.py --database /data/admin-control.db` berurutan:
+`pesanan_transfer_migrasi --termasuk-pesanan` → purna → kelas → jadwal → tagihan → harga → refund → refund_nominal →
+pengembalian_kelas → `profil_guru_settings`; semua exit 0. **Verifikasi:** 11 validator True, integrity ok, foreign_key_check
+0, tabel 36 → 68, jalankan ulang 10 migrator exit 0 (idempoten), pemilik berkas tetap 10001, container healthy, smoke `/` 200,
+`/akun` 401, `/murid/` 303. **Belum:** layar admin belum dilihat ulang oleh Pemilik; `OSN_TRANSFER_PRODUKSI` belum dipasang
+(pesanan Peta tetap "Belum dibuka"); di luar scope dan belum dipasang: `paket_*`, `sensor_*`, `policy_receipt`,
+`kuota_pendamping_*`, tabel tambahan `latihan.db`. **Recovery:** hentikan container → salin `admin-control.db` dari bundle
+(10001:10001, 0600) → hapus -wal/-shm basi → jalankan → cek health.
 
 ## Reset data menyeluruh "mulai dari nol" — 15 Desember 2026 malam
 
@@ -55,8 +71,9 @@ Salinan dibuang setelah lulus. Dua percobaan gladi gagal lebih dulu dan diperbai
 migrasi.
 
 **Keadaan akhir (terverifikasi):** akun 2 (`jagomat` admin, `koordinator` guru); siswa 0, sesi 0,
-jawaban 0, snapshot 0; lembaga 1 (jurnal 1); tabel uang/jadwal lama tidak ada karena dibuat lazy
-(`transfer_tagihan` belum ada). Publik: `/` 200, `/akun` 401, `/murid/` 303 → `/masuk`, `/masuk` 200,
+jawaban 0, snapshot 0; lembaga 1 (jurnal 1); tabel uang/jadwal lama tidak ada (`transfer_tagihan` belum ada). **Koreksi 16 Des:** tabel ini
+**tidak** dibuat lazy; skema `pesanan_*`, `transfer_*`, `kelas_*`, `jadwal_*`, dst. hanya dipasang migrator operator, jadi
+seed reset berikutnya wajib menjalankan rantai migrator di bawah. Publik: `/` 200, `/akun` 401, `/murid/` 303 → `/masuk`, `/masuk` 200,
 `/daftar` 200 (form anak), `/daftar?peran=guru` 200; login admin ke `/admin/lembaga` dan
 `/admin/sakelar` 200. Gerbang pendaftaran anak kembali `ANAK` tanpa rilis, karena lembaga antrean
 kembali **id 1** (env `OSN_LEMBAGA_ANTREAN=1` tidak diubah).
