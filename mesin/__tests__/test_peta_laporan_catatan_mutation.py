@@ -21,6 +21,7 @@ W = "mesin/__tests__/test_peta_laporan_catatan_http.py::"
 TOKO = "mesin/peta_laporan_store.py"
 HTTP = "mesin/peta_laporan_guru_http.py"
 HAL = "mesin/peta_laporan_guru_pages.py"
+HAL_V2 = "mesin/peta_laporan_guru_v2.py"
 UNIT_KONTAK = (U + "test_kontak_ditolak_dengan_kode_kontak", U + "test_prioritas_kode_panjang_lalu_kontrol_lalu_kontak_lalu_istilah")
 KASUS = (
     ("a-kategori-kontak-dilepas",
@@ -154,7 +155,7 @@ KASUS = (
      ((HAL, '; data per materi tidak dapat dibuat ulang bila sudah lewat "\n    "30 hari sejak cek")', '")'),),
      (W + "test_konfirmasi_hapus_draf_menyebut_data_per_materi_tidak_bisa_dibuat_ulang_setelah_30_hari",)),
     ("s-petunjuk-pembaca-catatan-dilepas",
-     ((HAL, "        f'<p class=\"sub\">{_e(PETUNJUK_CATATAN)}</p>'\n", ""),),
+     ((HAL_V2, "_e(hal.PETUNJUK_CATATAN)", '""'),),
      (W + "test_petunjuk_siapa_pembaca_catatan_tampil_di_bawah_kolom_catatan",)),
 )
 

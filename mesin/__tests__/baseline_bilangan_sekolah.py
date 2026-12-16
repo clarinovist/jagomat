@@ -26,10 +26,11 @@ SIDIK_BASELINE = {
     "katalog_target": "ff0d46793b3634a8a29e",
     "lintas_topik": "daa3ca1701bcbeb6abdc",
     "lintas_topik_40": "f1837d6c7e62c8384cfd",
-    # 4 Des 2026 (K3): "Jenis dukungan" select -> kartu radio. Dibuktikan: HTML baru dengan blok kartu dikembalikan
-    # ke select lama menghasilkan sidik lama 5b232cdfe19b16616717 persis; tidak ada perubahan lain.
-    "override_html": "6f99e5cb43be2b84942c",
-    "pemilih_pemetaan_html": "96c934284b47c4d5c3c0",
+    # 4 Des 2026 (K3): "Jenis dukungan" select -> kartu radio (5b232cdfe19b16616717 -> 6f99e5cb43be2b84942c).
+    # 16 Des 2026 (persetujuan pemilik): label nama soal di template_labels.py diperjelas oleh 3a19b8c9
+    # (Berpapasan -> Dua kendaraan berpapasan; 20 label <option> P3-P6). Dibuktikan tanpa kebocoran topik manual.
+    "override_html": "f99d5fa8d1f8a1ef9ee7",
+    "pemilih_pemetaan_html": "ac8c5431c77d1c3b0c35",
 }
 # Daftar Latihan manual sebelum topik dasar, bilangan-sekolah, matematika-awal, dan cek-blueprint ditawarkan.
 DAFTAR_LATIHAN_BASELINE = [
