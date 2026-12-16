@@ -111,6 +111,11 @@ jenis soal baru SASMO kelas 2 (bank 25 menjadi 32 jenis, langsung berlaku untuk 
 16 Des. CI dispatch 49807990926 (push 49807938534) hijau, recovery `sha256:cf1423e7…4cc8`, backup online `20261216-203313`,
 deployer exit 0, smoke publik lulus; container `healthy` dengan image kandidat. Layar anak berdata belum dicek manual pascarilis.
 
+**Sakelar dinyalakan setelah rilis (izin Pemilik 16 Des, 20:49 WIB):** `lomba_belajar_aktif` = 1 di `pengaturan_les`
+(`/data/latihan.db`, append-only, lewat `pengaturan_les.simpan`, oleh "agen-cc izin Pemilik 16 Des 2026"); backup online
+`20261216-204948` dibuat lebih dulu; dibaca ulang read-only = hidup. Mematikan = tambah baris `0` lewat Admin Sakelar (kartu
+Fitur belajar, di bawah Latihan Lomba), tanpa rollback image.
+
 **Live 16 Des 2026 15:27 WIB: ffc5555a** (`ffc5555ae335dc1ab0f1f087dfd7776f67b6a77d`, digest `sha256:1738bdcf…1717`):
 rilis rutin ke-12, temuan uji 16 Des lanjutan (hapus login guru pindah ke Zona bahaya detail guru; dropdown Tambah guru di
 Lembaga diawali "Pilih guru…"; izin push+deploy Pemilik 16 Des). CI dispatch 49752624171 (push 49752626005) hijau, recovery
