@@ -105,6 +105,13 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 16 Des 2026 14:32 WIB: bdcbf87f** (`bdcbf87fe8d7ccf985afa2c5f2446445d4da0d84`, digest `sha256:d3e55068…45c1c`):
+rilis rutin ke-10, temuan uji 16 Des (keterangan Isian di Latihan ikut pilihan, chip "hampir habis" pada pil tidak terpotong,
+pesan siap kirim di tombol "Hubungi admin" jalur tautan orang tua, catatan hapus login guru di lembaga + tautan Lembaga;
+izin push+deploy Pemilik 16 Des). CI dispatch 49743850620 (push 49743838832) hijau, recovery `sha256:0be75e42…00c9`,
+backup online `20261216-143128`, deployer exit 0, smoke publik lulus; container `healthy` dan CSS pil baru tersaji di
+halaman publik. Layar admin/orang tua berdata belum dicek manual pascarilis.
+
 **Live 16 Des 2026 10:41 WIB: 05afaf11** (`05afaf1193a122ade5258ab8b92a25c7f1d23559`, digest `sha256:48a1b7c5…5ae9`):
 rilis rutin ke-9, hanya dokumen; tujuannya membuat ulang container agar `OSN_TRANSFER_PRODUKSI=1` dari `visual.conf` terbaca
 (izin push+deploy Pemilik 16 Des). CI dispatch 49711471019 hijau, recovery `sha256:9a440393…bcf`, backup online
