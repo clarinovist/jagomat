@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from email.message import Message
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -24,6 +25,7 @@ def _penangan(jalur, jejak):
     penangan = object.__new__(web.Penangan)
     penangan.path = jalur
     penangan.server = object()
+    penangan.headers = Message()
 
     def lolos_sandi():
         jejak.append("palang-guru")
