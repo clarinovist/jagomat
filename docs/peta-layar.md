@@ -126,7 +126,7 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   LIVE sejak rilis 453d12a6 (3 Des 2026 malam).
 - Lencana guru (keputusan Pemilik 7 Des 2026): admin memberi penghargaan "Guru bintang <Bulan>" ke Guru terbaik
   peringkat 1 dari kartu Guru terbaik; guru penerima melihat lencananya di kartu "Penghargaan" beranda Panel Guru.
-- Audit Guru & Cek (keputusan Pemilik 8 Des 2026), commit lokal belum tayang: Lomba guru v2 ikut tata letak mockup
+- Audit Guru & Cek (keputusan Pemilik 8 Des 2026), **LIVE** (3329494b dan e2b89e64 sudah di rilis ffc5555a, dicek 16 Des 2026): Lomba guru v2 ikut tata letak mockup
   (3329494b; pemilih event di judul, laci Tugaskan anak, panel anak dengan Paling sering salah, Atur dilipat) dan
   Topik pertemuan laporan sesi v2 jadi pil ketuk (e2b89e64). Mockup disamakan dengan kode untuk legenda Arti kode,
   empat kartu Honor tanpa saring, Ketersediaan tanpa nama anak, tugas laporan sesi berupa pilihan, dan kartu
