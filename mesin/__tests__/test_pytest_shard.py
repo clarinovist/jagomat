@@ -153,6 +153,8 @@ JUMLAH_RECOVERY = {
     "29b1f8791eca97720e89e65322a49132c5c43c2b": 38904,
     # 42526 nodeid di Python 3.9, 14 Des 2026, koleksi 0 error (rilis gabungan lomba live 44c1c0e2; kontrak 5bff514b).
     "44c1c0e2183b714aba927516f1e1acca1e182444": 42526,
+    # 42646 nodeid di Python 3.9, 16 Des 2026, koleksi 0 error (recovery Lomba berbayar c38618ff; kontrak d634fe2d).
+    "c38618ffd3fbeb7c886d272c7eab8fe4fb1c87a6": 42646,
 }
 
 
