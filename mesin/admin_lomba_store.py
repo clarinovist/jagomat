@@ -134,21 +134,6 @@ def _menit_ke_detik(nilai, label: str) -> int:
     return menit * PK.DETIK_PER_MENIT
 
 
-def id_otomatis(nama: str) -> str:
-    """Gunakan akhiran terkecil yang tersedia. INSERT tetap memeriksa keunikan."""
-    dasar = re.sub("[^a-z0-9]+", "_", _teks(nama, "Nama event", NAMA_MAKS).lower()).strip("_")[:64]
-    if len(dasar) < 3 or dasar in ID_CADANGAN:
-        dasar = ("lomba_" + dasar).rstrip("_")
-    terpakai = {baris["id"] for baris in daftar_event()}
-    calon = dasar
-    nomor = 1
-    while calon in terpakai:
-        nomor += 1
-        akhir = "_" + str(nomor)
-        calon = dasar[:64 - len(akhir)].rstrip("_") + akhir
-    return calon
-
-
 def periksa_id(nilai) -> str:
     """Id slug untuk event baru: huruf kecil, angka, garis bawah; 3 sampai 64 karakter; bukan id cadangan."""
     if type(nilai) is not str or POLA_ID.fullmatch(nilai) is None or nilai in ID_CADANGAN:

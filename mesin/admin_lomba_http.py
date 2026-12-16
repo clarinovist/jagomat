@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import re
 import sqlite3
 import time
 from typing import Mapping, Optional, Tuple
@@ -61,6 +62,25 @@ def _kini() -> int:
 def _hari_ini(sekarang: int) -> datetime.date:
     """Tanggal kalender WIB (UTC+7 tetap, seperti `contest_paket`) untuk hitung mundur ke tanggal lomba."""
     return datetime.datetime.fromtimestamp(sekarang + FMT.OFFSET_WIB_DETIK, datetime.timezone.utc).date()
+
+
+def id_otomatis(nama: str) -> str:
+    """Id slug dari nama event dengan akhiran terkecil yang tersedia. INSERT tetap memeriksa keunikan.
+
+    Sengaja di modul HTTP, bukan `admin_lomba_store`: sidik kontrak rilis menghitung semua berkas
+    `*store*.py`, jadi fungsi baca-saja ini di sana mengubah kontrak tanpa perubahan skema.
+    """
+    dasar = re.sub("[^a-z0-9]+", "_", store._teks(nama, "Nama event", store.NAMA_MAKS).lower()).strip("_")[:64]
+    if len(dasar) < 3 or dasar in store.ID_CADANGAN:
+        dasar = ("lomba_" + dasar).rstrip("_")
+    terpakai = {baris["id"] for baris in store.daftar_event()}
+    calon = dasar
+    nomor = 1
+    while calon in terpakai:
+        nomor += 1
+        akhir = "_" + str(nomor)
+        calon = dasar[:64 - len(akhir)].rstrip("_") + akhir
+    return calon
 
 
 # --- jalur -------------------------------------------------------------------------------------
@@ -264,7 +284,7 @@ def _post_baru(penangan, principal, sesi: str, data: Mapping) -> None:
     status = _status_simpan(data)
     try:
         if isian.get("id") == "":
-            isian["id"] = store.id_otomatis(isian.get("nama", ""))
+            isian["id"] = id_otomatis(isian.get("nama", ""))
         nilai = store.periksa_isian(isian, dengan_id=True)
         store.buat_event(nilai, principal.pengguna, _kini(), status or store.STATUS_DRAF)
     except store.IsianTolak as galat:
