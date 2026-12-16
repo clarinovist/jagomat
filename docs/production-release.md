@@ -105,6 +105,14 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 17 Des 2026 06:51 WIB: 9ac522d5** (`9ac522d56f4851ba9808c21f6eb8c05f36c78646`, digest `sha256:e556b0bb…43f5`):
+rilis rutin ke-14, 20 jenis soal OSN dan SASMO kelas 3-6 dari 16 Des (f4b899ce, 00200fcf) ditambah delapan jenis 17 Des (9ac522d5);
+bank 458 template, langsung berlaku untuk sesi Latihan/Simulasi baru dan Belajar jenis soal. Tanpa perubahan skema atau sakelar;
+izin push dan deploy Pemilik 17 Des. CI dispatch 49934592956 (push 49934593233) hijau, recovery `sha256:a6145344…9951`, backup
+online `20261217-064930`, deployer exit 0, smoke publik lulus; container `healthy` dengan image kandidat, 18 template baru dibuat di
+container live dan kuncinya cocok verifikator. Pull pertama kandidat gagal (koneksi GHCR terputus), berhasil setelah diulang.
+Layar anak berdata belum dicek manual pascarilis.
+
 **Live 16 Des 2026 20:34 WIB: 312e8d09** (`312e8d09aa3818b41dddd0cad086ca7a40610a70`, digest `sha256:db8bd37c…284a`):
 rilis rutin ke-13, Belajar jenis soal untuk anak (sakelar `lomba_belajar_aktif`, bawaan MATI dan belum dinyalakan) dan tujuh
 jenis soal baru SASMO kelas 2 (bank 25 menjadi 32 jenis, langsung berlaku untuk sesi baru event kelas 2); izin rilis Pemilik
