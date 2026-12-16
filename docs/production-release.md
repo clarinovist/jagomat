@@ -38,7 +38,7 @@ dipasang:** `paket_*` (paket8 opt-in langganan guru lama) dan `kuota_pendamping_
 `latihan.db` dan berkas `guru-*.db` dibuat lazy. `OSN_TRANSFER_PRODUKSI=1` ditambahkan ke `/opt/osn/visual.conf` (cadangan
 `visual.conf.bak-20261216`, root 0600); baru berlaku saat container dibuat ulang oleh rilis SHA baru (deployer tidak swap bila
 kandidat = image aktif). Sakelar `PESANAN_TRANSFER_AKTIF`, funnel, dan rekening publik sudah terpenuhi. **Belum:** layar
-admin belum dilihat ulang oleh Pemilik; rilis pembawa env belum dijalankan. **Recovery:** hentikan container → salin `admin-control.db` dari bundle
+admin belum dilihat ulang oleh Pemilik; env aktif sejak rilis 05afaf11 (10:41 WIB). **Recovery:** hentikan container → salin `admin-control.db` dari bundle
 (10001:10001, 0600) → hapus -wal/-shm basi → jalankan → cek health.
 
 ## Reset data menyeluruh "mulai dari nol" — 15 Desember 2026 malam
@@ -104,6 +104,12 @@ reset wajib diganti Pemilik.
 **Kembali versi:** `kit.py mundur` (recovery) atau `kit.py darurat` (image eca68276). Keduanya tidak menyalakan lagi penugasan lomba gratis; itu lewat akses gratis admin.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
+
+**Live 16 Des 2026 10:41 WIB: 05afaf11** (`05afaf1193a122ade5258ab8b92a25c7f1d23559`, digest `sha256:48a1b7c5…5ae9`):
+rilis rutin ke-9, hanya dokumen; tujuannya membuat ulang container agar `OSN_TRANSFER_PRODUKSI=1` dari `visual.conf` terbaca
+(izin push+deploy Pemilik 16 Des). CI dispatch 49711471019 hijau, recovery `sha256:9a440393…bcf`, backup online
+`20261216-103955`, deployer exit 0, smoke publik lulus. Pascarilis: env terbaca, `merchant_transfer` = `transfer_manual`,
+rekening publik terbuka untuk pembeli; alur bayar Peta belum dicoba dengan transaksi nyata.
 
 **Live 16 Des 2026 09:41 WIB: 377dd9ba** (`377dd9baba53f8bcc84276de56397070068fafba`, digest `sha256:74031480…2306`):
 semua commit main sejak 6e29c2b6 (sesi panel guru/admin terpisah, transfer manual tanpa Midtrans, ringkasan jadwal,
