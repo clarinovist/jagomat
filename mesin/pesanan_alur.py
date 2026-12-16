@@ -237,7 +237,7 @@ def pesan(path, principal, klien, merchant) -> None:
     """Prasyarat server -> order (idempoten per anak) -> create ke provider bila perlu.
 
     `klien=None` (hanya gerbang transfer terbuka, Midtrans tertutup): order dibuat tanpa
-    menghubungi provider; `merchant` tetap dari runtime produksi terpasang.
+    menghubungi provider. Merchant berasal dari server, termasuk penanda transfer manual.
 
     Raise: PesananTanpaAnak, PesananCekBelumSelesai, pesanan.PesananButuhKontak,
     pesanan.PesananKuotaHabis, pesanan.PesananTidakDitemukan, pesanan.PesananKonflik.

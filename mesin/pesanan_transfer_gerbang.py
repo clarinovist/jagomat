@@ -5,8 +5,7 @@ Terbuka HANYA bila keempatnya terpenuhi:
 1. env `PESANAN_TRANSFER_AKTIF` bernilai tepat "1" (tanpa trim: " 1", "true", "01" tetap tutup),
    dibaca hanya di sini lewat `transfer_aktif()`;
 2. `funnel_flag.funnel_aktif()` True;
-3. runtime pembayaran produksi terpasang di server (bukan sandbox) - dipakai sebagai satu-satunya
-   penanda lingkungan produksi, sama dengan `pesanan_http._runtime`; pemanggil menyuntiknya;
+3. runtime produksi atau izin server khusus transfer manual dengan kedua ledger siap;
 4. rekening tujuan sudah diisi admin (`pesanan_rekening.baca_publik()` tidak None).
 
 Sakelar/tahap pembayaran Midtrans TIDAK dibaca: membuka transfer tidak membuka QRIS, dan
@@ -33,6 +32,23 @@ def transfer_aktif() -> bool:
     """DB sakelar (admin) menang; env `PESANAN_TRANSFER_AKTIF` persis "1"
     hanya fallback bila DB/baris belum ada."""
     return feature_switch.aktif(NAMA_SAKELAR, dari_env)
+
+
+def merchant_transfer(runtime) -> Optional[str]:
+    """Identitas internal khusus transfer tanpa kredensial penyedia. Tidak membuka QRIS."""
+    if runtime is not None:
+        return runtime.config.merchant
+    if os.environ.get("OSN_TRANSFER_PRODUKSI") != "1":
+        return None
+    import admin_store
+    import pesanan_transfer
+    import sqlite3
+    import admin_store_core
+    try:
+        with pesanan_transfer.buka(admin_store.BAWAAN):
+            return "transfer_manual"
+    except (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError):
+        return None
 
 
 def rekening_bila_terbuka(runtime) -> Optional[pesanan_rekening.RekeningPublik]:

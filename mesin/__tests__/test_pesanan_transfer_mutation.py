@@ -29,6 +29,9 @@ GERBANG, THTTP, BERKAS = "mesin/pesanan_transfer_gerbang.py", "mesin/pesanan_tra
 MULTI, PHTTP, TPAGES = "mesin/bukti_multipart.py", "mesin/pesanan_http.py", "mesin/pesanan_transfer_pages.py"
 
 KASUS = (
+    ("izin-transfer-mandiri",
+     ((GERBANG, 'if os.environ.get("OSN_TRANSFER_PRODUKSI") != "1":', 'if False:'),),
+     ("mesin/__tests__/test_pesanan_murid_http.py::test_transfer_mandiri_wajib_izin_produksi",)),
     ("T1-sakelar-longgar",
      ((GERBANG, '    return os.environ.get(NAMA_SAKELAR) == _NILAI_AKTIF',
        '    return os.environ.get(NAMA_SAKELAR, "").strip() in ("1", "true")'),),
@@ -99,8 +102,8 @@ KASUS = (
        "dasar._izinkan(penangan, principal, ketat=False, ember=EMBER_BUKTI)"),),
      (B + "test_batas_laju_unggah_429_tanpa_efek_tambahan",)),
     ("T19-transfer-saja-menghubungi-provider",
-     ((THTTP, "alur.pesan(admin_store.BAWAAN, principal, None, runtime.config.merchant)",
-       "alur.pesan(admin_store.BAWAAN, principal, dasar.pesanan_midtrans.dari_runtime(runtime), runtime.config.merchant)"),),
+     ((THTTP, "alur.pesan(admin_store.BAWAAN, principal, None, merchant)",
+       "alur.pesan(admin_store.BAWAAN, principal, dasar.pesanan_midtrans.dari_runtime(runtime), merchant)"),),
      (H + "test_pesan_transfer_saja_membuat_satu_order_tanpa_panggilan_provider",)),
     ("T20-transfer-membuka-qr-midtrans",
      ((PHTTP, "    if jalur == RUTE_QR and runtime is None:  # QRIS hanya bila gerbang Midtrans terbuka\n",

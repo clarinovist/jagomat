@@ -210,6 +210,27 @@ def test_token_milik_murid_lain_ditolak_tanpa_efek(dua):
 
 # --- transfer ---------------------------------------------------------------------------------
 
+def test_transfer_mandiri_tanpa_midtrans(dua, monkeypatch):
+    dua.server.pembayaran_runtime = None
+    monkeypatch.setenv("OSN_TRANSFER_PRODUKSI", "1")
+    for anak in (dua.a, dua.b):
+        for _ in range(2):
+            kode, _, tajuk = pesan_murid(dua, anak)
+            assert (kode, tajuk.get("Location")) == (303, M)
+        kode, isi, _ = minta_mentah(dua, M, anak.akun)
+        assert kode == 200 and BANK in isi and POLA_NOMINAL.search(teks_tampak(isi))
+        assert 'action="/murid/pesanan/bukti"' in isi and "QRIS" not in teks_tampak(isi)
+    assert hitung("transfer_tagihan") == hitung("pesanan_order") == 2
+    assert not dua.provider.panggilan
+
+
+@pytest.mark.parametrize("izin", ["0", "", "true", " 1"])
+def test_transfer_mandiri_wajib_izin_produksi(dua, monkeypatch, izin):
+    dua.server.pembayaran_runtime = None
+    monkeypatch.setenv("OSN_TRANSFER_PRODUKSI", izin)
+    assert pesan_murid(dua, dua.a)[0] == 404
+    tanpa_efek()
+
 def test_tagihan_dan_unggah_bukti_tercatat_atas_akun_murid(dua):
     pesan_dan_tagihan(dua, dua.a)
     kode, isi, _ = minta_mentah(dua, M, dua.a.akun)

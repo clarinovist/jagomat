@@ -54,7 +54,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   hanya menyimpan pilihan opsional yang dicentang.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya.
-- **Penjualan dan pembayaran:** Paket Belajar, langganan Latihan Harian, Private dan Mini
+- **Penjualan dan pembayaran:** Peta Kemampuan mendukung transfer manual tanpa Midtrans bila server mengizinkan dan ledger siap. Paket Belajar, langganan Latihan Harian, Private dan Mini
   Class, Paket Lomba per event (penuh atau upgrade dari les Private; lunas menyalakan Mode Lomba sampai hari H; admin bisa memberi akses gratis beralasan, guru hanya memantau), transfer rekening dengan verifikasi admin, dan halaman Pembayaran bersama.
 - **Admin:** menu berkelompok (Hari ini, Pembayaran, Anak & orang tua, Guru, Harga & rekening,
   Lembaga, Konten, Kurikulum, Pengaturan layanan, Riwayat, Laporan). Daftar sakelar dan

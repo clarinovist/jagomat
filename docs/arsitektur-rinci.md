@@ -422,7 +422,7 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   `pesanan_rekening.py` (`rekening_*`, pola `support_settings`, tanpa seed; admin wajib mengisi). Migrasi opt-in eksplisit
   (`schema_pesanan.migrasikan`, `schema_transfer.migrasikan`, `pesanan_rekening.migrasikan`); QRIS Midtrans tetap ada, nonaktif.
   Alur guru (tahap 2): gerbang SENDIRI `pesanan_transfer_gerbang.py` (env `PESANAN_TRANSFER_AKTIF` tepat "1" + `FUNNEL_AKTIF` + runtime
-  produksi terpasang + rekening terisi; tidak membaca sakelar/tahap Midtrans; bawaan tutup). `/pesanan` menampilkan kartu transfer
+  produksi terpasang atau izin transfer mandiri dengan ledger siap + rekening terisi, bawaan tutup). `/pesanan` menampilkan kartu transfer
   (`pesanan_transfer_pages.py`/`pesanan_transfer_tampil.py`) lalu QRIS sebagai pilihan kedua bila gerbang Midtrans juga terbuka; POST
   `/pesanan/tagihan` dan `/pesanan/bukti` (+ `/paket-coba/pesan` saat hanya transfer terbuka, tanpa panggilan provider) di
   `pesanan_transfer_http.py`. Unggah multipart sempit (`bukti_multipart.py`), tipe dari magic bytes, berkas di folder khusus

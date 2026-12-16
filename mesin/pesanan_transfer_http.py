@@ -108,12 +108,13 @@ def _selesai(penangan, principal) -> None:
 
 def _pesan(penangan, principal) -> bool:
     runtime = dasar._runtime(penangan)
-    if runtime is None:
+    merchant = dasar.gerbang_transfer.merchant_transfer(runtime)
+    if merchant is None:
         return False
     if not _terima_form(penangan, principal, dasar.AKSI_PESAN):
         return True
     try:
-        alur.pesan(admin_store.BAWAAN, principal, None, runtime.config.merchant)
+        alur.pesan(admin_store.BAWAAN, principal, None, merchant)
     except dasar._GALAT_ALUR as galat:
         dasar._galat_domain(penangan, principal, galat, post=True)
         return True

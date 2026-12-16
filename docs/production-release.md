@@ -1,5 +1,11 @@
 # Rilis integrasi — status, kontrak dan riwayat
 
+### Prasyarat transfer Peta tanpa Midtrans (belum dirilis)
+
+Periksa dahulu dengan koneksi baca-saja ke DB admin bahwa `schema_pesanan.validasi` dan `schema_transfer.validasi` keduanya benar serta rekening publik tersedia. Setelah reset 15 Desember kedua ledger belum terpasang. Jika belum ada, perlukan izin operasi data, backup terverifikasi, gladi di salinan, hold dan migrasi eksplisit dengan `pesanan_transfer_migrasi.py --database <salinan-atau-target-terverifikasi> --termasuk-pesanan`. Ulangi validasi dan cek FK serta idempotensi sebelum membuka akses. Jangan membuka bila skema parsial. Pulihkan bundle saat hold jika migrasi gagal.
+
+Aktifkan `OSN_TRANSFER_PRODUKSI=1` hanya di konfigurasi server produksi saat rilis berizin. Pastikan kedua sakelar aktif dan rekening terbaca tanpa mencetak nilainya. Periksa gerbang transfer dan status QRIS secara terpisah tanpa transaksi nyata. Untuk membatalkan izin mandiri, cabut variabel dan buat ulang container lewat prosedur rilis. Pertahankan ledger.
+
 Mulai dari snapshot terbaru di bawah. Bagian bertanggal berikutnya adalah histori;
 SHA/pin/status lama bukan target deploy saat ini. Pin/mode otoritatif source ada di
 `scripts/release-metadata.json` dan workflow; status pekerjaan di [status proyek](status-proyek.md).

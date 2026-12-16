@@ -128,7 +128,7 @@ def rekening_transfer(penangan):
         runtime = _runtime(penangan)
     except Exception:
         return None
-    return gerbang_transfer.rekening_bila_terbuka(runtime)
+    return gerbang_transfer.rekening_bila_terbuka(gerbang_transfer.merchant_transfer(runtime))
 
 
 def token_pesan_murid(penangan, principal) -> Optional[str]:
