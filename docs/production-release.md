@@ -105,6 +105,12 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 16 Des 2026 15:27 WIB: ffc5555a** (`ffc5555ae335dc1ab0f1f087dfd7776f67b6a77d`, digest `sha256:1738bdcf…1717`):
+rilis rutin ke-12, temuan uji 16 Des lanjutan (hapus login guru pindah ke Zona bahaya detail guru; dropdown Tambah guru di
+Lembaga diawali "Pilih guru…"; izin push+deploy Pemilik 16 Des). CI dispatch 49752624171 (push 49752626005) hijau, recovery
+`sha256:23da637c…a2f2`, backup online `20261216-152557`, deployer exit 0, smoke publik lulus; container `healthy` dan kode
+baru ada di image live. Layar admin berdata belum dicek manual pascarilis.
+
 **Live 16 Des 2026 14:57 WIB: 0af3bf71** (`0af3bf7129b69ef1945339dee85ebd72b0ebea4c`, digest `sha256:125d85d1…4d85`):
 rilis rutin ke-11, temuan uji 16 Des lanjutan (sesudah Lepas anggota, Lembaga menampilkan banner menuju akun guru dan
 "Tinjau penghapusan login"; izin push+deploy Pemilik 16 Des). CI dispatch 49747832201 (push 49747833223) hijau, recovery
