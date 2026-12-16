@@ -261,10 +261,12 @@ def test_sakelar_terdaftar_di_bawah_induk_lomba_setelah_bantu_ai():
     assert PL.DEFINISI[B.KUNCI_SAKELAR][:2] == (PL.BOOL, False)
 
 
-def test_setiap_jenis_sasmo_kelas_2_punya_nama_ramah_anak_tanpa_awalan_guru():
-    nama = [B.nama_jenis(template.id) for template in POOL_SASMO]
-    assert len(set(nama)) == len(POOL_SASMO)                      # unik, supaya daftar tidak membingungkan
-    for template, teks in zip(POOL_SASMO, nama):
+@pytest.mark.parametrize("kelas", [2, 3, 4, 5, 6])
+def test_setiap_jenis_sasmo_punya_nama_ramah_anak_tanpa_awalan_guru(kelas):
+    pool = contest_templates.katalog("sasmo_p%d" % kelas)
+    nama = [B.nama_jenis(template.id) for template in pool]
+    assert len(set(nama)) == len(pool)                            # unik, supaya daftar tidak membingungkan
+    for template, teks in zip(pool, nama):
         assert teks == B.NAMA_ANAK_SASMO[template.id.split("_", 2)[2]], template.id
         assert "SASMO" not in teks and "/" not in teks and len(teks) <= 24, teks
 

@@ -11,6 +11,7 @@ import contest_templates_sasmo_p2 as P2
 
 JENIS_BARU = {"persamaan_lambang", "pola_berulang", "jarak_tiang", "urutan_baris", "konversi_satuan",
               "sarang_merpati"}
+NAIK_KELAS = {"persamaan_lambang", "pola_berulang", "urutan_baris"}   # sudah juga di kelas 3-6 (test_contest_sasmo_naik_kelas.py)
 TIDAK_DI_P2 = {"digit_hilang", "digit_terakhir", "teleskopik", "pecahan_sisa", "rasio_pindah", "kecepatan_kerja",
                "luas_arsir", "cara_bayar", "logika_jujur"}
 SEED = range(60)
@@ -27,11 +28,11 @@ def test_katalog_kelas_2_memuat_jenis_baru_dan_tanpa_jenis_kelas_atas():
     assert all(t.bank == "sasmo_p2" for t in S.katalog(2))
 
 
-def test_jenis_baru_hanya_di_kelas_2():
+def test_jenis_baru_yang_belum_naik_kelas_hanya_di_kelas_2():
     for kelas in D.KELAS:
         if kelas == 2:
             continue
-        assert not {_nama(t) for t in S.katalog(kelas)} & JENIS_BARU
+        assert not {_nama(t) for t in S.katalog(kelas)} & (JENIS_BARU - NAIK_KELAS)
 
 
 def test_kelas_2_cukup_template_per_tingkat_dan_topik():

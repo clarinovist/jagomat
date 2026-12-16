@@ -23,6 +23,7 @@ BARU = {"susun_bilangan": ("aritmetika", C.JENIS_ISIAN, 2), "angka_hilang": ("ar
         "tumpukan_kubus": ("geometri", C.JENIS_ISIAN, 2), "jaring_kubus": ("geometri", C.JENIS_PG, 3),
         "teka_kisi": ("nonrutin", C.JENIS_ISIAN, 3), "piktogram": ("statistika", C.JENIS_ISIAN, 1),
         "antrean": ("nonrutin", C.JENIS_PG, 2)}
+NAIK_KELAS = {"susun_bilangan", "tumpukan_kubus", "jaring_kubus", "teka_kisi", "antrean"}   # sudah juga di kelas 3-6
 TEMPLATE = {D.nama_jenis(t.id): t for t in S.katalog(2) if D.nama_jenis(t.id) in BARU}
 WARNA_SAH = {T.GEO_LOMBA_MERAH, T.GEO_LOMBA_BIRU, T.GEO_LOMBA_KUNING, T.GEO_LOMBA_HIJAU, T.GEO_LOMBA_HIJAU_MUDA,
              T.GEO_LOMBA_KREM, T.GEO_LOMBA_BIRU_MUDA, T.GEO_LOMBA_GARIS, T.GEO_LOMBA_LATAR}
@@ -38,16 +39,16 @@ def _param(soal):
     return json.loads(soal.parameter)
 
 
-def test_tujuh_jenis_baru_terdaftar_hanya_di_kelas_2():
+def test_tujuh_jenis_baru_terdaftar_di_kelas_2_dan_yang_belum_naik_tidak_di_kelas_lain():
     assert set(TEMPLATE) == set(BARU)
-    assert len(S.katalog(2)) == 32     # 19 jenis dikecilkan + 13 jenis khas kelas 2 (6 lama + 7 baru)
+    assert len(S.katalog(2)) == 33     # 19 jenis dikecilkan + 13 jenis khas kelas 2 (6 lama + 7 baru) + tanda_hilang
     for nama, (topik, jenis, tingkat) in BARU.items():
         t = TEMPLATE[nama]
         assert (t.topik, t.jenis, t.tingkat, t.bank) == (topik, jenis, tingkat, "sasmo_p2")
         assert C.REGISTRY[t.id].bank == "sasmo_p2" and C.REGISTRY[t.id].jenis == jenis
         assert t.id == f"sasmo_p2_{nama}"
     for kelas in (3, 4, 5, 6):
-        assert not set(BARU) & {D.nama_jenis(t.id) for t in S.katalog(kelas)}
+        assert not (set(BARU) - NAIK_KELAS) & {D.nama_jenis(t.id) for t in S.katalog(kelas)}
 
 
 def test_label_guru_dan_nama_ramah_anak_ada_dan_unik():
@@ -346,7 +347,7 @@ def test_simulasi_dan_latihan_kelas_2_tetap_terakit_dan_memakai_jenis_baru(monke
     assert set(BARU) <= dipakai
     monkeypatch.setenv(contest_bank.SAKELAR_SASMO, "1")
     pool_bank, terlarang, latihan = contest_bank.pool("sasmo_p2"), set(), set()
-    assert len(pool_bank) == 32
+    assert len(pool_bank) == 33
     for seed in range(25):
         sesi = contest_session.rakit_sesi(seed, pool_bank, frozenset(terlarang), mode=contest_paket.MODE_LATIHAN)
         assert len(sesi.butir) == 10 and sum(b.soal.jenis == C.JENIS_ISIAN for b in sesi.butir) == 3

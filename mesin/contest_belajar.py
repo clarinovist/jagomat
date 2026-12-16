@@ -46,7 +46,11 @@ NAMA_ANAK_SASMO = {
     "sarang_merpati": "Ambil tanpa melihat", "umur_rantai": "Selisih umur", "urutan_baris": "Urutan anak berbaris",
     "susun_bilangan": "Menyusun bilangan", "angka_hilang": "Angka yang hilang", "tumpukan_kubus": "Tumpukan kubus",
     "jaring_kubus": "Jaring kubus", "teka_kisi": "Teka-teki kisi", "piktogram": "Piktogram dan turus",
-    "antrean": "Anak dalam antrean",
+    "antrean": "Anak dalam antrean", "tanda_hilang": "Tanda yang hilang", "persen_cerita": "Persen dalam cerita",
+    "campuran": "Campuran dua bahan", "tampak_kubus": "Tampak kubus",
+    "cara_bayar": "Cara membayar", "digit_hilang": "Angka agar habis dibagi", "digit_terakhir": "Angka satuan",
+    "kecepatan_kerja": "Kecepatan dan keran", "logika_jujur": "Jujur atau bohong", "luas_arsir": "Luas daerah arsiran",
+    "pecahan_sisa": "Pecahan dari sisa", "rasio_pindah": "Perbandingan berubah", "teleskopik": "Jumlah pecahan berantai",
 }
 _POLA_ISIAN = re.compile(r"^[0-9]{1,6}$")
 
