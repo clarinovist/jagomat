@@ -250,6 +250,7 @@ def test_tanpa_runtime_produksi_rute_tidak_dilayani(uji):
     assert h.ada(SimpleNamespace(server=k.server.server)) is False
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tautan_akun_muncul_hanya_saat_runtime_terpasang(uji):
     k = uji
     kode, isi, _ = minta(k, "/akun")

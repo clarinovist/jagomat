@@ -180,8 +180,15 @@ def test_token_akun_lain_tidak_berlaku(keluarga):
 
 
 def test_token_aksi_lain_dan_token_kontak_tidak_berlaku(keluarga):
-    _k, isi, _t = minta_mentah(keluarga, "/akun/kontak", AKUN_A)
-    token_kontak = POLA_TOKEN.search(isi).group(1)
+    kode, _i, tajuk = minta_mentah(keluarga, "/akun/kontak", AKUN_A)
+    assert kode == 303 and tajuk["Location"] == "/akun#wa"
+    _k, isi, _t = minta_mentah(keluarga, "/akun", AKUN_A)
+    cocok = re.search(
+        r'<form method="post" action="/akun/kontak"><input type="hidden" name="token" value="([^"]+)"',
+        isi,
+    )
+    assert cocok is not None
+    token_kontak = cocok.group(1)
     _jaga(keluarga, 403, token=token_kontak)
     _jaga(keluarga, 403, token=token_form(AKUN_A, cek_http.AKSI_TAUTAN))
 

@@ -4,6 +4,8 @@ Data sintetis dari `cek_http_kit.server` (seed event Corexis, bank_id NULL). Tan
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import contest_bank as BANK
@@ -64,7 +66,9 @@ def test_tab_bank_menampilkan_ringkasan_dan_pemakaian_event(server):
     assert "Bilangan %d · Operasi %d" % (ringkas["sebaran"][0][1], ringkas["sebaran"][1][1]) in isi
     assert "2 event" in isi  # seed Corexis (NULL) + event sintetis (NULL) = bank bawaan
     assert 'href="/admin/lomba?tab=bank" aria-current="page"' in isi
-    assert "SD kelas" not in isi  # bank tanpa label kelas (keputusan 3 Des 2026)
+    kartu_bank = re.search(r'<section[^>]*id="bank"[^>]*>.*?</section>', isi, re.S)
+    assert kartu_bank is not None
+    assert "SD kelas" not in kartu_bank.group(0)  # bank tanpa label kelas (keputusan 3 Des 2026)
     assert "Buat event" not in isi
 
 

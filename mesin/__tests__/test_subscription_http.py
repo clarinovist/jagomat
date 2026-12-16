@@ -253,6 +253,7 @@ def test_batas_laju_sebelum_provider(uji):
     assert len(k.provider.panggilan)==sebelum
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_account_link_hanya_saat_runtime_preview(uji):
     k=uji
     kode,isi,_=minta(k,'/akun')

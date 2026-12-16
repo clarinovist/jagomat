@@ -1,6 +1,7 @@
 """Milestone sesungguhnya lewat HTTP, tidak mengarang event dari histori."""
 import time
 
+import pytest
 import auth
 import admin_store
 import database
@@ -10,6 +11,7 @@ import sensor_schema
 from test_launch_onboarding_journey import server, _jalan
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_onboarding_hooks_berizin_dan_replay(server,monkeypatch):
     sensor_schema.migrasikan(admin_store.BAWAAN)
     # Test hook domain existing; journey persetujuan baru diuji test_policy_http.

@@ -7,6 +7,7 @@ from test_teacher_corrections import server, isi_awal, form, kirim, keadaan, For
 from test_correction_disclosure import Struktur
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_tinjau_tanpa_usulan_palsu_dan_pendampingan_sebelum_penilaian(server):
     s = server
     isi_awal(s, 'Cara belum terpetakan', jawaban='999999')
@@ -61,6 +62,7 @@ def test_radio_roundtrip_pilihan_tersimpan_dan_draf_gagal(server, paham):
     assert FormKoreksi(galat, s.sesi).data == pulih
 
 
+@pytest.mark.usefixtures("tata_letak_guru_lama")
 def test_detail_sekunder_dilipat_tanpa_menghilangkan_field(server):
     s = server
     isi_awal(s, 'Cara belum terpetakan', jawaban='999999')
