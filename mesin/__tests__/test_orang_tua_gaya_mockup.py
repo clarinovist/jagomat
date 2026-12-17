@@ -1,5 +1,5 @@
 """Struktur markup halaman orang tua yang mengikuti mockup 30 Nov 2026: titik sesi, urutan belajar, keadaan kartu tagihan,
-chip tugas, dan ubin Latihan Harian. Murni render, data sintetis, tanpa DB dan tanpa JS."""
+chip tugas, dan kartu Latihan Harian (hari bercentang, cincin persen). Murni render, data sintetis, tanpa DB dan tanpa JS."""
 from __future__ import annotations
 
 import sys
@@ -80,10 +80,11 @@ def test_chip_tugas_menghitung_selesai_dari_total():
     assert "1 dari 2 selesai" in op._blok_tugas(tugas)
 
 
-def test_ubin_latihan_harian_tiga_angka_dari_ringkasan():
+def test_latihan_harian_dua_angka_besar_dan_cincin_dari_ringkasan():
     hari = tuple(("2027-01-%02d" % (9 + i), i in (1, 5)) for i in range(7))
     html = harian_pages.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9))
-    assert html.count("<li><b>") == 3 and "<b>2/7</b>hari latihan" in html and "<b>75%</b>tepat" in html
+    assert html.count('<p class="ortu-angka-st">') == 2 and "<b>2</b><span>hari latihan</span>" in html
+    assert 'aria-label="75% tepat"' in html and "ortu-ubin-st" not in html
 
 
 PAKET_AKTIF = {"nama": "Private", "rincian": "2 dari 8 sesi selesai"}

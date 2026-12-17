@@ -730,4 +730,4 @@ def test_halaman_orang_tua_anak_lain_tidak_melihat_ringkasan_anak_ini(server, mo
 
     isi = _hapus_html(_get(server, "/murid/orang-tua", MURID_DUA).isi)
 
-    assert "Belum ada Latihan Harian" in isi
+    assert "Belum berlatih 7 hari terakhir" in isi

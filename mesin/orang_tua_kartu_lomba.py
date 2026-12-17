@@ -1,13 +1,16 @@
 """Kartu "Persiapan lomba" di halaman orang tua: ringkasan Latihan Lomba anak yang Mode Lomba-nya aktif.
 
 Tampil hanya bila gerbang `contest_gate.aktif_untuk` hidup (sakelar `OSN_LOMBA`, penugasan aktif, dan event
-berstatus aktif); selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi: nama event, tanggal ("Sabtu,
-12 Des"), chip hitung mundur ("N hari lagi"), latihan minggu ini ("x/y"), nilai terbaik Latihan, simulasi terakhir, dan topik yang
-paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
+berstatus aktif); selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi, visual (mockup V3, Pemilik 17 Des 2026):
+kepala dengan chip hitung mundur ("N hari lagi"), baris "nama event · tanggal", latihan minggu ini sebagai batang beruas
+("x/y minggu ini"), dua ubin angka (Latihan terbaik, Simulasi terakhir) dengan batang persen, topik yang perlu dilatih
+sebagai chip, dan Sering salah. Teks lama ("x/y latihan minggu ini", "Nilai terbaik Latihan: x/y") tetap ada sebagai
+`aria-label` batangnya. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
 
 Tidak pernah memuat soal, kunci, jawaban benar, pembahasan, malrule, kode diagnosis, atau kontak. Galat baca
 menghasilkan "" (fail-closed); hanya jenis galatnya yang dicatat.
-Blok contoh bisa memuat tombol salin pertanyaan di balik sakelar `ortu_bantu_ai_aktif` (lihat `orang_tua_bantu_ai`) dan,
+Tiap jenis Sering salah satu baris (label, topik, deret titik salah dari total); bila punya contoh, baris itu sendiri
+adalah `<summary>` dari `<details class="ortu-contoh">`. Blok contoh bisa memuat tombol salin pertanyaan di balik sakelar `ortu_bantu_ai_aktif` (lihat `orang_tua_bantu_ai`) dan,
 tanpa sakelar (gerbangnya ada-tidaknya link), tombol "Tonton caranya" bila jenis itu punya video di peta `video`
 (template_id -> id video, dibaca pemanggil; Tahap 2, `lomba_video_pemutar`), sebelum tombol salin.
 
@@ -56,11 +59,16 @@ COPY_LATIHAN_TARGET = "%d/%d latihan minggu ini"
 COPY_LATIHAN_TANPA_TARGET = "%d latihan minggu ini"
 COPY_NILAI_LATIHAN = "Nilai terbaik Latihan: %d/%d"
 COPY_SIMULASI_TERAKHIR = "Simulasi terakhir: %d/%d"
-COPY_PERLU_DILATIH = "Paling perlu dilatih: %s"
+COPY_LATIHAN_RINGKAS = "%d/%d minggu ini"   # teks tebal di kanan batang; teks panjang di atas jadi aria-label
+COPY_LABEL_LATIHAN_TERBAIK = "Latihan terbaik"
+COPY_LABEL_SIMULASI = "Simulasi terakhir"
+COPY_PERLU_DILATIH = "Perlu dilatih"
+MAKS_RUAS_LATIHAN = 10                  # target mingguan lebih besar dari ini: satu batang menerus, bukan ruas
+MAKS_TITIK_SALAH = 8                    # total percobaan lebih besar dari ini: teks "salah x dari y", bukan titik
+PERSEN_PENUH = 100
 JUMLAH_SERING_SALAH = 3                 # kartu menampilkan tiga jenis yang paling sering salah
 COPY_SERING_SALAH = "Sering salah"
 COPY_SALAH_DARI = "salah %d dari %d"
-COPY_LIHAT_CONTOH = "Lihat contoh"
 COPY_JAWABAN_CONTOH = "Jawaban: %s"
 COPY_MULAI_FOKUS = "Mulai Latihan Fokus"
 COPY_CATATAN_CONTOH = ("Contoh dibuat baru dengan angka acak setiap hari, bukan soal dari latihan anak. "
@@ -201,79 +209,143 @@ def _sering_salah(kon, siswa_id: int, kini: int, paket_id: str, baca_saja: bool)
                  for j in jenis)
 
 
-def _butir(data: RingkasLomba) -> list:
-    if data.target_minggu_ini is None:
-        butir = [COPY_LATIHAN_TANPA_TARGET % data.sesi_minggu_ini]
-    else:
-        butir = [COPY_LATIHAN_TARGET % (data.sesi_minggu_ini, data.target_minggu_ini)]
-    if data.nilai_terbaik_latihan is not None:
-        butir.append(COPY_NILAI_LATIHAN % (data.nilai_terbaik_latihan, data.jumlah_latihan))
-    if data.simulasi_terakhir is not None:
-        butir.append(COPY_SIMULASI_TERAKHIR % (data.simulasi_terakhir, data.jumlah_simulasi))
-    if data.topik_perlu_dilatih:
-        butir.append(COPY_PERLU_DILATIH % data.topik_perlu_dilatih)
-    return butir
+def _e(teks) -> str:
+    return html.escape(teks)
 
 
-def _baris_info(data: RingkasLomba) -> str:
-    """Tanggal dan chip hitung mundur dalam satu baris; kosong bila tak ada isinya."""
-    tanggal = f"<span>{html.escape(data.tanggal)}</span>" if data.tanggal else ""
-    chip = (f'<span class="ceria-lencana ceria-lencana-hijau">{html.escape(data.hitung_mundur)}</span>'
+def _persen(nilai: int, penyebut: int) -> int:
+    """Persen bulat 0..100; aman bila penyebut 0 atau nilai di luar rentang."""
+    if penyebut <= 0:
+        return 0
+    return max(0, min(PERSEN_PENUH, nilai * PERSEN_PENUH // penyebut))
+
+
+def _batang(persen: int, label: str) -> str:
+    """Batang persen menerus; label teks lengkap untuk pembaca layar (isinya dekoratif)."""
+    return (f'<div class="ortu-batang-st" role="img" aria-label="{_e(label)}">'
+            f'<span style="width:{persen}%"></span></div>')
+
+
+def _ruas(terisi: int, jumlah: int, label: str) -> str:
+    """Batang beruas: satu ruas per target, `terisi` ruas pertama berwarna."""
+    ruas = "".join('<span class="ortu-isi-st"></span>' if n < terisi else "<span></span>" for n in range(jumlah))
+    return f'<div class="ortu-titik-sesi-st" role="img" aria-label="{_e(label)}">{ruas}</div>'
+
+
+def _kepala(data: RingkasLomba) -> str:
+    """Judul kartu dengan chip hitung mundur di kanan (bila ada), lalu satu baris "nama event · tanggal"."""
+    chip = (f'<span class="ceria-lencana ceria-lencana-hijau">{_e(data.hitung_mundur)}</span>'
             if data.hitung_mundur else "")
-    return f'<p class="ortu-kecil-st">{tanggal} {chip}</p>' if (tanggal or chip) else ""
+    info = " · ".join(x for x in (data.nama_lomba, data.tanggal) if x)
+    return (f'<div class="ortu-kepala-k-st"><h2>{_e(JUDUL)}</h2>{chip}</div>'
+            f'<p class="ortu-kecil-st">{_e(info)}</p>')
+
+
+def _latihan(data: RingkasLomba) -> str:
+    """Latihan minggu ini: batang beruas + "x/y minggu ini"; tanpa target hanya teks jumlahnya."""
+    target = data.target_minggu_ini
+    if target is None:
+        return f'<p class="ortu-latihan-st"><b>{_e(COPY_LATIHAN_TANPA_TARGET % data.sesi_minggu_ini)}</b></p>'
+    label = COPY_LATIHAN_TARGET % (data.sesi_minggu_ini, target)
+    if 1 <= target <= MAKS_RUAS_LATIHAN:
+        batang = _ruas(min(max(data.sesi_minggu_ini, 0), target), target, label)
+    else:
+        batang = _batang(_persen(data.sesi_minggu_ini, target), label)
+    teks = COPY_LATIHAN_RINGKAS % (data.sesi_minggu_ini, target)
+    return f'<div class="ortu-latihan-st">{batang}<b>{_e(teks)}</b></div>'
+
+
+def _ubin(judul: str, nilai: int, penyebut: int, label: str) -> str:
+    return (f'<div class="ortu-nilai-ubin-st"><span class="ortu-nilai-label-st">{_e(judul)}</span>'
+            f'<b class="ortu-nilai-angka-st">{nilai}<small>/{penyebut}</small></b>'
+            f'{_batang(_persen(nilai, penyebut), label)}</div>')
+
+
+def _nilai(data: RingkasLomba) -> str:
+    """Ubin Latihan terbaik dan Simulasi terakhir; tiap ubin hanya bila nilainya ada, tanpa ubin tanpa wadah."""
+    ubin = []
+    if data.nilai_terbaik_latihan is not None:
+        ubin.append(_ubin(COPY_LABEL_LATIHAN_TERBAIK, data.nilai_terbaik_latihan, data.jumlah_latihan,
+                          COPY_NILAI_LATIHAN % (data.nilai_terbaik_latihan, data.jumlah_latihan)))
+    if data.simulasi_terakhir is not None:
+        ubin.append(_ubin(COPY_LABEL_SIMULASI, data.simulasi_terakhir, data.jumlah_simulasi,
+                          COPY_SIMULASI_TERAKHIR % (data.simulasi_terakhir, data.jumlah_simulasi)))
+    return f'<div class="ortu-nilai-st">{"".join(ubin)}</div>' if ubin else ""
+
+
+def _perlu_dilatih(data: RingkasLomba) -> str:
+    if not data.topik_perlu_dilatih:
+        return ""
+    return (f'<p class="ortu-perlu-st"><span class="ortu-kecil-st">{_e(COPY_PERLU_DILATIH)}</span>'
+            f'<span class="ortu-chip-st ortu-chip-amber-st">{_e(data.topik_perlu_dilatih)}</span></p>')
 
 
 def blok(data: RingkasLomba, kelas: Optional[int] = None, bantu_ai: bool = False,
          video: Optional[Mapping[str, str]] = None) -> str:
     """HTML kartu memakai kelas kartu orang tua yang sudah ada; semua teks di-escape."""
-    isi = "".join(f"<li>{html.escape(teks)}</li>" for teks in _butir(data))
-    return (f'<section class="ortu-kartu-st" id="{ID_KARTU}"><div class="ortu-kepala-k-st">'
-            f'<h2>{html.escape(JUDUL)}</h2></div>'
-            f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{_baris_info(data)}'
-            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah, kelas, bantu_ai, video, data.fokus_tersedia)}</section>')
+    return (f'<section class="ortu-kartu-st" id="{ID_KARTU}">{_kepala(data)}{_latihan(data)}{_nilai(data)}'
+            f'{_perlu_dilatih(data)}{_blok_sering(data.sering_salah, kelas, bantu_ai, video, data.fokus_tersedia)}</section>')
 
 
 def _blok_sering(sering: Tuple[JenisContoh, ...], kelas: Optional[int] = None, bantu_ai: bool = False,
                  video: Optional[Mapping[str, str]] = None, fokus_tersedia: bool = False) -> str:
-    """Judul "Sering salah", daftar jenis (label, topik, salah x dari y, contoh), tombol Latihan Fokus bila tersedia,
-    dan satu catatan bila ada contoh."""
+    """Judul "Sering salah", satu baris per jenis (label, topik, titik salah; baris = ringkasan contoh bila ada),
+    tombol Latihan Fokus bila tersedia, dan satu catatan bila ada contoh."""
     if not sering:
         return ""
-    butir = "".join(
-        f'<li><span>{html.escape(j.label)}{_topik(j.topik)}</span> <span class="ortu-kecil-st">'
-        f'{html.escape(COPY_SALAH_DARI % (j.salah, j.total))}</span>{_blok_contoh(j, kelas, bantu_ai, video)}</li>'
-        for j in sering)
-    catatan = (f'<p class="ortu-kecil-st ortu-contoh-cat">{html.escape(COPY_CATATAN_CONTOH)}</p>'
+    butir = "".join(f"<li>{_baris_jenis(j, kelas, bantu_ai, video)}</li>" for j in sering)
+    catatan = (f'<p class="ortu-kecil-st ortu-contoh-cat">{_e(COPY_CATATAN_CONTOH)}</p>'
                if any(j.soal is not None for j in sering) else "")
-    return (f'<h3 class="ortu-kecil-st">{html.escape(COPY_SERING_SALAH)}</h3>'
+    return (f'<h3 class="ortu-kecil-st">{_e(COPY_SERING_SALAH)}</h3>'
             f'<ul class="ortu-daftar-st">{butir}</ul>{_tombol_fokus(fokus_tersedia)}{catatan}')
+
+
+def _baris_jenis(jenis: JenisContoh, kelas: Optional[int], bantu_ai: bool, video: Optional[Mapping[str, str]]) -> str:
+    """Jenis dengan contoh: baris itu sendiri membuka contoh. Tanpa contoh: baris yang sama, tanpa details."""
+    contoh = _blok_contoh(jenis, kelas, bantu_ai, video)
+    return contoh or f'<div class="ortu-baris-jenis-st">{_isi_baris(jenis)}</div>'
+
+
+def _isi_baris(jenis: JenisContoh) -> str:
+    return f'<span class="ortu-jenis-st">{_e(jenis.label)}{_topik(jenis.topik)}</span>{_salah_dari(jenis)}'
+
+
+def _salah_dari(jenis: JenisContoh) -> str:
+    """Deret titik: `salah` titik merah lalu sisanya netral; teks "salah x dari y" bila total terlalu banyak untuk titik."""
+    teks = COPY_SALAH_DARI % (jenis.salah, jenis.total)
+    if jenis.total < 1 or jenis.total > MAKS_TITIK_SALAH:
+        return f'<span class="ortu-salah-teks-st">{_e(teks)}</span>'
+    salah = max(0, min(jenis.salah, jenis.total))
+    titik = '<span class="ortu-titik-salah-st"></span>' * salah + "<span></span>" * (jenis.total - salah)
+    return f'<span class="ortu-titik-st" role="img" aria-label="{_e(teks)}">{titik}</span>'
 
 
 def _tombol_fokus(fokus_tersedia: bool) -> str:
     """Tautan GET ke pengantar Latihan Fokus anak (bukan form, tanpa JS); "" bila Fokus tidak tersedia."""
     if not fokus_tersedia:
         return ""
-    return f'<a class="ortu-tombol-st ortu-fokus-mulai" href="{html.escape(P.ALAMAT_FOKUS)}">{html.escape(COPY_MULAI_FOKUS)}</a>'
+    return f'<a class="ortu-tombol-st ortu-fokus-mulai" href="{_e(P.ALAMAT_FOKUS)}">{_e(COPY_MULAI_FOKUS)}</a>'
 
 
 def _topik(topik: str) -> str:
-    return f'<small>{html.escape(topik)}</small>' if topik else ""
+    return f'<small>{_e(topik)}</small>' if topik else ""
 
 
 def _blok_contoh(jenis: JenisContoh, kelas: Optional[int] = None, bantu_ai: bool = False,
                  video: Optional[Mapping[str, str]] = None) -> str:
-    """"Lihat contoh" ikut mockup: teks, gambar (svg generator, sama seperti halaman hasil), langkah, jawaban, lalu tombol
-    "Tonton caranya" (bila jenis ini punya video) dan tombol salin pertanyaan (bila sakelar hidup)."""
+    """Contoh sebagai `<details>` yang ringkasannya adalah baris jenis itu: teks, gambar (svg generator, sama seperti halaman
+    hasil), langkah, jawaban, lalu tombol "Tonton caranya" (bila jenis ini punya video) dan tombol salin pertanyaan (bila
+    sakelar hidup). Isi dibungkus satu panel; tombol dan wadahnya tetap bersaudara berurutan (dipakai skripnya)."""
     if jenis.soal is None:
         return ""
     soal = jenis.soal
     gambar = f'<div class="hl-gambar">{C.tanpa_atribut_data(soal.svg)}</div>' if soal.svg else ""
-    langkah = "".join(f"<li>{html.escape(baris)}</li>" for baris in soal.pembahasan)
+    langkah = "".join(f"<li>{_e(baris)}</li>" for baris in soal.pembahasan)
     tombol = BA.tombol(jenis.label, jenis.topik, soal, kelas) if bantu_ai else ""
     tonton = LVP.tombol(video.get(jenis.template_id, "")) if video and jenis.template_id else ""
-    return (f'<details class="ortu-contoh"><summary>{html.escape(COPY_LIHAT_CONTOH)}</summary>'
-            f'<p>{html.escape(soal.teks)}</p>{gambar}<ol>{langkah}</ol>'
-            f'<p><strong>{html.escape(COPY_JAWABAN_CONTOH % soal.kunci)}</strong></p>{tonton}{tombol}</details>')
+    return (f'<details class="ortu-contoh"><summary class="ortu-baris-jenis-st">{_isi_baris(jenis)}</summary>'
+            f'<div class="ortu-contoh-isi"><p>{_e(soal.teks)}</p>{gambar}<ol>{langkah}</ol>'
+            f'<p><strong>{_e(COPY_JAWABAN_CONTOH % soal.kunci)}</strong></p>{tonton}{tombol}</div></details>')
 
 
 def kartu(kon, siswa_id: int, kini: int, *, baca_saja: bool = False, kelas: Optional[int] = None,

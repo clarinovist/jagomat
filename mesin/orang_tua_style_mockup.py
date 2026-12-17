@@ -98,15 +98,46 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-daftar-st li:first-child {{ border-top: 0; }}
 .ortu-daftar-st li > b {{ grid-column: 1; color: {T.TEKS_JUDUL}; }}
 .ortu-daftar-st li > p {{ grid-column: 1; margin: 0; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
-/* "Lihat contoh" di bawah jenis Sering salah: panel krem selebar baris, langkah bernomor tanpa garis pemisah. */
-.ortu-daftar-st li > .ortu-contoh {{ grid-column: 1 / -1; }}
-.ortu-contoh > summary {{ cursor: pointer; min-height: {T.TARGET_SENTUH}; display: flex; align-items: center;
-  font-weight: 700; color: {T.AKSEN_TEAL_TUA}; }}
-.ortu-contoh[open] {{ display: grid; gap: {T.SP_2}; padding: 0 {T.SP_3} {T.SP_3}; background: {T.LATAR_CATATAN};
+/* Kartu Persiapan lomba (mockup V3): kepala + chip, batang beruas, dua ubin angka, chip topik, baris Sering salah. */
+.ortu-latihan-st {{ display: flex; align-items: center; gap: {T.SP_3}; margin: 0; }}
+.ortu-latihan-st > .ortu-titik-sesi-st, .ortu-latihan-st > .ortu-batang-st {{ flex: 1; min-width: 0; }}
+.ortu-latihan-st > b {{ flex: none; white-space: nowrap; font: 700 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.ortu-batang-st {{ height: 8px; border-radius: {T.RADIUS_PIL}; background: {T.ANAK_NETRAL_LATAR}; overflow: hidden; }}
+.ortu-batang-st > span {{ display: block; height: 100%; border-radius: {T.RADIUS_PIL}; background: {T.AKSEN_MURID_UTAMA}; }}
+.ortu-nilai-st {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: {T.SP_2}; }}
+.ortu-nilai-ubin-st {{ display: grid; gap: {T.SP_1}; padding: {T.SP_2} {T.SP_3}; background: {T.ANAK_LATAR_KARTU_HALUS};
+  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
+.ortu-nilai-label-st {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.ortu-nilai-angka-st {{ font: 800 {T.UKURAN_ANGKA_DEWASA}/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-variant-numeric: tabular-nums; }}
+.ortu-nilai-angka-st small {{ margin-left: 2px; font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.ortu-perlu-st {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0; }}
+
+/* Baris jenis Sering salah: label + topik di kiri, titik di kanan; baris itu sendiri membuka contoh (summary) bila ada. */
+.ortu-daftar-st li > .ortu-contoh, .ortu-daftar-st li > .ortu-baris-jenis-st {{ grid-column: 1 / -1; }}
+.ortu-baris-jenis-st {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH}; }}
+.ortu-baris-jenis-st::after {{ content: ""; flex: none; width: .5rem; height: .5rem; margin-inline: {T.SP_1}; }}
+.ortu-jenis-st {{ flex: 1; min-width: 0; font-weight: 700; color: {T.TEKS_JUDUL}; overflow-wrap: anywhere; }}
+.ortu-jenis-st small {{ display: block; font-weight: 400; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.ortu-titik-st {{ display: inline-flex; flex: none; gap: 4px; }}
+.ortu-titik-st > span {{ box-sizing: border-box; width: 10px; height: 10px; border-radius: {T.RADIUS_BULAT};
+  border: 2px solid {T.ANAK_BORDER_PIL}; }}
+.ortu-titik-st > .ortu-titik-salah-st {{ background: {T.AKSEN_KORAL_TUA}; border-color: {T.AKSEN_KORAL_TUA}; }}
+.ortu-salah-teks-st {{ flex: none; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; white-space: nowrap; }}
+.ortu-contoh > summary {{ cursor: pointer; list-style: none; }}
+.ortu-contoh > summary::-webkit-details-marker {{ display: none; }}
+.ortu-contoh > summary::after {{ border-right: 2px solid {T.AKSEN_TEAL_TUA}; border-bottom: 2px solid {T.AKSEN_TEAL_TUA};
+  transform: rotate(45deg); }}
+.ortu-contoh[open] > summary::after {{ transform: rotate(-135deg); }}
+.ortu-contoh > summary:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; border-radius: {T.RADIUS_KECIL}; }}
+@media (prefers-reduced-motion: no-preference) {{
+  .ortu-contoh > summary::after {{ transition: transform .15s ease-out; }}
+}}
+/* Panel krem hanya membungkus isi contoh, bukan baris ringkasannya. */
+.ortu-contoh-isi {{ display: grid; gap: {T.SP_2}; margin-bottom: {T.SP_2}; padding: {T.SP_3}; background: {T.LATAR_CATATAN};
   border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; }}
 /* Tombol tautan Latihan Fokus di bawah daftar Sering salah: selebar kartu, memakai gaya .ortu-tombol-st. */
 .ortu-kartu-st a.ortu-fokus-mulai {{ display: flex; width: 100%; margin-top: {T.SP_3}; }}
-.ortu-contoh > p {{ margin: 0; }}
+.ortu-contoh-isi > p {{ margin: 0; }}
 .ortu-contoh ol {{ margin: 0; padding-left: 1.4em; }}
 .ortu-contoh ol li {{ display: list-item; border: 0; padding: 2px 0; }}
 /* Tombol "Bantu jelaskan dengan AI" di bawah jawaban contoh; tampil hanya setelah skripnya jalan. */
@@ -135,12 +166,26 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-daftar-tugas-st li.ortu-ok-st > p:last-child, .ortu-daftar-hadir-st li.ortu-ok-st > b + p {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
 .ortu-daftar-tugas-st li.ortu-belum-st > p:last-child, .ortu-daftar-hadir-st li.ortu-belum-st > b + p {{ background: {T.LATAR_UBIN_KORAL}; color: {T.TEKS_GALAT}; }}
 
-/* Latihan Harian: tiga ubin angka. */
-.ortu-ubin-st {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.ortu-ubin-st li {{ display: flex; flex-direction: column; gap: 2px; padding: {T.SP_2}; text-align: center;
-  background: {T.ANAK_LATAR_KARTU_HALUS}; border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU};
+/* Latihan Harian (mockup V1/V2, 17 Des 2026): tujuh hari bercentang, cincin persen tepat, dua angka besar. */
+.ortu-hari-st {{ display: flex; gap: {T.SP_2}; }}
+.ortu-hari-st > span {{ flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: {T.SP_1};
+  font-size: {T.UKURAN_TEKS_META}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
+.ortu-hari-st i {{ display: grid; place-items: center; box-sizing: border-box; width: 1.6rem; height: 1.6rem;
+  border-radius: {T.RADIUS_BULAT}; border: 2px solid {T.ANAK_BORDER_PIL}; }}
+.ortu-hari-st .ortu-hari-isi-st i {{ background: {T.AKSEN_MURID_UTAMA}; border-color: {T.AKSEN_MURID_UTAMA}; }}
+.ortu-hari-st svg {{ width: .9rem; height: .9rem; fill: none; stroke: {T.TEKS_PUTIH}; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round; }}
+.ortu-rentang-st {{ text-align: center; }}
+.ortu-ringkas-st {{ display: flex; align-items: center; justify-content: space-around; gap: {T.SP_3}; }}
+.ortu-cincin-st {{ flex: none; width: 68px; height: 68px; }}
+.ortu-cincin-jalur, .ortu-cincin-busur {{ fill: none; stroke-width: 7; }}
+.ortu-cincin-jalur {{ stroke: {T.ANAK_NETRAL_LATAR}; }}
+.ortu-cincin-busur {{ stroke: {T.AKSEN_MURID_UTAMA}; stroke-linecap: round; }}
+.ortu-cincin-teks {{ font: 800 1rem {T.FONT_HEADLINE}; fill: {T.TEKS_JUDUL}; }}
+.ortu-cincin-sub {{ font: 600 {T.UKURAN_TEKS_META} {T.FONT_BODY}; fill: {T.TEKS_VARIAN}; }}
+.ortu-angka-st {{ display: flex; flex-direction: column; gap: 2px; margin: 0; text-align: center;
   font-size: {T.UKURAN_TEKS_META}; line-height: 1.25; color: {T.TEKS_VARIAN}; }}
-.ortu-ubin-st b {{ font: 800 1.15rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.ortu-angka-st b {{ font: 800 {T.UKURAN_ANGKA_DEWASA}/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-variant-numeric: tabular-nums; }}
 
 /* Kartu sambutan cek kemampuan (keadaan kosong, K4): pita teal muda, satu CTA utama. */
 .ortu-sambutan-st {{ justify-items: center; gap: {T.SP_2}; padding: {T.SP_4}; text-align: center;

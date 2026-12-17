@@ -59,6 +59,7 @@ COPY_GRATIS_JUDUL = "Latihan Harian"
 COPY_GRATIS_ISI = "Anak tetap bisa 1 sesi Latihan Harian gratis setiap hari."
 COPY_LABEL_KARTU = "Langganan Latihan Harian"
 COPY_TOMBOL_LIHAT_PAKET = "Dapatkan latihan tanpa batas"
+COPY_TOMBOL_TANPA_BATAS = "Latihan tanpa batas"  # tombol di kartu Latihan Harian orang tua (mockup V2, 17 Des 2026)
 RUTE_PEMBAYARAN = "/pembayaran?produk=langganan"
 COPY_TOMBOL_PERPANJANG = "Perpanjang"
 COPY_TOMBOL_LANJUT_BAYAR = "Lanjutkan pembayaran"
@@ -487,6 +488,18 @@ def ajakan_tanpa_batas(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
     return (f"<p>{_e(COPY_GRATIS_ISI)}</p>"
             f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>'
             f"<p>{tautan}</p>")
+
+
+def tombol_tanpa_batas(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
+    """Varian ajakan khusus kartu Latihan Harian orang tua (mockup V2): SATU tombol selebar kartu, tujuan sama dengan tautan lama.
+
+    Teks "Latihan tanpa batas · <harga>" dengan harga dari `teks_harga_ortu()` (sumber yang sama dengan kalimat ajakan).
+    Di jalur tautan (`baca_saja`) `tautan_akun` mengganti tombol dengan tautan WA admin atau kalimat, seperti ajakan lama.
+    Dipakai hanya saat anak belum berlangganan (syarat `tanpa_batas_belum`); `ajakan_tanpa_batas` tidak berubah.
+    """
+    teks = f"{COPY_TOMBOL_TANPA_BATAS} · {teks_harga_ortu()}"
+    return pintu.tautan_akun(RUTE_PEMBAYARAN, teks, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                             gaya="ortu-tombol-st ortu-lebar-st")
 
 
 def _kartu_aksi_langganan(nada: str, lencana: str, judul: str, isi: str, teks_tombol: str, *, baca_saja: bool,

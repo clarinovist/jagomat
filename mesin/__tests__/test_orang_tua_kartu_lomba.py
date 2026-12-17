@@ -135,7 +135,7 @@ def test_blok_memuat_ringkasan_lomba_tanpa_soal_kunci_atau_pembahasan():
     isi = kartu_lomba.blok(CONTOH).lower()
 
     for teks in ("3/6 latihan minggu ini", "nilai terbaik latihan: 9/10", "simulasi terakhir: 12/35",
-                 "paling perlu dilatih: pengukuran", "24 hari lagi", "sabtu, 12 des",
+                 "perlu dilatih</span>", "pengukuran</span>", "24 hari lagi", "sabtu, 12 des",
                  "grand final corexis 2026"):
         assert teks in isi
     assert not [kata for kata in KATA_TERLARANG if kata in isi]
@@ -396,7 +396,8 @@ def test_kartu_menampilkan_sering_salah_dengan_lihat_contoh(ortu):
 
     kartu = _bagian_kartu(_halaman_raka(ortu))
 
-    assert "Sering salah" in kartu and "Lihat contoh" in kartu
+    assert "Sering salah" in kartu and '<details class="ortu-contoh"><summary' in kartu
+    assert "Lihat contoh" not in kartu
     assert "Jawaban: " in kartu
     assert kartu_lomba.COPY_CATATAN_CONTOH in kartu
 

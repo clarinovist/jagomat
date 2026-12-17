@@ -18,6 +18,7 @@ import child_beranda_ikon as ikon_beranda
 import harian_gelap
 import harian_latihan_store as hs
 import harian_langganan_dasar as paket_dasar
+import harian_ortu_visual as V
 import harian_style
 import harian_tingkat as ht
 import murid_shell as MS
@@ -491,26 +492,24 @@ def teks_persen_tepat(ringkas: hs.RingkasanHarian) -> str:
     return "-" if ringkas.persen_benar is None else "%d%%" % ringkas.persen_benar
 
 
-def _ubin_orang_tua(ringkas: hs.RingkasanHarian) -> str:
-    """Tiga ubin angka (mockup 30 Nov 2026): hari latihan dari 7, soal dikerjakan, persen tepat; dari `RingkasanHarian` saja."""
-    butir = ((f"{ringkas.jumlah_hari}/{len(C.HARI_PEKAN)}", "hari latihan"),
-             (str(ringkas.soal_dikerjakan), "soal dikerjakan"), (teks_persen_tepat(ringkas), "tepat"))
-    isi = "".join(f"<li><b>{_e(angka)}</b>{_e(nama)}</li>" for angka, nama in butir)
-    return f'<ul class="ortu-ubin-st">{isi}</ul>'
-
-
 def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None, ajakan: str = "") -> str:
-    """Kartu ringkasan halaman orang tua: kelas terakhir, tiga ubin angka, dan titik 7 hari terakhir.
+    """Kartu ringkasan halaman orang tua (mockup V1/V2, 17 Des 2026): kepala + chip, tujuh hari, cincin dan dua angka.
 
-    `ajakan` = markup tambahan di dalam kartu yang sama (dipakai saat keadaan kosong: ajakan "tanpa batas" dari
-    `harian_langganan_pages.ajakan_tanpa_batas`), supaya tidak ada dua kartu berjudul "Latihan Harian".
-    CSS komponen ceria (titik hari) dimuat oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
+    Sudah pernah berlatih: chip = kelas terakhir (hilang bila kosong), deret 7 hari, lalu cincin persen tepat dan angka
+    hari latihan serta soal dikerjakan. Belum pernah: tujuh hari kosong dan satu baris kecil, tanpa cincin dan angka.
+    `ajakan` = markup tambahan di dalam kartu yang sama (tombol "tanpa batas" dari
+    `harian_langganan_pages.tombol_tanpa_batas`, hanya untuk anak belum berlangganan); adanya ajakan di keadaan
+    kosong menambah chip hijau "Gratis 1 sesi per hari". Data `hari` = 7 hari terakhir, bukan pekan kalender.
+    CSS kartu ada di `orang_tua_style_mockup`; halaman pemanggil tidak perlu `GAYA_CERIA` untuk kartu ini.
     """
     if ringkas.tingkat_terakhir is None and ringkas.soal_dikerjakan == 0:
-        isi = "<p>Belum ada Latihan Harian.</p>"
+        kepala = V.kepala(COPY_JUDUL, V.COPY_CHIP_GRATIS if ajakan else "", chip_hijau=True)
+        isi = V.keadaan_kosong()
     else:
-        isi = (f'<p class="ortu-kecil-st">Terakhir berlatih: <b>{_e(_judul_tingkat(ringkas.tingkat_terakhir or ""))}</b></p>'
-               f'{C.titik_hari(_indeks_hari(ringkas.hari), latar="krem")}')
+        kepala = V.kepala(COPY_JUDUL, _judul_tingkat(ringkas.tingkat_terakhir or ""))
+        isi = (V.deret_hari(_indeks_hari(ringkas.hari)) + V.keterangan_rentang()
+               + V.baris_ringkasan(ringkas.persen_benar, teks_persen_tepat(ringkas), ringkas.jumlah_hari,
+                                   ringkas.soal_dikerjakan))
     import xp_level
-    return (f'<section class="ortu-kartu-st" id="ortu-harian"><h2>{COPY_JUDUL}</h2>{isi}{_ubin_orang_tua(ringkas)}'
+    return (f'<section class="ortu-kartu-st" id="ortu-harian">{kepala}{isi}'
             f'{ajakan}{xp_level.baris_orang_tua(xp)}</section>')

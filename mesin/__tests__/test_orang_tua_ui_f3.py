@@ -55,16 +55,18 @@ def test_pesan_umpan_balik_pin_di_atas_semua_blok():
     assert html.index("PIN sudah disimpan.") < html.index('class="ceria-hero"')
 
 
-def test_hero_tiga_angka_hanya_saat_latihan_harian_aktif():
+def test_ringkasan_angka_hanya_saat_latihan_harian_aktif():
     tanpa = _badan(_isi(_data(harian=None)))
     assert "ortu-tiga-st" not in tanpa and "hari latihan" not in tanpa
     dengan = _badan(_isi(_data(harian=hs.RingkasanHarian("t5", HARI, 12, 9))))
-    assert "<b>2/7</b>hari latihan" in dengan and "<b>12</b>soal dikerjakan" in dengan and "<b>75%</b>tepat" in dengan
+    assert "<b>2</b><span>hari latihan</span>" in dengan and "<b>12</b><span>soal dikerjakan</span>" in dengan
+    assert 'aria-label="75% tepat"' in dengan
 
 
-def test_hero_persen_tepat_strip_bila_belum_ada_soal():
-    html = _badan(_isi(_data(harian=hs.RingkasanHarian(None, HARI, 0, 0))))
-    assert "<b>-</b>tepat" in html and "<b>0</b>soal dikerjakan" in html
+def test_cincin_persen_tanpa_busur_bila_belum_ada_soal():
+    html = _badan(_isi(_data(harian=hs.RingkasanHarian("t5", HARI, 0, 0))))
+    kartu = html[html.index('id="ortu-harian"'):]
+    assert ">-</text>" in kartu and "<b>0</b><span>soal dikerjakan</span>" in kartu and "ortu-cincin-busur" not in kartu
 
 
 def test_hero_menyebut_nama_anak_ter_escape_dan_tanpa_nama_kalimat_umum():
@@ -101,11 +103,11 @@ def test_hasil_cek_belum_selesai_tanpa_donat(status, kalimat):
 
 # --- Latihan Harian ----------------------------------------------------------------------------
 
-def test_latihan_harian_memakai_titik_hari_krem_dan_gaya_lama_hilang():
+def test_latihan_harian_memakai_deret_hari_bercentang_dan_gaya_lama_hilang():
     html = _badan(_isi(_data(harian=hs.RingkasanHarian("t5", HARI, 12, 9))))
     kartu = html[html.index('id="ortu-harian"'):]
-    assert "ceria-titik ceria-krem" in kartu and "Terakhir berlatih: <b>Kelas 5</b>" in kartu
-    assert kartu.count('class="ceria-isi"') == 2 and kartu.count('class="ceria-kosong"') == 5
+    assert 'aria-label="2 dari 7 hari berlatih"' in kartu and '<span class="ortu-chip-st">Kelas 5</span>' in kartu
+    assert kartu.count('class="ortu-hari-isi-st"') == 2 and "ceria-titik" not in kartu and "Terakhir berlatih" not in kartu
     assert "hr-hari" not in html and "hr-titik" not in html and "<style" not in html
 
 
@@ -130,8 +132,10 @@ def test_keadaan_kosong_satu_kartu_latihan_harian_dengan_ajakan_tanpa_batas():
     assert html.count(">Latihan Harian</h2>") == 1 and 'id="ortu-langganan"' not in html
     kartu = html[html.index('id="ortu-harian"'):]
     kartu = kartu[:kartu.index("</section>")]
-    assert "<b>0/7</b>hari latihan" in kartu and "<b>0</b>soal dikerjakan" in kartu and "<b>-</b>tepat" in kartu
-    assert "Belum ada Latihan Harian." in kartu and "Dapatkan latihan tanpa batas" in kartu
+    assert "ortu-cincin-st" not in kartu and "ortu-angka-st" not in kartu and "ortu-hari-isi-st" not in kartu
+    assert "Belum berlatih 7 hari terakhir" in kartu and "Belum ada Latihan Harian." not in kartu
+    assert 'class="ortu-chip-st ortu-chip-hijau-st">Gratis 1 sesi per hari</span>' in kartu
+    assert "Latihan tanpa batas · Rp39.000/bulan" in kartu and "Dapatkan latihan tanpa batas" not in kartu
     assert 'href="/pembayaran?produk=langganan"' in kartu
 
 
@@ -152,7 +156,7 @@ def test_keadaan_berisi_tidak_menggabung_kartu_langganan():
     assert 'id="ortu-harian"' in html and 'id="ortu-langganan"' in html
     kartu = html[html.index('id="ortu-harian"'):]
     kartu = kartu[:kartu.index("</section>")]
-    assert "Dapatkan latihan tanpa batas" not in kartu
+    assert "Latihan tanpa batas" not in kartu and "Gratis 1 sesi per hari" not in kartu
 
 
 def test_sudah_berlatih_tanpa_langganan_tetap_satu_kartu_latihan_harian():
@@ -160,7 +164,8 @@ def test_sudah_berlatih_tanpa_langganan_tetap_satu_kartu_latihan_harian():
     assert html.count(">Latihan Harian</h2>") == 1 and 'id="ortu-langganan"' not in html
     kartu = html[html.index('id="ortu-harian"'):]
     kartu = kartu[:kartu.index("</section>")]
-    assert "<b>2/7</b>hari latihan" in kartu and "Dapatkan latihan tanpa batas" in kartu
+    assert "<b>2</b><span>hari latihan</span>" in kartu and "Latihan tanpa batas · Rp39.000/bulan" in kartu
+    assert "Gratis 1 sesi per hari" not in kartu  # chip hijau hanya di keadaan belum pernah berlatih
 
 
 def test_cek_belum_selesai_tetap_tombol_lanjutkan_cek():

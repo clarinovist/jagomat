@@ -707,7 +707,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     gabung_harian = _gabung_harian_tanpa_batas(data)
-    ajakan_harian = (harian_langganan_pages.ajakan_tanpa_batas(baca_saja=baca_saja, nomor_wa=nomor_wa)
+    ajakan_harian = (harian_langganan_pages.tombol_tanpa_batas(baca_saja=baca_saja, nomor_wa=nomor_wa)
                        if gabung_harian else "")
     sambutan_cek = data.hasil_cek.get("status") == "belum_mulai"
     banner_paket = (kelas_pages.banner_pindah(pindah, data.nama_anak)

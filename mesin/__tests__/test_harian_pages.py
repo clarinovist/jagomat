@@ -328,10 +328,11 @@ def test_blok_orang_tua_angka_dan_kosong():
     hari = tuple(("2027-01-%02d" % (9 + i), i in (1, 5)) for i in range(7))
     isi = _teks(P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9)).encode())
 
-    assert "Kelas 5" in isi and "<b>2/7</b>hari latihan" in P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9)) \
-        and "12" in isi and "75%" in isi
+    html = P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9))
+    assert "Kelas 5" in isi and "<b>2</b><span>hari latihan</span>" in html and "<b>12</b><span>soal dikerjakan</span>" in html
+    assert "75%" in isi and "<b>2/7</b>" not in html and "ortu-ubin-st" not in html and "Terakhir berlatih" not in html
     kosong = _teks(P.blok_orang_tua(hs.RingkasanHarian(None, hari, 0, 0)).encode())
-    assert "Belum ada Latihan Harian" in kosong and "%" not in kosong
+    assert "Belum berlatih 7 hari terakhir" in kosong and "%" not in kosong and "Belum ada Latihan Harian" not in kosong
 
 
 def test_blok_orang_tua_tidak_memuat_kata_terlarang_halaman_orang_tua():
