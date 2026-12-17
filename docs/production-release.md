@@ -105,6 +105,16 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 17 Des 2026 11:11 WIB: a4366719** (`a43667192db4545ef35ba168d6e4a2c54395b6ba`, digest `sha256:76ee33e0…82e7`):
+rilis rutin ke-15, tombol "Salin pertanyaan untuk AI" di hasil Latihan Lomba anak (807893fa; sakelar `ortu_bantu_ai_aktif` yang sudah
+hidup, jadi langsung tampil) dan video "Tonton caranya" per jenis soal (a4366719; Admin Lomba tab Video, tabel aditif `lomba_video`
+dibuat saat simpan pertama, tanpa sakelar; belum ada link yang diisi, jadi belum ada tombol video yang tampil). Tanpa perubahan kontrak
+skema; izin push dan deploy Pemilik 17 Des. CI dispatch 49972905143 (push 49972905644) hijau, recovery `sha256:e74af958…958e`, backup
+online `20261217-110926`. `rilis_rutin.py --terapkan` melaporkan exit 255 (koneksi SSH putus di tengah deployer, tidak diulang);
+pemeriksaan read-only sesudahnya: container `osn-mesin` `healthy` dengan digest kandidat persis, restart 0, berkas baru ada di image
+live, tidak ada proses deployer tersisa, smoke publik manual lulus (`/` 200, `/akun` 401, `/murid/` 303). Keluaran akhir deployer
+sendiri tidak terbaca. Layar berdata (hasil anak, admin Video) dan pemutaran video sungguhan belum dicek manual pascarilis.
+
 **Live 17 Des 2026 06:51 WIB: 9ac522d5** (`9ac522d56f4851ba9808c21f6eb8c05f36c78646`, digest `sha256:e556b0bb…43f5`):
 rilis rutin ke-14, 20 jenis soal OSN dan SASMO kelas 3-6 dari 16 Des (f4b899ce, 00200fcf) ditambah delapan jenis 17 Des (9ac522d5);
 bank 458 template, langsung berlaku untuk sesi Latihan/Simulasi baru dan Belajar jenis soal. Tanpa perubahan skema atau sakelar;
