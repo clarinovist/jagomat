@@ -67,12 +67,6 @@ def test_palet_laut_malam_memenuhi_kontras(depan, belakang, minimum):
     assert R.rasio_kontras(getattr(T, depan), getattr(T, belakang)) >= minimum
 
 
-def test_bingkai_pilihan_gelap_memperbaiki_kontras_mode_terang_yang_lemah():
-    """Kondisi awal: bingkai pilihan terang hanya sekitar 1,58:1 di kartu putih; di gelap wajib lolos batas grafis."""
-    assert R.rasio_kontras(T.ANAK_BORDER_PIL, T.LATAR_KARTU) < R.MIN_GRAFIS
-    assert R.rasio_kontras(T.MALAM_BATAS_PILIHAN, T.MALAM_KARTU) >= R.MIN_GRAFIS
-
-
 def test_seluruh_aturan_gelap_di_dalam_satu_media_layar_preferensi_perangkat():
     css = G.GAYA_HARIAN_GELAP
 

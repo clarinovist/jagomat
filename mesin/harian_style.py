@@ -12,6 +12,7 @@ import design_tokens as T
 
 _TINGGI_PILIHAN = "3.5rem"
 _LEBAR_NOMOR = "2rem"
+_OPASITAS_NONAKTIF = ".9"  # baris Jagoan Plus: tampak nonaktif, teks tetap >= 4,5:1 dan bingkai >= 3:1
 
 GAYA_KARTU = f"""
 .hr-sr {{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
@@ -43,7 +44,7 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-berjalan {{ border: 2px solid {T.AKSEN_MURID_UTAMA}; }}
 .hr-maju {{ height: .5rem; overflow: hidden; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_PIL}; }}
 .hr-maju i {{ display: block; height: 100%; background: {T.AKSEN_MURID_UTAMA}; border-radius: inherit; }}
-.hr-tombol.teal {{ background: {T.AKSEN_MURID_UTAMA}; box-shadow: none; }}
+.hr-tombol.teal {{ background: {T.AKSEN_TEAL_TUA}; box-shadow: none; }}
 .hr-tombol.teal:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
 .hr-gagal {{ align-items: center; text-align: center; }}
 .hr-ikon-gagal {{ display: grid; place-items: center; width: 56px; height: 56px; border-radius: {T.RADIUS_KARTU};
@@ -54,7 +55,7 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-form-kelas {{ gap: {T.SP_4}; }}
 .hr-baris {{ position: relative; display: flex; align-items: center; gap: {T.SP_3}; width: 100%; min-height: {_TINGGI_PILIHAN};
   padding: {T.SP_2} {T.SP_4}; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; cursor: pointer;
-  border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU}; }}
+  border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_KARTU}; }}
 .hr-baris:hover {{ border-color: {T.ANAK_AKSEN}; }}
 .hr-baris:has(input:checked) {{ background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
 .hr-baris:has(input:focus-visible) {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
@@ -71,8 +72,8 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-chip {{ flex: none; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800; color: {T.TEKS_VARIAN};
   background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_PIL}; }}
 .hr-chip.saran {{ color: {T.TEKS_JUDUL}; background: {T.AKSEN_MURID_AMBER}; }}
-div.hr-baris.hr-plus {{ cursor: default; opacity: .72; }}
-div.hr-baris.hr-plus:hover {{ border-color: {T.ANAK_BORDER_PIL}; }}
+div.hr-baris.hr-plus {{ cursor: default; opacity: {_OPASITAS_NONAKTIF}; }}
+div.hr-baris.hr-plus:hover {{ border-color: {T.BORDER_KONTROL}; }}
 div.hr-baris.saran {{ cursor: default; background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
 div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; }}
 .hr-baris .ceria-stiker {{ flex: none; align-self: center; }}
@@ -107,7 +108,7 @@ div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; 
 .hr-pilihan legend {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }}
 .hr-pilih {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {_TINGGI_PILIHAN}; padding: {T.SP_2} {T.SP_4};
   font-size: {T.UKURAN_SOAL}; font-weight: 700; background: {T.LATAR_KARTU}; cursor: pointer;
-  border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU}; }}
+  border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_KARTU}; }}
 .hr-pilih:has(input:checked) {{ background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
 .hr-pilih:has(input:checked) .hr-huruf {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; }}
 .hr-pilih:focus-within {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
@@ -116,9 +117,9 @@ div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; 
   font-family: {T.FONT_HEADLINE}; font-weight: 800; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_BULAT}; }}
 .hr-isi-pilihan {{ flex: 1; min-width: 0; overflow-wrap: anywhere; }}
 .hr-tanda {{ flex: none; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; border-radius: {T.RADIUS_PIL}; }}
-.hr-pilih.benar {{ background: {T.ANAK_BAIK_LATAR}; border-color: {T.BORDER_TERSIMPAN}; cursor: default; }}
+.hr-pilih.benar {{ background: {T.ANAK_BAIK_LATAR}; border-color: {T.ANAK_BAIK_TEKS}; cursor: default; }}
 .hr-pilih.benar .hr-tanda {{ color: {T.ANAK_BAIK_TEKS}; }}
-.hr-pilih.salah {{ background: {T.LATAR_GALAT}; border-color: {T.BORDER_GALAT}; cursor: default; }}
+.hr-pilih.salah {{ background: {T.LATAR_GALAT}; border-color: {T.TEKS_GALAT}; cursor: default; }}
 .hr-pilih.salah .hr-tanda {{ color: {T.TEKS_GALAT}; }}
 .hr-pilih.diam {{ cursor: default; }}
 .hr-cara {{ padding: {T.SP_4}; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_KARTU}; }}
@@ -129,5 +130,10 @@ div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; 
 .hr-isi svg {{ max-width: 100%; height: auto; }}
 @media (min-width: {T.ANAK_BATAS_HP}) {{
   .hr-pilihan {{ grid-template-columns: 1fr 1fr; }}
+}}
+@media (max-width: {T.ANAK_BATAS_HP}) {{
+  /* Di HP gelembung maskot selebar layar dan menutupi konfeti; konfeti dipindah ke pita di atasnya. */
+  .hr-rayakan:has(> .ceria-konfeti) {{ padding-top: {T.SP_5}; }}
+  .hr-rayakan > .ceria-konfeti {{ bottom: auto; height: {T.SP_6}; }}
 }}
 """

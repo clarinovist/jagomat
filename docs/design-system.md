@@ -127,6 +127,12 @@ terpilih, dan fokus keyboard (jawaban maupun kelas) dibedakan lebih dari satu is
 `MALAM_ALAS_DIAGRAM`, bukan `filter`. Beranda murid (`/murid`), halaman anak lain, Latihan Lomba
 (`contest_style`), dan lembar tugas (`les_anak_style`) belum bermode gelap.
 
+**Kontras mode terang Latihan Harian (17 Des 2026):** bingkai pilihan jawaban dan baris kelas
+memakai `BORDER_KONTROL` (≥ 3:1 terhadap latar krem), bingkai benar/salah memakai warna teks
+statusnya (`ANAK_BAIK_TEKS`, `TEKS_GALAT`), tombol teal berteks putih memakai `AKSEN_TEAL_TUA`,
+dan baris Jagoan Plus yang nonaktif diredupkan sebatas teksnya tetap ≥ 4,5:1. Dijaga
+`test_harian_kontras.py`.
+
 **Admin adalah varian layout dari fondasi yang sama**, bukan palet atau skala
 komponen terpisah. Seluruh `ADMIN_*_CERAH` adalah alias token dasar/profil: cream
 `LATAR_MURID`, kartu `LATAR_KARTU`, teal `AKSEN_TEAL_TUA`, batas `BORDER_KONTROL`,
