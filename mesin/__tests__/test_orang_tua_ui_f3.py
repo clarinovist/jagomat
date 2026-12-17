@@ -135,15 +135,15 @@ def test_keadaan_kosong_satu_kartu_latihan_harian_dengan_ajakan_tanpa_batas():
     assert 'href="/pembayaran?produk=langganan"' in kartu
 
 
-def test_keadaan_kosong_kartu_sambutan_bermaskot_dengan_satu_cta():
+def test_keadaan_kosong_kartu_sambutan_tanpa_maskot_dengan_satu_cta():
     html = _kosong()
     kartu = _dari_seksi(html, "ortu-hasil-cek")
     kartu = kartu[:kartu.index("</section>")]
     assert "ortu-sambutan-st" in kartu and "Cek kemampuan belum dikerjakan." in kartu
     assert "Mulai cek kemampuan" in kartu and "Lanjutkan cek" not in kartu
     assert kartu.count("<a ") == 1 and 'href="/murid#judul-cek-murid"' in kartu
-    assert "ceria-maskot" in kartu
-    assert _kosong().count('class="ceria-maskot"') == 1  # satu maskot per layar: laporan kosong ikut tanpa maskot
+    assert "<img" not in kartu  # maskot menyapa cukup di pita sapaan (keputusan Pemilik 17 Des 2026)
+    assert html.count('class="ceria-maskot"') == 0  # laporan kosong ikut tanpa maskot
 
 
 def test_keadaan_berisi_tidak_menggabung_kartu_langganan():

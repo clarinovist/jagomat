@@ -239,14 +239,14 @@ def _tautan_lanjut_cek(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
 
 
 def _kartu_sambutan_cek(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
-    """Keadaan kosong (K4 1 Des 2026): kartu sambutan bermaskot dengan satu CTA "Mulai cek kemampuan".
+    """Keadaan kosong (K4 1 Des 2026): kartu sambutan dengan satu CTA "Mulai cek kemampuan".
 
     Menggantikan paragraf polos + tombol "Lanjutkan cek" saat anak belum pernah mulai cek kemampuan.
+    Tanpa maskot sendiri (keputusan Pemilik 17 Des 2026): pita sapaan di atasnya sudah membawa maskot menyapa.
     """
-    maskot = brand.maskot("menyapa", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot")
     tombol = pintu.tautan_akun(RUTE_BERANDA_ANAK, COPY_CEK_MULAI, baca_saja=baca_saja, nomor_wa=nomor_wa,
                                gaya="ortu-tombol-st")
-    return (f'<section class="ortu-kartu-st ortu-sambutan-st" id="ortu-hasil-cek">{maskot}'
+    return (f'<section class="ortu-kartu-st ortu-sambutan-st" id="ortu-hasil-cek">'
             f'<h2>{_e(COPY_CEK_JUDUL)}</h2><p>{_e(COPY_CEK_SAMBUT)}</p>{tombol}</section>')
 
 
@@ -267,7 +267,7 @@ def _blok_cek(hasil: dict, nama_anak: str, *, baca_saja: bool = False, nomor_wa:
 
 
 def _kartu_laporan_kosong(bermaskot: bool = True) -> str:
-    """Kartu sabar: satu kalimat. Maskot membaca hanya bila layar belum membawa maskot sambutan cek (satu per layar)."""
+    """Kartu sabar: satu kalimat. Maskot membaca hanya bila layar tidak menampilkan kartu sambutan cek (layar kosong tetap ringkas)."""
     maskot = brand.maskot("membaca", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot") if bermaskot else ""
     return (f'<section class="ortu-kartu-st ortu-kosong-st" id="ortu-laporan">{maskot}'
             f'<h2>{_e(COPY_LAPORAN_JUDUL)}</h2><p>{_e(COPY_LAPORAN_KOSONG)}</p></section>')

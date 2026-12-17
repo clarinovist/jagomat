@@ -140,10 +140,9 @@ GAYA_ORTU_MOCKUP = f"""
   font-size: {T.UKURAN_TEKS_META}; line-height: 1.25; color: {T.TEKS_VARIAN}; }}
 .ortu-ubin-st b {{ font: 800 1.15rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 
-/* Kartu sambutan cek kemampuan (keadaan kosong, K4): pita teal muda, maskot, satu CTA utama. */
+/* Kartu sambutan cek kemampuan (keadaan kosong, K4): pita teal muda, satu CTA utama. */
 .ortu-sambutan-st {{ justify-items: center; gap: {T.SP_2}; padding: {T.SP_4}; text-align: center;
   background: {T.ANAK_AKSEN_LATAR}; border: 0; }}
-.ortu-sambutan-st .ceria-maskot {{ width: 72px; }}
 .ortu-sambutan-st h2 {{ margin: 0; }}
 .ortu-sambutan-st p {{ margin: 0; max-width: 32rem; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .ortu-sambutan-st a.ortu-tombol-st {{ justify-self: stretch; width: 100%; }}
