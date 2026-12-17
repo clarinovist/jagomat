@@ -56,6 +56,12 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   Isi baru tidak boleh memuat apa pun per permintaan (alamat, nama, id).
 - Tabel baru aditif lewat `schema_*.py`; bukti, pembayaran, dan jurnal append-only, status
   diturunkan dari baris terakhir ([alur status](alur-status.md)).
+- Video "Tonton caranya" (17 Des 2026): tabel aditif `lomba_video` di latihan.db, tambah-saja (baris terbaru per jenis menang, `video_id=''`
+  = dicabut), dibuat hanya oleh `lomba_video.simpan` dan tidak ada di `schema*.py` (pola `pengaturan_les`: jalur baca tidak pernah menulis atau membuat tabel,
+  galat baca = tanpa tombol). Hanya ID 11 karakter disimpan; `lomba_video_pemutar` membangun tombol, gaya, dan skrip, dan
+  `web.csp_tautan`, `web._kirim_privat`, `admin_security.header_privat` menambah `frame-src youtube-nocookie` HANYA bila markup tombol ada
+  (tanpa tombol, header byte-identik). Admin: `admin_lomba_video_pages/_http` di rute `/admin/lomba/video-soal` (segmen berhubung agar tak
+  bentrok id event); skrip pemutar digabung ke skrip admin berhash.
 - Namespace `pengembalian_*` (catatan refund kelas) SENGAJA terpisah dari `kelas_*`: validasi `schema_kelas` membandingkan semua objek `kelas_*` persis, jadi objek baru di sana menolak DB pada image lama. Pola sama dengan `nominal_*`.
 - Inti soal tidak mengimpor modul di luar inti. Setiap titik masuk (server, skrip, probe image) wajib `import pasang_inti` sebelum inti dipakai, supaya pembaca sakelar dan topik cek-blueprint terpasang. `sakelar_port` melempar galat bila pembaca belum terpasang (fail-loud, tanpa fallback env).
 - Variasi kalimat/nama cek (`variasi_kalimat.py`) dikaitkan di `cek_sesi_blueprint.buat_sesi`, bukan di `question_views.py`: berkas bersidik kontrak pemulihan (`PROBE_KONTRAK` di `scripts/deploy.py`) tidak berubah, jadi rilisnya tetap rutin. Nama/benda yang menjadi indeks `parameter` tidak diperpanjang di modul topik (menggeser angka dan tanda tangan bank).

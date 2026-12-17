@@ -21,8 +21,10 @@ RUTE = "/admin/lomba"
 RUTE_BARU = RUTE + "/baru"
 KUNCI_TAB = "tab"
 TAB_EVENT, TAB_BANK = "event", "bank"
+TAB_VIDEO = "video"      # rute sendiri (`admin_lomba_video_http`), bukan nilai `?tab=`
 TAB_SAH = frozenset((TAB_EVENT, TAB_BANK))
-_TAB = ((TAB_EVENT, "Event", RUTE), (TAB_BANK, "Bank soal", RUTE + "?tab=" + TAB_BANK))
+_TAB = ((TAB_EVENT, "Event", RUTE), (TAB_BANK, "Bank soal", RUTE + "?tab=" + TAB_BANK),
+        (TAB_VIDEO, "Video", RUTE + "/video-soal"))
 COPY_BANK = ("Soal Lomba dibuat oleh template: tiap jenis soal menghasilkan banyak variasi angka dan cerita, "
              "lengkap dengan kunci, pengecoh, dan pembahasan.")
 COPY_BANK_PILIH = "Memilih bank yang sudah ada. Bank baru disusun di tab Bank soal."
@@ -180,8 +182,8 @@ def _nama_bank(bank_id: Optional[str]) -> str:
 
 
 def tab_lomba(aktif: str) -> str:
-    """Bar tab Event / Bank soal: tautan GET biasa, yang sedang dibuka ditandai `aria-current`."""
-    return '<div class="admin-tab-baris" role="group" aria-label="Event dan bank soal">%s</div>' % "".join(
+    """Bar tab Event / Bank soal / Video: tautan GET biasa, yang sedang dibuka ditandai `aria-current`."""
+    return '<div class="admin-tab-baris" role="group" aria-label="Event, bank soal, dan video">%s</div>' % "".join(
         '<a class="admin-tab" href="%s"%s>%s</a>' % (href, ' aria-current="page"' if kode == aktif else "", e(nama))
         for kode, nama, href in _TAB
     )

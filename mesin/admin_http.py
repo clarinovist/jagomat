@@ -193,6 +193,7 @@ def _token_tema(penangan, principal) -> str:
 
 def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_tambahan="", connect_self=False):
     """Kirim HTML privat. `skrip_tambahan` ikut digabung ke skrip berhash yang sudah ada."""
+    import lomba_video_pemutar
     import panel_session
     isi = panel_session.tautan(penangan, isi)
     penangan.send_response(kode)
@@ -201,6 +202,7 @@ def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_t
     for nama, nilai in admin_security.header_privat(
         skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan,
         connect_self=connect_self,
+        frame_video=lomba_video_pemutar.ada_tombol(isi),
     ).items():
         penangan.send_header(nama, nilai)
     penangan.send_header("Vary", "Cookie")
@@ -742,6 +744,9 @@ def tangani_get(penangan, jalur):
     if admin_pesanan_http.tangani_get(penangan, jalur):
         return True
     if admin_harga_http.tangani_get(penangan, jalur):
+        return True
+    import admin_lomba_video_http
+    if admin_lomba_video_http.tangani_get(penangan, jalur):
         return True
     import admin_lomba_contoh_http
     if admin_lomba_contoh_http.tangani_get(penangan, jalur):
@@ -1685,6 +1690,9 @@ def _tangani_post_admin(penangan, jalur):
     if admin_pesanan_http.tangani_post(penangan, jalur):
         return True
     if admin_harga_http.tangani_post(penangan, jalur):
+        return True
+    import admin_lomba_video_http
+    if admin_lomba_video_http.tangani_post(penangan, jalur):
         return True
     import admin_lomba_contoh_http
     if admin_lomba_contoh_http.tangani_post(penangan, jalur):

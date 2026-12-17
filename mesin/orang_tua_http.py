@@ -30,6 +30,8 @@ import harga
 import kelas_masa
 import kelas_store
 import laju_masuk
+import lomba_video
+import lomba_video_pemutar as LVP
 import orang_tua_bantu_ai as BA
 import orang_tua_data
 import orang_tua_guru
@@ -280,11 +282,18 @@ def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool, kelas: Optional[int] = Non
     Pemanggil sudah menjalankan gerbang PIN tirai sebelum isi halaman dibentuk; gerbang sakelar ada di kartu itu sendiri.
     Tombol salin pertanyaan ikut hanya bila `ortu_bantu_ai_aktif` hidup; skripnya ditambahkan sekali setelah kedua bagian.
     Sakelar mati: `kartu` dipanggil seperti sebelumnya, tanpa argumen tambahan.
+    Tombol "Tonton caranya" TIDAK bergantung pada sakelar itu: gerbangnya ada-tidaknya video untuk jenis soal (peta dibaca
+    sekali, hanya SELECT, juga di jalur tautan); gaya dan skripnya ditambahkan hanya bila ada tombol sungguhan.
     """
     kini = kartu_lomba.waktu_kini()
     tambahan = {"kelas": kelas, "bantu_ai": True} if _bantu_ai_aktif(kon) else {}
+    video = lomba_video.peta(kon)
+    if video:
+        tambahan = {**tambahan, "video": video}
     kartu = kartu_lomba.kartu(kon, ctx.siswa_id, kini, baca_saja=baca_saja, **tambahan)
     skrip = BA.SKRIP_BANTU_AI if BA.AWAL_TOMBOL in kartu else ""
+    if LVP.ada_tombol(kartu):
+        skrip = LVP.blok_gaya() + LVP.SKRIP_VIDEO + skrip
     return kartu + kartu_lomba.kartu_hasil(kon, ctx.siswa_id, baca_saja=baca_saja) + skrip
 
 

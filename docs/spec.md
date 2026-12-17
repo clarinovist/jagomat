@@ -30,6 +30,9 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
   klip; aplikasi tidak memanggil AI. Sakelar yang sama (Pemilik 17 Des 2026) menampilkan tombol "Salin pertanyaan untuk
   AI" pada soal salah/kosong di hasil Latihan Lomba anak (satu soal: soal, pilihan, jawaban benar, langkah; tanpa nama,
   jawaban anak, dan label kesalahan); halaman guru tidak memilikinya.
+  Tombol "Tonton caranya" (Pemilik 17 Des 2026, tanpa sakelar baru) muncul di hasil anak (soal salah/kosong), contoh Belajar
+  jenis soal, dan contoh "Sering salah" hanya untuk jenis yang videonya ditempel admin di Admin > Lomba > Video; pemutar
+  YouTube baru dimuat setelah tombol ditekan.
 - **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali sebagai pop-up (tanpa redirect, `no-store`; tombol Salin sandi dan Salin pesan untuk guru, sama untuk Reset sandi guru), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Sandi admin salah membuat form tampil lagi dengan isian dibawa dan pesan jelas; Reset sandi guru yang ditolak (sandi admin salah, belum verifikasi, sandi baru pendek) tetap di tinjauan dengan pesan sebabnya. Replay token yang sama tidak membuat akun lagi.
 - Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
 

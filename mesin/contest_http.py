@@ -46,6 +46,7 @@ import contest_store as K
 import contest_templates
 import database
 import lomba_hasil_resmi
+import lomba_video
 import pengaturan_les
 from support_pages import halaman_pesan_murid as _halaman
 
@@ -288,13 +289,14 @@ def _layani_hasil(kon, siswa_id: int, sesi: K.SesiRingkas, sekarang: int) -> _Re
         return _alihkan(P.alamat_sesi(sesi.id))
     hasil = contest_results.hasil_rinci(kon, siswa_id, sesi.id, sekarang)
     bantu_ai = _opsi_bantu_ai(kon, siswa_id)
+    video = lomba_video.peta(kon)           # dibaca sekali per permintaan (hanya SELECT; galat = tanpa video)
     if hasil.fokus:
-        return _halaman_tautan(RP.halaman_hasil_anak(hasil, fokus=True, **bantu_ai))
+        return _halaman_tautan(RP.halaman_hasil_anak(hasil, fokus=True, video=video, **bantu_ai))
     sebelumnya = contest_anak.nilai_sebelumnya(kon, siswa_id, sesi.id, sekarang)
     banding = contest_anak.kalimat_banding(hasil.nilai, sebelumnya, sesi.mode)
     naik = sebelumnya is not None and hasil.nilai > sebelumnya
     terbaik = contest_anak.sesi_terbaik(kon, siswa_id, sesi.id, sekarang)
-    return _halaman_tautan(RP.halaman_hasil_anak(hasil, banding, naik, terbaik, **bantu_ai))
+    return _halaman_tautan(RP.halaman_hasil_anak(hasil, banding, naik, terbaik, video=video, **bantu_ai))
 
 
 def _baca_isian(penangan) -> Optional[Dict[str, str]]:

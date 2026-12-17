@@ -8,11 +8,14 @@ anak, jawaban benar, dan pembahasan, jadi hanya menerima `contest_results.HasilR
 Bawaan tanpa skrip. Hanya bila pemanggil menyalakan `bantu_ai` (sakelar `ortu_bantu_ai_aktif`, dibaca di
 `contest_http`), soal salah/kosong yang punya pembahasan mendapat tombol "Salin pertanyaan untuk AI" dan
 `SKRIP_BANTU_AI` ditambahkan satu kali (hanya bila ada tombol sungguhan). Kartu untuk guru tidak pernah memuat tombol.
+Tombol "Tonton caranya" (Tahap 2, `lomba_video_pemutar`) muncul di soal salah/kosong yang jenisnya punya video di peta
+`video` (template_id -> id video, dibaca pemanggil sekali per permintaan), SESUDAH pembahasan dan SEBELUM tombol AI;
+tidak pernah untuk guru atau soal benar. Tanpa tombol video sungguhan: tanpa skrip dan gaya video, halaman byte-identik.
 """
 from __future__ import annotations
 
 import html
-from typing import Sequence
+from typing import Mapping, Optional, Sequence
 
 import contest_chart_svg as G
 import contest_core as C
@@ -22,6 +25,7 @@ import contest_pages as P
 import contest_paket as PK
 import contest_results as R
 import contest_store as K
+import lomba_video_pemutar as LVP
 import orang_tua_bantu_ai as BA
 from contest_format import menit_teks, persen
 from contest_style import GAYA_BANTU_AI_ANAK, GAYA_HASIL, GAYA_HASIL_ANAK
@@ -166,10 +170,20 @@ def _tombol_ai(butir: R.ButirRinci, untuk_guru: bool, bantu_ai: bool, kelas) -> 
     return BA.tombol_soal(butir, kelas)
 
 
-def kartu_soal(butir: R.ButirRinci, *, untuk_guru: bool = False, bantu_ai: bool = False, kelas=None) -> str:
+def _tombol_video(butir: R.ButirRinci, untuk_guru: bool, video_id: str) -> str:
+    """Tombol "Tonton caranya" (hanya soal salah/kosong yang jenisnya punya video); tidak pernah untuk guru."""
+    if untuk_guru or butir.benar:
+        return ""
+    return LVP.tombol(video_id)
+
+
+def kartu_soal(butir: R.ButirRinci, *, untuk_guru: bool = False, bantu_ai: bool = False, kelas=None,
+               video_id: str = "") -> str:
     """Satu kartu soal: jawaban, kunci, pembahasan; label `kesalahan` hanya bila `untuk_guru`.
 
     `bantu_ai`/`kelas`: tombol salin pertanyaan di bawah pembahasan (lihat `_tombol_ai`); diabaikan bila `untuk_guru`.
+    `video_id`: tombol "Tonton caranya" di antara pembahasan dan tombol AI (lihat `_tombol_video`); diabaikan bila
+    `untuk_guru` atau soal benar.
     """
     kelas_status, tanda, teks_status = _status(butir)
     sebutan = "Jawaban anak" if untuk_guru else "Jawabanmu"
@@ -188,7 +202,7 @@ def kartu_soal(butir: R.ButirRinci, *, untuk_guru: bool = False, bantu_ai: bool 
         f'<span class="hl-status {kelas_status}"><span aria-hidden="true">{tanda}</span> {teks_status}</span></h3>'
         f'<p class="hl-teks">{_e(butir.teks)}</p>{gambar}{pilihan}'
         f'<div class="hl-jawaban">{baris}</div>{kesalahan}{_blok_pembahasan(butir)}'
-        f'{_tombol_ai(butir, untuk_guru, bantu_ai, kelas)}</article>')
+        f'{_tombol_video(butir, untuk_guru, video_id)}{_tombol_ai(butir, untuk_guru, bantu_ai, kelas)}</article>')
 
 
 _STATUS_PETA = {
@@ -234,25 +248,31 @@ def _catatan_peta(butir: Sequence[R.ButirRinci]) -> str:
     return catatan
 
 
-def _daftar_kartu(butir: Sequence[R.ButirRinci], bantu_ai: bool = False, kelas=None) -> str:
-    kartu = "".join(kartu_soal(item, bantu_ai=bantu_ai, kelas=kelas) for item in butir)
+def _video_id(video: Optional[Mapping[str, str]], butir: R.ButirRinci) -> str:
+    return "" if not video else video.get(butir.template_id, "")
+
+
+def _daftar_kartu(butir: Sequence[R.ButirRinci], bantu_ai: bool = False, kelas=None,
+                  video: Optional[Mapping[str, str]] = None) -> str:
+    kartu = "".join(kartu_soal(item, bantu_ai=bantu_ai, kelas=kelas, video_id=_video_id(video, item)) for item in butir)
     return f'<div class="hl-daftar-soal">{kartu}</div>'
 
 
-def _soal_lipat(butir: R.ButirRinci, bantu_ai: bool = False, kelas=None) -> str:
+def _soal_lipat(butir: R.ButirRinci, bantu_ai: bool = False, kelas=None, video: Optional[Mapping[str, str]] = None) -> str:
     kata = _STATUS_PETA[_jenis_hasil(butir)][2]
     ringkas = f"Soal {butir.nomor} \u00b7 {_e(label_topik(butir.topik))} \u00b7 {kata}"
-    return f'<details class="hl-lipat" open><summary>{ringkas}</summary>{_daftar_kartu([butir], bantu_ai, kelas)}</details>'
+    return f'<details class="hl-lipat" open><summary>{ringkas}</summary>{_daftar_kartu([butir], bantu_ai, kelas, video)}</details>'
 
 
-def _kelompok_soal(butir: Sequence[R.ButirRinci], bantu_ai: bool = False, kelas=None) -> str:
+def _kelompok_soal(butir: Sequence[R.ButirRinci], bantu_ai: bool = False, kelas=None,
+                   video: Optional[Mapping[str, str]] = None) -> str:
     """Salah/kosong terbuka satu per satu; yang benar dilipat jadi satu (terbuka bila semuanya benar)."""
     perlu = [item for item in butir if _jenis_hasil(item) != "benar"]
     benar = [item for item in butir if _jenis_hasil(item) == "benar"]
     bagian = ""
     if perlu:
         bagian += (f'<section class="hl-kelompok" aria-labelledby="judul-perlu"><h2 id="judul-perlu">'
-                   f'Yang perlu dilihat lagi ({len(perlu)})</h2>{"".join(_soal_lipat(item, bantu_ai, kelas) for item in perlu)}</section>')
+                   f'Yang perlu dilihat lagi ({len(perlu)})</h2>{"".join(_soal_lipat(item, bantu_ai, kelas, video) for item in perlu)}</section>')
     if benar:
         terbuka = "" if perlu else " open"
         bagian += (f'<details class="hl-lipat"{terbuka}><summary>Soal yang benar ({len(benar)})</summary>'
@@ -283,7 +303,8 @@ def _baris_skor_bobot(hasil: R.HasilRinci) -> str:
 
 
 def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False, terbaik: bool = False,
-                       fokus: bool = False, bantu_ai: bool = False, kelas=None) -> bytes:
+                       fokus: bool = False, bantu_ai: bool = False, kelas=None,
+                       video: Optional[Mapping[str, str]] = None) -> bytes:
     """Hasil setelah sesi selesai: ringkasan, peta nomor, bar topik, soal yang perlu dilihat lagi, lalu yang benar.
 
     `banding` = kalimat pembanding dengan latihan sebelumnya (kosong bila tidak ada pembanding yang sah).
@@ -294,6 +315,8 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
     `bantu_ai` = sakelar `ortu_bantu_ai_aktif` hidup (dibaca pemanggil): soal salah/kosong ber-pembahasan mendapat tombol
     salin pertanyaan untuk AI; `kelas` (1-6 atau None) hanya untuk kalimat jenjang. Tanpa tombol sungguhan, halaman
     byte-identik dengan `bantu_ai=False` (tanpa skrip, tanpa gaya tambahan).
+    `video` = peta template_id -> id video YouTube (`lomba_video.peta`, dibaca pemanggil): soal salah/kosong dengan jenis
+    ber-video mendapat tombol "Tonton caranya"; skrip dan gaya video ditambahkan hanya bila ada tombol sungguhan.
     """
     habis = hasil.sesi.status == K.WAKTU_HABIS
     judul = (f'<h1 class="hl-habis">{KP.IKON_JAM_KECIL}Waktu habis!</h1>' if habis
@@ -307,8 +330,9 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
              f'<form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">'
              f'<button type="submit" class="tombol tombol-amber">{label_ulang}</button></form>')
     bintang = _bintang_aman(hasil.nilai, hasil.jumlah_soal)
-    kelompok = _kelompok_soal(hasil.butir, bantu_ai, kelas)
+    kelompok = _kelompok_soal(hasil.butir, bantu_ai, kelas, video)
     ada_tombol = BA.AWAL_TOMBOL_SOAL in kelompok      # markup tombol sungguhan; teks DB sudah di-escape, tak bisa menirunya
+    ada_video = LVP.ada_tombol(kelompok)
     isi = f"""{KP.bilah_beranda()}
 <main class="isi hasil-lomba"><section class="hl-kartu hl-ringkas-anak">
 <p class="hl-mode">{label_mode}</p>
@@ -323,5 +347,6 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 {kelompok}
 <div class="aksi aksi-hasil"><a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a>
 {ulang}</div></main>"""
-    gaya = GAYA_HASIL + GAYA_HASIL_ANAK + (GAYA_BANTU_AI_ANAK if ada_tombol else "")
-    return P.dokumen("Hasil latihan", isi, skrip=BA.SKRIP_BANTU_AI if ada_tombol else "", gaya_tambahan=gaya)
+    gaya = GAYA_HASIL + GAYA_HASIL_ANAK + (GAYA_BANTU_AI_ANAK if ada_tombol else "") + (LVP.GAYA_VIDEO if ada_video else "")
+    skrip = (BA.SKRIP_BANTU_AI if ada_tombol else "") + (LVP.SKRIP_VIDEO if ada_video else "")
+    return P.dokumen("Hasil latihan", isi, skrip=skrip, gaya_tambahan=gaya)

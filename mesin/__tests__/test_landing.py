@@ -124,6 +124,8 @@ def test_kebijakan_sebut_laporan_pihak_ketiga():
     assert "tidak mengirim apa pun ke layanan AI" in h
     assert "nama dan jawaban anak tidak ikut" in h
     assert "jagomat-2026-10-18-v2" in h
+    assert "<h2>Video cara mengerjakan</h2>" in h and "Tonton caranya" in h
+    assert "sebelum itu halaman tidak menghubungi YouTube" in h and "alamat IP" in h
     assert "sengaja mengunggah foto" in h
     assert "Pastikan izin orang tua/wali sudah ada" in h
     assert "belum memiliki gerbang persetujuan khusus" in h

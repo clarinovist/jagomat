@@ -300,6 +300,16 @@ def izin_gaya_font(isi: bytes) -> str:
     return _GAYA_FONT_GOOGLE if b"fonts.googleapis.com" in isi else _GAYA_FONT_LOKAL
 
 
+def izin_frame_video(isi: bytes) -> str:
+    """`frame-src` untuk pemutar video "Tonton caranya": hanya bila markup tombol sungguhan ada di respons.
+
+    Tanpa penanda, CSP byte-identik dengan sebelum fitur ini (tanpa `frame-src`; `default-src 'none'` memblokir semua frame).
+    Hanya satu host, `youtube-nocookie.com` (lihat `lomba_video_pemutar`).
+    """
+    from lomba_video_pemutar import AWAL_TOMBOL_VIDEO, HOST_PEMUTAR
+    return f"frame-src {HOST_PEMUTAR}; " if AWAL_TOMBOL_VIDEO.encode() in isi else ""
+
+
 def _hash_skrip(teks: str) -> str:
     """Sumber CSP `'sha256-…'` untuk isi `<script>` polos (sama dengan hash yang dihitung browser)."""
     import base64
@@ -345,7 +355,7 @@ def csp_tautan(isi: bytes) -> str:
     return (
         "default-src 'none'; img-src 'self' data:; manifest-src 'self'; "
         + izin_gaya_font(isi) + izin_skrip + "; "
-        "connect-src 'self'; form-action 'self'; base-uri 'none'; "
+        + izin_frame_video(isi) + "connect-src 'self'; form-action 'self'; base-uri 'none'; "
         "frame-ancestors 'none'"
     )
 
@@ -418,7 +428,8 @@ class Penangan(BaseHTTPRequestHandler):
         `SKRIP_BERKAS` (formulir unggah bukti Pembayaran, sudah inline di HTML) diizinkan otomatis, tetapi
         hanya bila markup persisnya ada di respons; tanpa itu hash tidak ditambahkan.
         `SKRIP_BANTU_AI` (tombol salin pertanyaan di halaman orang tua, sudah inline di HTML) diizinkan otomatis
-        hanya bila markup persisnya ada di respons.
+        hanya bila markup persisnya ada di respons. `SKRIP_VIDEO` (tombol "Tonton caranya") sama, dan `frame-src`
+        youtube-nocookie ditambahkan hanya bila markup tombolnya ada (`izin_frame_video`).
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
@@ -454,6 +465,10 @@ class Penangan(BaseHTTPRequestHandler):
         if SKRIP_BANTU_AI.encode() in isi:
             izin_skrip = izin_skrip.replace(
                 "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BANTU_AI)) + " ", 1)
+        from lomba_video_pemutar import SKRIP_VIDEO
+        if SKRIP_VIDEO.encode() in isi:
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_VIDEO)) + " ", 1)
         # Halaman privat: tanpa host pihak ketiga; font merek same-origin dari /aset/.
         izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; "
         if beranda_guru:
@@ -493,7 +508,7 @@ class Penangan(BaseHTTPRequestHandler):
         self.send_header(
             "Content-Security-Policy",
             "default-src 'none'; img-src 'self'; " + izin_gaya
-            + izin_skrip + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+            + izin_skrip + izin_frame_video(isi) + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
         )
         self.end_headers()
         self.wfile.write(isi)

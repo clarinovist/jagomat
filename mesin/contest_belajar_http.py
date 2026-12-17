@@ -26,6 +26,7 @@ import contest_event
 import contest_pages as P
 import contest_paket as PK
 import contest_store as K
+import lomba_video
 import pengaturan_les
 
 _POLA_PUTARAN = re.compile(r"[0-9]{1,2}")
@@ -165,7 +166,8 @@ def _parameter_get(konteks: _Konteks, rute: str, pasangan: Dict[str, list]) -> T
 def _layani_contoh(kon, siswa_id: int, template: C.Template, hari: int) -> bytes:
     siap = B.siapkan_jenis(kon, siswa_id, template, hari)
     bisa_mulai = B.rakit_putaran(template, siswa_id, hari, 0, siap.larangan) is not None
-    return BP.halaman_contoh(template, siap.contoh, bisa_mulai)
+    video_id = lomba_video.video_untuk(lomba_video.peta(kon), template.id)     # satu SELECT; galat = tanpa video
+    return BP.halaman_contoh(template, siap.contoh, bisa_mulai, video_id)
 
 
 def _rakit(kon, siswa_id: int, template: C.Template, putaran: int, hari: int) -> Optional[tuple]:

@@ -149,7 +149,7 @@ def periksa_tinjauan(akun, token_sesi, token, *, sekarang=None):
         raise PermissionError('Form kedaluwarsa atau tidak sah. Buka ulang tinjauan.') from None
 
 
-def header_privat(*, skrip_sandi='', connect_self=False):
+def header_privat(*, skrip_sandi='', connect_self=False, frame_video=False):
     """CSP tanpa aset eksternal; hanya script mata-sandi yang diberikan source.
 
     `font-src 'self'` untuk font merek same-origin dari /aset/ (halaman guru privat);
@@ -157,13 +157,17 @@ def header_privat(*, skrip_sandi='', connect_self=False):
 
     `connect_self` menambah `connect-src 'self'` (fetch same-origin) hanya untuk halaman yang memintanya;
     bawaan False menghasilkan CSP yang sama persis dengan sebelumnya.
+
+    `frame_video` menambah `frame-src` youtube-nocookie (pemutar "Coba putar" di admin) hanya bila True; bawaan False
+    juga byte-identik. Skrip pemutar ikut dalam `skrip_sandi` (satu blok berhash).
     """
     script = "'none'"
     if skrip_sandi:
         script = "'sha256-%s'" % base64.b64encode(hashlib.sha256(skrip_sandi.encode()).digest()).decode()
     koneksi = "connect-src 'self'; " if connect_self else ''
+    frame = "frame-src https://www.youtube-nocookie.com; " if frame_video else ''
     return {
         'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY',
-        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; %sscript-src %s; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" % (koneksi, script),
+        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; %sscript-src %s; %sform-action 'self'; base-uri 'none'; frame-ancestors 'none'" % (koneksi, script, frame),
     }

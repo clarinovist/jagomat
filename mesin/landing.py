@@ -267,7 +267,7 @@ def halaman_kebijakan(dukungan=None) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · Diperbarui 17 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua dan hasil Latihan Lomba).</p>
+Versi jagomat-2026-10-18-v2 · Diperbarui 17 Desember 2026 (tombol salin pertanyaan untuk AI dan tombol Tonton caranya di halaman orang tua, hasil Latihan Lomba, dan Belajar jenis soal).</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
@@ -291,6 +291,13 @@ memang merupakan bagian data belajar di penyimpanan belajar.</li>
 <p>Akun anak hanya bisa dibuat oleh orang tua/guru atau pengelola dari dalam
 aplikasi — anak tidak pernah mendaftar sendiri. Anak hanya melihat sesi latihannya
 sendiri di halaman murid; tidak ada obrolan atau kontak antar-anak.</p>
+
+<h2>Video cara mengerjakan</h2>
+<p>Di beberapa jenis soal Latihan Lomba ada tombol <b>Tonton caranya</b>. Video baru dimuat dari
+YouTube setelah tombol itu ditekan; sebelum itu halaman tidak menghubungi YouTube atau Google.
+Setelah ditekan, YouTube (Google) menerima data teknis perangkat, seperti alamat IP, sesuai kebijakannya sendiri.
+Jagomat tidak mengirim nama, jawaban, atau data belajar anak ke YouTube. Pemutar memakai alamat
+youtube-nocookie.com, dan tombolnya hanya tampil bila admin sudah menempelkan video untuk jenis soal itu.</p>
 
 <h2>Layanan AI pihak ketiga</h2>
 <p>Fitur <b>variasi cerita</b> mengirim kalimat soal (tanpa nama anak,

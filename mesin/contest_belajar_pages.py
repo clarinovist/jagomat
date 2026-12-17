@@ -16,6 +16,7 @@ import contest_core as C
 import contest_komponen as KP
 import contest_pages as P
 import contest_store as K
+import lomba_video_pemutar as LVP
 from contest_belajar_style import GAYA_BELAJAR
 from contest_style import GAYA_AWAL
 
@@ -64,8 +65,11 @@ def tombol_awal() -> str:
 
 
 def _dokumen(judul: str, isi: str) -> bytes:
+    """Dokumen Belajar; skrip dan gaya video hanya bila `isi` memuat tombol video sungguhan (selain itu byte-identik)."""
+    ada_video = LVP.ada_tombol(isi)
     return P.dokumen(judul, f'{KP.bilah_beranda()}\n<main class="isi belajar">{isi}</main>',
-                     gaya_tambahan=GAYA_AWAL + GAYA_BELAJAR)
+                     skrip=LVP.SKRIP_VIDEO if ada_video else "",
+                     gaya_tambahan=GAYA_AWAL + GAYA_BELAJAR + (LVP.GAYA_VIDEO if ada_video else ""))
 
 
 def _baris_jenis(template: C.Template, selesai: AbstractSet[str]) -> str:
@@ -99,8 +103,9 @@ def _teks_kunci(soal: C.SoalLomba) -> str:
     return soal.kunci_svg if soal.kunci_svg else html.escape(soal.kunci)
 
 
-def halaman_contoh(template: C.Template, contoh, bisa_mulai: bool) -> bytes:
-    """U3: kartu Contoh (soal, langkah, jawaban) dan satu tombol "Coba 5 soal"; tanpa contoh/putaran = pesan, tanpa tombol."""
+def halaman_contoh(template: C.Template, contoh, bisa_mulai: bool, video_id: str = "") -> bytes:
+    """U3: kartu Contoh (soal, langkah, jawaban), tombol "Tonton caranya" bila jenis ini punya video (`video_id`), lalu
+    satu tombol "Coba 5 soal"; tanpa contoh/putaran = pesan, tanpa tombol."""
     nama = html.escape(B.nama_jenis(template.id))
     topik = html.escape(C.LABEL_TOPIK.get(template.topik, ""))
     if contoh is None or not bisa_mulai:
@@ -110,7 +115,7 @@ def halaman_contoh(template: C.Template, contoh, bisa_mulai: bool) -> bytes:
         kartu = (f'<section class="kartu kartu-soal"><p class="topik">{JUDUL_CONTOH} · {topik}</p>'
                  f'<h1 class="judul">{nama}</h1><p class="teks-soal">{html.escape(contoh.teks)}</p>{_gambar(contoh.svg)}'
                  f'{_langkah(contoh.pembahasan)}<p class="belajar-jawaban">Jawaban: <strong>{_teks_kunci(contoh)}</strong></p>'
-                 '</section>')
+                 f'{LVP.tombol(video_id)}</section>')
         mulai = f'<a class="tombol besar" href="{_href(alamat_soal(template.id, 0, 1))}">{TOMBOL_MULAI}</a>'
     return _dokumen(JUDUL_CONTOH, f'{kartu}{mulai}<a class="tombol sekunder" href="{ALAMAT_DAFTAR}">Kembali</a>')
 
