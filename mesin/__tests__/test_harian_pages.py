@@ -219,6 +219,30 @@ def test_batasi_tanpa_saran_dikenal_tetap_semua_radio(saran):
     assert pilih.count('type="radio" name="tingkat"') == 8 and P.COPY_JAGOAN_PLUS not in pilih
 
 
+def test_batasi_menjelaskan_jagoan_plus_dengan_satu_tautan_ke_halaman_orang_tua():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=True))
+
+    assert pilih.count(P.COPY_PLUS_KELAS) == 1
+    assert pilih.count('href="%s"' % P.ALAMAT_ORANG_TUA) == 1 and P.COPY_PLUS_TAUTAN in pilih
+    assert "Rp" not in pilih and "/bulan" not in pilih
+    assert pilih.index("</ul>") < pilih.index(P.COPY_PLUS_KELAS) < pilih.index('type="submit"')
+
+
+def test_batasi_tanpa_halaman_orang_tua_tetap_menjelaskan_tanpa_tautan():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, ada_ortu=False, batasi_saran=True))
+
+    assert P.COPY_PLUS_KELAS in pilih
+    assert P.ALAMAT_ORANG_TUA not in pilih and P.COPY_PLUS_TAUTAN not in pilih
+
+
+@pytest.mark.parametrize("saran,batasi", [("t4", False), (None, True), ("t9", True)])
+def test_tanpa_pembatasan_tidak_ada_penjelasan_jagoan_plus(saran, batasi):
+    pilih = _badan(P.halaman_beranda(None, False, saran, None, batasi_saran=batasi))
+
+    assert P.COPY_PLUS_KELAS not in pilih and P.ALAMAT_ORANG_TUA not in pilih
+    assert P.COPY_CATATAN_KELAS in pilih
+
+
 
 def test_teks_persen_tepat_strip_bila_belum_ada_soal_dan_persen_bila_ada():
     kosong = hs.RingkasanHarian(None, (), 0, 0)

@@ -96,8 +96,9 @@ div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; 
 .hr-ulangi .hr-no {{ font-size: {T.UKURAN_SOAL}; background: {T.ANAK_AKSEN_LATAR}; color: {T.ANAK_AKSEN}; }}
 .hr-chip.perhatian {{ color: {T.ANAK_PERHATIAN_TEKS}; background: {T.ANAK_PERHATIAN_LATAR}; }}
 .hr-chip.teal {{ color: {T.ANAK_AKSEN}; background: {T.ANAK_AKSEN_LATAR}; }}
-.hr-ulangi-plus {{ margin: 0; padding: {T.SP_3} {T.SP_4}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_INFO_TEKS};
+.hr-ulangi-plus, .hr-plus-info {{ margin: 0; padding: {T.SP_3} {T.SP_4}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_INFO_TEKS};
   background: {T.ANAK_INFO_LATAR}; border-radius: {T.RADIUS_KARTU}; }}
+.hr-plus-info a {{ font-weight: 800; color: inherit; white-space: nowrap; }}
 .hr-ulangi-info {{ padding: {T.SP_3} {T.SP_4}; background: {T.ANAK_AKSEN_LATAR}; border-radius: {T.RADIUS_KARTU}; }}
 .hr-info {{ font-weight: 700; }}
 .hr-soal {{ font-size: {T.UKURAN_SOAL}; font-weight: {T.BOBOT_SOAL}; line-height: {T.LINE_HEIGHT_SOAL}; }}

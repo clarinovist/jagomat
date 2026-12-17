@@ -107,6 +107,9 @@ COPY_MULAI_SOAL = "Mulai 10 soal"
 
 
 COPY_JAGOAN_PLUS = "Jagoan Plus"
+# Arti chip Jagoan Plus untuk anak gratis (masukan uji 17 Des 2026); senada dengan `ulangi_pages.COPY_PLUS_ISI`.
+COPY_PLUS_KELAS = "Kelas berlabel Jagoan Plus terbuka setelah Ayah/Bunda berlangganan Latihan Harian."
+COPY_PLUS_TAUTAN = "Lihat paket"
 COPY_BAGIAN_OSN = "Tantangan OSN"
 # Jujur ke anak: tidak ada rotasi mingguan; satu latihan = 10 soal (sama dengan COPY_MULAI_SOAL).
 COPY_TANTANGAN_OSN = "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan"
@@ -150,11 +153,18 @@ def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
             f'{isi}{tanda}</label></li>')
 
 
+def _info_plus(ada_ortu: bool) -> str:
+    """Satu kalimat arti chip Jagoan Plus; tautan ke halaman orang tua hanya bila halaman itu ada (K3: tanpa nominal)."""
+    tautan = f' <a href="{ALAMAT_ORANG_TUA}">{_e(COPY_PLUS_TAUTAN)}</a>' if ada_ortu else ""
+    return f'<p class="hr-plus-info">{_e(COPY_PLUS_KELAS)}{tautan}</p>'
+
+
 def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool = False,
-                    skor_cek: Optional[int] = None) -> str:
+                    skor_cek: Optional[int] = None, ada_ortu: bool = True) -> str:
     """Layar pilih kelas: satu form (POST `tingkat`), daftar baris kelas, Tantangan OSN, lalu SATU tombol besar.
 
     Pilihan awal = kelas saran (bila dikenal), kalau tidak kelas terakhir; tanpa keduanya anak harus memilih dulu.
+    `batasi` (anak gratis): catatan "boleh pilih kelas lain" diganti penjelasan Jagoan Plus di atas tombol.
     """
     kelas = [t for t in ht.DAFTAR_TINGKAT if t.kelas is not None]
     osn = [t for t in ht.DAFTAR_TINGKAT if t.kelas is None]
@@ -169,6 +179,7 @@ def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool 
     catatan = "" if batasi else f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'  # anak gratis tidak bebas memilih kelas lain
     return (f'<form method="post" action="{ALAMAT_MULAI}" class="hr-form-kelas">'
             + blok(COPY_BAGIAN_BARU, kelas) + catatan + blok(COPY_BAGIAN_OSN, osn, " osn")
+            + (_info_plus(ada_ortu) if batasi else "")
             + f'<button type="submit" class="hr-tombol hr-mulai-besar">{_e(COPY_MULAI_SOAL)}</button></form>')
 
 
@@ -204,7 +215,7 @@ def teks_harga_ortu() -> str:
 
 
 def kartu_ajakan_langganan() -> str:
-    """Kartu navy "Untuk Ayah/Bunda": satu-satunya tautan ke halaman orang tua di layar anak (K3: tanpa nominal).
+    """Kartu navy "Untuk Ayah/Bunda" di keadaan jatah habis: tautan ke halaman orang tua (K3: tanpa nominal).
 
     Harga dan tombol bayar hanya boleh tampil di halaman orang tua; di sini cukup ajakan netral + tautan.
     """
@@ -236,7 +247,8 @@ def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran:
     """Beranda tingkat ("satu pintu", mockup 2 Des): lanjutkan sesi berjalan, atau jatah habis, atau "Latihan baru"
     (pilih kelas dengan saran), lalu kartu "Ulangi soal salah" bila ada (`kartu_ulangi` = markup dari `ulangi_pages`).
 
-    `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan tampil di keadaan jatah habis;
+    `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan (jatah habis) dan tautan "Lihat paket"
+    (penjelasan Jagoan Plus) tampil;
     tampilan saja, bukan gerbang akses. `token_ganti` membuka tombol "Ganti latihan" untuk sesi berjalan tanpa
     jawaban; kosong = tanpa tombol. `kunci` (F7-1) menyembunyikan daftar pilihan kelas. `batasi_saran` (P5 5c, anak gratis):
     hanya kelas saran yang punya tombol, sisanya berlabel Jagoan Plus; `skor_cek` menambah "N% dikuasai" di kartu saran.
@@ -249,7 +261,7 @@ def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran:
         badan = _kartu_terkunci(kunci)
     else:
         batasi = batasi_saran and ht.saran_dikenal_kode(saran) is not None
-        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir, batasi, skor_cek)
+        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir, batasi, skor_cek, ada_ortu)
     isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL_BERANDA}</h1>'
            f'<p class="hr-redup">{_e(COPY_SUB_BERANDA)}</p></header>' + badan + kartu_ulangi)
     return dokumen(COPY_JUDUL, isi)
