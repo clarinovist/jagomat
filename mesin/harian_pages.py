@@ -15,6 +15,7 @@ from typing import Callable, Optional, Sequence
 
 import brand
 import child_beranda_ikon as ikon_beranda
+import harian_gelap
 import harian_latihan_store as hs
 import harian_langganan_dasar as paket_dasar
 import harian_style
@@ -78,15 +79,16 @@ class Rute:
 RUTE_HARIAN = Rute()
 
 
-def dokumen(judul: str, isi: str, kanan: str = "") -> bytes:
-    """Dokumen lengkap bergaya murid; slot kanan topbar = tautan kembali."""
+def dokumen(judul: str, isi: str, kanan: str = "", gaya_tambahan: str = "") -> bytes:
+    """Dokumen lengkap bergaya murid; slot kanan topbar = tautan kembali. `gaya_tambahan` = CSS khusus satu layar,
+    dimuat sesudah gaya bersama."""
     topbar = MS.topbar_murid(kanan or MS.aksi_topbar("/murid", "Beranda", MS.PANAH_KEMBALI))
     return f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>{_e(brand.judul(judul))}</title>{brand.tag_kepala()}
-{MS.kepala_murid(gaya_stitch() + harian_style.GAYA_HARIAN + GAYA_CERIA, cetak=False)}</head>
+{MS.kepala_murid(gaya_stitch() + harian_style.GAYA_HARIAN + GAYA_CERIA + gaya_tambahan, cetak=False)}</head>
 <body class="st"><div class="murid-wadah-st">{topbar}
 <main id="utama" class="murid-kanvas-st hr-isi">{isi}</main></div></body></html>""".encode("utf-8")
 
@@ -344,7 +346,7 @@ def halaman_soal(sesi_id: int, tingkat_kode: str, soal: hs.SoalAnak, umpan: Opti
            f'{C.progres_soal(sudah, soal.nomor, soal.jumlah)}'
            f'<section class="hr-kartu"><h1 class="hr-sr">Soal {soal.nomor}</h1><div class="hr-soal">{penyajian}</div></section>'
            f'{bawah}')
-    return dokumen("Soal %d" % soal.nomor, isi, MS.aksi_topbar(rute.tutup, "Tutup"))
+    return dokumen("Soal %d" % soal.nomor, isi, MS.aksi_topbar(rute.tutup, "Tutup"), harian_gelap.GAYA_SOAL_GELAP)
 
 
 # --- ringkasan -----------------------------------------------------------------------------------

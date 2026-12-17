@@ -1,0 +1,146 @@
+"""Mode gelap layar soal Latihan Harian: palet Laut Malam, cakupan, dan keadaan pilihan (murni, tanpa DB/HTTP)."""
+import re
+
+import pytest
+
+import design_roles as R
+import design_tokens as T
+import harian_gelap as G
+import harian_latihan_store as hs
+import harian_pages as P
+import harian_style
+import ulangi_pages as U
+import visual_contract
+
+MEDIA = "@media screen and (prefers-color-scheme: dark)"
+PENYAJIAN = visual_contract.buat_penyajian(
+    template_id="tambah_dasar", level="P1", parameter={"a": 1}, teks_soal="Ada 1 apel dan 1 jeruk.\nBerapa 1 + 1?")
+SOAL = hs.SoalAnak(3, 10, PENYAJIAN, ("2", "1/2", "3/4", "4"))
+SALAH = hs.UmpanBalik(1, False, 0, "Satu tambah satu dua.")
+BENAR = hs.UmpanBalik(0, True, 0, "Satu tambah satu dua.")
+
+
+def _isi_media(css: str) -> str:
+    awal = css.index(MEDIA)
+    assert css[:awal].strip() == "", "ada aturan di luar blok gelap"
+    return css[css.index("{", awal) + 1:css.rstrip().rindex("}")]
+
+
+def _aturan(css: str = G.GAYA_SOAL_GELAP):
+    return [(" ".join(daftar.split()), isi) for daftar, isi in re.findall(r"([^{}]+)\{([^{}]*)\}", _isi_media(css))]
+
+
+def _deklarasi(selektor: str) -> dict:
+    """Deklarasi aturan yang salah satu selektornya persis `selektor`."""
+    cocok = [isi for daftar, isi in _aturan() if selektor in [s.strip() for s in daftar.split(",")]]
+    assert len(cocok) == 1, (selektor, cocok)
+    return {k.strip(): v.strip() for k, v in (d.split(":", 1) for d in cocok[0].split(";") if d.strip())}
+
+
+def _badan(isi: bytes) -> str:
+    return re.sub(r"<style\b.*?</style>", "", isi.decode(), flags=re.S)
+
+
+@pytest.mark.parametrize("depan,belakang,minimum", [
+    ("MALAM_TEKS", "MALAM_LATAR", R.MIN_TEKS), ("MALAM_TEKS", "MALAM_KARTU", R.MIN_TEKS),
+    ("MALAM_REDUP", "MALAM_LATAR", R.MIN_TEKS), ("MALAM_REDUP", "MALAM_KARTU", R.MIN_TEKS),
+    ("MALAM_AKSEN", "MALAM_LATAR", R.MIN_TEKS),
+    ("MALAM_TEKS", "MALAM_LENCANA", R.MIN_TEKS), ("MALAM_LATAR", "MALAM_AKSEN", R.MIN_TEKS),
+    ("MALAM_TEKS", "MALAM_AKSEN_LATAR", R.MIN_TEKS),
+    ("MALAM_BATAS_PILIHAN", "MALAM_LATAR", R.MIN_GRAFIS), ("MALAM_BATAS_PILIHAN", "MALAM_KARTU", R.MIN_GRAFIS),
+    ("MALAM_AKSEN", "MALAM_AKSEN_LATAR", R.MIN_GRAFIS),
+    ("MALAM_FOKUS", "MALAM_LATAR", R.MIN_GRAFIS), ("MALAM_FOKUS", "MALAM_KARTU", R.MIN_GRAFIS),
+    ("MALAM_AKSEN", "MALAM_PROGRES_KOSONG", R.MIN_GRAFIS), ("AKSEN_MURID_AMBER", "MALAM_PROGRES_KOSONG", R.MIN_GRAFIS),
+    ("MALAM_TEKS", "MALAM_BAIK_LATAR", R.MIN_TEKS), ("MALAM_BAIK_TEKS", "MALAM_BAIK_LATAR", R.MIN_TEKS),
+    ("MALAM_BAIK_BORDER", "MALAM_LATAR", R.MIN_GRAFIS),
+    ("MALAM_TEKS", "MALAM_SALAH_LATAR", R.MIN_TEKS), ("MALAM_SALAH_TEKS", "MALAM_SALAH_LATAR", R.MIN_TEKS),
+    ("MALAM_SALAH_BORDER", "MALAM_LATAR", R.MIN_GRAFIS),
+    ("MALAM_HANGAT_TEKS", "MALAM_HANGAT_LATAR", R.MIN_TEKS), ("MALAM_HANGAT_BORDER", "MALAM_LATAR", R.MIN_GRAFIS),
+    ("TEKS_UTAMA", "MALAM_ALAS_DIAGRAM", R.MIN_TEKS),
+    ("TEKS_PUTIH", "AKSEN_KORAL_TUA", R.MIN_TEKS), ("AKSEN_KORAL_TUA", "MALAM_LATAR", R.MIN_GRAFIS),
+])
+def test_palet_laut_malam_memenuhi_kontras(depan, belakang, minimum):
+    assert R.rasio_kontras(getattr(T, depan), getattr(T, belakang)) >= minimum
+
+
+def test_bingkai_pilihan_gelap_memperbaiki_kontras_mode_terang_yang_lemah():
+    """Kondisi awal: bingkai pilihan terang hanya sekitar 1,58:1 di kartu putih; di gelap wajib lolos batas grafis."""
+    assert R.rasio_kontras(T.ANAK_BORDER_PIL, T.LATAR_KARTU) < R.MIN_GRAFIS
+    assert R.rasio_kontras(T.MALAM_BATAS_PILIHAN, T.MALAM_KARTU) >= R.MIN_GRAFIS
+
+
+def test_seluruh_aturan_gelap_di_dalam_satu_media_layar_preferensi_perangkat():
+    css = G.GAYA_SOAL_GELAP
+
+    assert css.count(MEDIA) == 1 and css.count("@media") == 1
+    assert css.count("{") == css.count("}")
+    assert _deklarasi(":root") == {"color-scheme": "dark"}
+    assert len(_aturan()) >= 20
+
+
+def test_setiap_selektor_gelap_menang_atas_aturan_terang():
+    selektor = [s.strip() for daftar, _ in _aturan() for s in daftar.split(",")]
+
+    assert all(s == ":root" or s == "body.st" or s.startswith("body.st ") for s in selektor), selektor
+
+
+def test_teks_soal_di_kartu_gelap_ikut_terang():
+    """Teks soal membawa warna sendiri dari renderer penyajian (baris biasa dan baris tanya), jadi wajib ditimpa."""
+    isi = _badan(P.halaman_soal(7, "t1", SOAL, None, 2))
+    assert 'class="kerja-teks-st"' in isi and 'class="kerja-tanya-st"' in isi
+
+    for selektor in ("body.st .hr-soal .kerja-teks-st", "body.st .hr-soal .kerja-tanya-st"):
+        assert _deklarasi(selektor) == {"color": T.MALAM_TEKS}
+
+
+def test_diagram_diberi_alas_terang_bukan_dibalik():
+    assert _deklarasi("body.st .hr-soal svg")["background"] == T.MALAM_ALAS_DIAGRAM
+    assert "filter" not in G.GAYA_SOAL_GELAP and "invert" not in G.GAYA_SOAL_GELAP
+
+
+def test_pilihan_biasa_terpilih_dan_fokus_berbeda_lebih_dari_satu_isyarat():
+    biasa = _deklarasi("body.st .hr-pilih")
+    terpilih = _deklarasi("body.st .hr-pilih:has(input:checked)")
+    huruf = _deklarasi("body.st .hr-pilih:has(input:checked) .hr-huruf")
+    fokus = _deklarasi("body.st .hr-pilih:focus-within")
+
+    assert biasa["border-color"] == T.MALAM_BATAS_PILIHAN and biasa["background"] == T.MALAM_KARTU
+    assert terpilih["border-color"] == T.MALAM_AKSEN and terpilih["background"] == T.MALAM_AKSEN_LATAR
+    assert terpilih["box-shadow"] == "inset 0 0 0 1px " + T.MALAM_AKSEN  # bingkai terpilih lebih tebal
+    assert huruf == {"color": T.MALAM_LATAR, "background": T.MALAM_AKSEN}
+    assert fokus == {"outline-color": T.MALAM_FOKUS}
+    assert len({T.MALAM_BATAS_PILIHAN, T.MALAM_AKSEN, T.MALAM_FOKUS}) == 3
+    assert _deklarasi("body.st .hr-isi :focus-visible") == {"outline-color": T.MALAM_FOKUS}
+
+
+def test_umpan_benar_salah_berwarna_gelap_dan_tetap_bertanda_teks():
+    assert _deklarasi("body.st .hr-pilih.benar") == {"background": T.MALAM_BAIK_LATAR, "border-color": T.MALAM_BAIK_BORDER}
+    assert _deklarasi("body.st .hr-pilih.salah") == {"background": T.MALAM_SALAH_LATAR, "border-color": T.MALAM_SALAH_BORDER}
+    assert _deklarasi("body.st .ceria-banner.ceria-hampir")["background"] == T.MALAM_HANGAT_LATAR  # hangat, bukan merah
+    isi = _badan(P.halaman_soal(7, "t1", SOAL, SALAH, 3))
+    assert 'class="hr-tanda">Jawaban benar<' in isi and 'class="hr-tanda">Jawabanmu<' in isi
+
+
+@pytest.mark.parametrize("rute", [P.RUTE_HARIAN, U.RUTE], ids=["harian", "ulangi"])
+@pytest.mark.parametrize("umpan", [None, SALAH, BENAR], ids=["belum", "salah", "benar"])
+def test_layar_soal_memuat_gaya_gelap_sesudah_gaya_terang(rute, umpan):
+    isi = P.halaman_soal(7, "t1", SOAL, umpan, 3, rute=rute).decode()
+
+    assert isi.count(G.GAYA_SOAL_GELAP) == 1
+    assert isi.index(harian_style.GAYA_HARIAN) < isi.index(G.GAYA_SOAL_GELAP) < isi.index("</style></head>")
+
+
+def test_halaman_harian_lain_dan_gaya_terang_tidak_ikut_berubah():
+    for isi in (P.halaman_beranda(None, False, "t4", None), P.halaman_gagal_siapkan()):
+        assert "prefers-color-scheme" not in isi.decode()
+    assert "prefers-color-scheme" not in harian_style.GAYA_HARIAN and "MALAM" not in harian_style.GAYA_HARIAN
+
+
+def test_setiap_kelas_di_aturan_gelap_memang_dirender_layar_soal():
+    """Kelas yang berganti nama di markup akan membuat aturan gelap mati diam-diam; test ini menangkapnya."""
+    badan = "".join(_badan(P.halaman_soal(7, "t1", SOAL, umpan, terjawab))
+                    for umpan, terjawab in ((None, 2), (SALAH, 3), (BENAR, 3)))
+    dirender = set(re.findall(r"[\w-]+", " ".join(re.findall(r'class="([^"]*)"', badan))))
+    dipakai = set(re.findall(r"\.([a-zA-Z][\w-]*)", " ".join(daftar for daftar, _ in _aturan())))
+
+    assert dipakai and dipakai <= dirender, sorted(dipakai - dirender)

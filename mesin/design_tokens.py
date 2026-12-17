@@ -952,3 +952,30 @@ PG_AMBER_TEPI = "#C98500"             # bayangan bawah tombol amber
 PG_BAYANGAN_BINGKAI = "0 20px 50px rgba(22,33,62,.10)"
 PG_BAYANGAN_CARI = "0 12px 30px rgba(22,33,62,.14)"
 PG_SOAL_SALAH_LATAR = "#FFFBFA"      # latar kartu soal salah (sangat pucat)
+
+# ─────────────────────────────────────────────────────────────────────
+# Mode gelap Panel Anak: palet "Laut Malam" (17 Des 2026). Dipakai
+# `harian_gelap.GAYA_SOAL_GELAP` (layar soal Latihan Harian) saat perangkat
+# memilih gelap. Rasio kontras tiap pasangan dijaga test_harian_gelap.py.
+# ─────────────────────────────────────────────────────────────────────
+MALAM_LATAR = "#0B1524"               # latar halaman
+MALAM_KARTU = "#192D42"               # kartu soal, pilihan, kotak cara
+MALAM_BORDER = "#2C4560"              # garis dekoratif (tepi kartu, garis topbar)
+MALAM_TEKS = "#EAF3FC"                # teks utama; 16,3:1 di latar, 12,5:1 di kartu
+MALAM_REDUP = "#B0C4D9"               # teks sekunder; 10,2:1 di latar
+MALAM_AKSEN = "#58DFCB"               # teal: pilihan terpilih, merek, progres terisi
+MALAM_AKSEN_LATAR = "#103A44"         # isi pilihan terpilih
+MALAM_BATAS_PILIHAN = "#7C95B0"       # bingkai pilihan biasa; 5,9:1 di latar, 4,5:1 di kartu
+MALAM_LENCANA = "#2E4862"             # lingkaran huruf A-D yang belum dipilih
+MALAM_FOKUS = "#FFD166"               # cincin fokus keyboard; amber supaya beda dari teal terpilih
+MALAM_PROGRES_KOSONG = "#33495F"      # segmen progres yang belum dikerjakan
+MALAM_BAIK_LATAR = "#123A2C"
+MALAM_BAIK_BORDER = "#4FD08A"
+MALAM_BAIK_TEKS = "#8CE8B4"
+MALAM_SALAH_LATAR = "#41201F"
+MALAM_SALAH_BORDER = "#F27068"
+MALAM_SALAH_TEKS = "#FFB4AC"
+MALAM_HANGAT_LATAR = "#3A2B14"        # banner "belum tepat": hangat, bukan merah
+MALAM_HANGAT_BORDER = "#A8873F"
+MALAM_HANGAT_TEKS = "#FFE0A3"
+MALAM_ALAS_DIAGRAM = "#F2F6FA"        # alas terang lokal untuk SVG bertinta gelap
