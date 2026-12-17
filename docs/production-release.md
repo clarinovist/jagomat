@@ -105,6 +105,17 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 17 Des 2026 19:32 WIB: ef282f43** (`ef282f43147d6d97bb27adab11a4e7b63c4f6e5c`, digest `sha256:d081fca2…509c`):
+rilis rutin ke-17, mode gelap halaman anak diperluas dari layar soal ke beranda, ringkasan, dan layar gagal Latihan Harian (d8d6ed06),
+beranda murid `/murid`, lembar tugas, dan Latihan Lomba sisi anak (5995a079; mengikuti `prefers-color-scheme`, tanpa sakelar),
+perbaikan kontras mode terang Latihan Harian (a9d2d879; bingkai pilihan, tombol teal, baris Jagoan Plus), serta dua perubahan
+halaman orang tua (0d3dd4d8 kartu sambutan cek tanpa maskot, ef282f43 tombol Mulai Latihan Fokus). Tanpa perubahan kontrak skema;
+izin deploy Pemilik 17 Des. CI dispatch 50051247035 (push 50051082644) hijau, recovery `sha256:5f7d2faf…7617`, backup online
+`20261217-193118`. `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Pemeriksaan read-only sesudahnya:
+container `osn-mesin` `healthy` dengan digest kandidat persis, restart 0, kelima modul `*gelap.py` ada di image live, tidak ada
+proses deployer tersisa, smoke publik manual lulus (`/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`). Tampilan berdata di
+produksi belum dicek (perlu akun anak); bukti tampilan dari render sintetis lokal.
+
 **Live 17 Des 2026 15:22 WIB: 4b3a344c** (`4b3a344c955e5c1efca82fea7633d3a7f5f69173`, digest `sha256:6407cbe8…047b`):
 rilis rutin ke-16, penjelasan arti chip Jagoan Plus di layar pilih kelas Latihan Harian (702513dd; hanya untuk anak gratis yang
 kelasnya dibatasi) dan mode gelap layar soal Latihan Harian serta Ulangi soal salah (4b3a344c; mengikuti `prefers-color-scheme`
