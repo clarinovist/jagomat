@@ -16,9 +16,11 @@ from typing import AbstractSet, FrozenSet, Optional, Sequence, Tuple
 
 import contest_assignment_store as AS
 import contest_event as CE
+import contest_fokus as CF
 import contest_paket as PK
 import contest_results as R
 import contest_store as K
+import pengaturan_les
 
 BATAS_RIWAYAT_TAMPIL = 5
 
@@ -95,6 +97,22 @@ def _dengan_penugasan(paket: PK.PaketLomba, penugasan: AS.Penugasan) -> PK.Paket
 def paket_untuk_anak(kon, siswa_id: int) -> Optional[PK.PaketLomba]:
     """Paket event penugasan anak; None bila anak tanpa penugasan atau event-nya tidak terbaca (tutup akses)."""
     return _paket_dari_penugasan(kon, AS.ambil(kon, siswa_id))
+
+
+def fokus_tersedia(kon, siswa_id: int, sekarang: int) -> Optional[Tuple[PK.PaketLomba, Tuple[str, ...]]]:
+    """(paket, jenis) Latihan Fokus anak ini; None bila tidak tersedia. Satu sumber untuk gerbang rute Fokus anak
+    (`contest_http._fokus_tersedia`, 404 identik) dan tombol "Mulai Latihan Fokus" di kartu orang tua.
+
+    Hanya membaca: sakelar `lomba_fokus_aktif` mati, anak tanpa paket, atau jenis yang sering salah kurang dari
+    `CF.MIN_JENIS_FOKUS` berarti None; tidak ada yang ditulis.
+    """
+    if not pengaturan_les.semua(kon)[CF.KUNCI_SAKELAR]:
+        return None
+    paket = paket_untuk_anak(kon, siswa_id)
+    if paket is None:
+        return None
+    jenis = R.jenis_untuk_fokus(kon, siswa_id, sekarang, paket_id=paket.id, baca_saja=True)
+    return (paket, jenis) if jenis else None
 
 
 def paket_untuk_event(kon, siswa_id: int, paket_id: str) -> Optional[PK.PaketLomba]:

@@ -47,7 +47,6 @@ import contest_templates
 import database
 import lomba_hasil_resmi
 import lomba_video
-import pengaturan_les
 from support_pages import halaman_pesan_murid as _halaman
 
 _log = logging.getLogger(__name__)
@@ -479,15 +478,10 @@ def _fokus_tersedia(kon, siswa_id: int, sekarang: int) -> Tuple[PK.PaketLomba, T
     Hanya membaca: sakelar `lomba_fokus_aktif` mati, tanpa paket, atau jenis yang sering salah kurang dari
     `CF.MIN_JENIS_FOKUS` berarti tidak ada yang ditulis. Dipakai GET pengantar dan POST mulai sebelum apa pun ditulis.
     """
-    if not pengaturan_les.semua(kon)[CF.KUNCI_SAKELAR]:
-        raise _TidakAda(CF.KUNCI_SAKELAR)
-    paket = contest_anak.paket_untuk_anak(kon, siswa_id)
-    if paket is None:
+    tersedia = contest_anak.fokus_tersedia(kon, siswa_id, sekarang)
+    if tersedia is None:
         raise _TidakAda(siswa_id)
-    jenis = contest_results.jenis_untuk_fokus(kon, siswa_id, sekarang, paket_id=paket.id, baca_saja=True)
-    if not jenis:
-        raise _TidakAda(siswa_id)
-    return paket, jenis
+    return tersedia
 
 
 def _fokus_tersedia_untuk_awal(kon, siswa_id: int, sekarang: int) -> bool:

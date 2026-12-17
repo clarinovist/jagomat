@@ -11,6 +11,9 @@ Blok contoh bisa memuat tombol salin pertanyaan di balik sakelar `ortu_bantu_ai_
 tanpa sakelar (gerbangnya ada-tidaknya link), tombol "Tonton caranya" bila jenis itu punya video di peta `video`
 (template_id -> id video, dibaca pemanggil; Tahap 2, `lomba_video_pemutar`), sebelum tombol salin.
 
+Tombol "Mulai Latihan Fokus" (tautan GET ke `contest_pages.ALAMAT_FOKUS`) tampil di bawah daftar Sering salah hanya di akun anak
+dan hanya bila `contest_anak.fokus_tersedia` (gerbang yang sama dengan rute Fokus anak); jalur tautan tidak pernah memuatnya.
+
 Jalur tautan (baca saja, `baca_saja=True`) tidak menulis: `contest_anak.muat_ringkas` dan `contest_results.riwayat_sesi`
 dibaca tanpa UPDATE; sesi berjalan yang batasnya sudah lewat dihitung selesai di memori, sama dengan hasil penulisan.
 
@@ -34,6 +37,7 @@ import contest_contoh as CC
 import contest_core as C
 import contest_event as CE
 import contest_gate
+import contest_pages as P
 import contest_paket as PK
 import contest_results as R
 import lomba_hasil_resmi as hasil_resmi
@@ -58,6 +62,7 @@ COPY_SERING_SALAH = "Sering salah"
 COPY_SALAH_DARI = "salah %d dari %d"
 COPY_LIHAT_CONTOH = "Lihat contoh"
 COPY_JAWABAN_CONTOH = "Jawaban: %s"
+COPY_MULAI_FOKUS = "Mulai Latihan Fokus"
 COPY_CATATAN_CONTOH = ("Contoh dibuat baru dengan angka acak setiap hari, bukan soal dari latihan anak. "
                        "Halaman ini juga bisa dibuka dari akun anak, kecuali dipasang PIN.")
 
@@ -85,6 +90,7 @@ class RingkasLomba:
     jumlah_simulasi: int
     topik_perlu_dilatih: Optional[str]
     sering_salah: Tuple[JenisContoh, ...] = ()
+    fokus_tersedia: bool = False         # tombol "Mulai Latihan Fokus" tampil; selalu False di jalur tautan (tanpa sesi anak)
 
 
 def waktu_kini() -> int:
@@ -141,7 +147,7 @@ def topik_perlu_dilatih(per_topik: Sequence[R.NilaiTopik]) -> Optional[str]:
 
 
 def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int,
-          sering: Tuple[JenisContoh, ...] = ()) -> RingkasLomba:
+          sering: Tuple[JenisContoh, ...] = (), fokus_tersedia: bool = False) -> RingkasLomba:
     """Gabungkan ringkasan anak dan progres (keduanya baca-saja) menjadi data kartu; tanpa akses DB."""
     paket = ringkas.paket
     return RingkasLomba(
@@ -156,6 +162,7 @@ def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int,
         jumlah_simulasi=paket.jumlah_soal_simulasi,
         topik_perlu_dilatih=topik_perlu_dilatih(progres.per_topik_total),
         sering_salah=sering,
+        fokus_tersedia=fokus_tersedia,
     )
 
 
@@ -170,7 +177,20 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
     ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini, baca_saja=baca_saja)
     progres = R.progres(kon, siswa_id, kini, baca_saja=baca_saja, paket_id=ringkas.paket.id)
     sering = _sering_salah(kon, siswa_id, kini, ringkas.paket.id, baca_saja)
-    return rakit(ringkas, progres, kini, sering)
+    fokus = _fokus_tersedia(kon, siswa_id, kini) if sering and not baca_saja else False
+    return rakit(ringkas, progres, kini, sering, fokus)
+
+
+def _fokus_tersedia(kon, siswa_id: int, kini: int) -> bool:
+    """Latihan Fokus tersedia untuk anak ini (gerbang yang sama dengan rute anak, `contest_anak.fokus_tersedia`).
+
+    Fail-closed: galat baca berarti tombol tidak tampil, kartu tetap; hanya jenis galatnya yang dicatat.
+    """
+    try:
+        return contest_anak.fokus_tersedia(kon, siswa_id, kini) is not None
+    except Exception as galat:  # noqa: BLE001 - tombol tambahan: galat apa pun tidak boleh menjatuhkan kartu
+        _log.warning("tombol Latihan Fokus di kartu lomba dilewati: %s", type(galat).__name__)
+        return False
 
 
 def _sering_salah(kon, siswa_id: int, kini: int, paket_id: str, baca_saja: bool) -> Tuple[JenisContoh, ...]:
@@ -210,12 +230,13 @@ def blok(data: RingkasLomba, kelas: Optional[int] = None, bantu_ai: bool = False
     return (f'<section class="ortu-kartu-st" id="{ID_KARTU}"><div class="ortu-kepala-k-st">'
             f'<h2>{html.escape(JUDUL)}</h2></div>'
             f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{_baris_info(data)}'
-            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah, kelas, bantu_ai, video)}</section>')
+            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah, kelas, bantu_ai, video, data.fokus_tersedia)}</section>')
 
 
 def _blok_sering(sering: Tuple[JenisContoh, ...], kelas: Optional[int] = None, bantu_ai: bool = False,
-                 video: Optional[Mapping[str, str]] = None) -> str:
-    """Judul "Sering salah", daftar jenis (label, topik, salah x dari y, contoh), dan satu catatan bila ada contoh."""
+                 video: Optional[Mapping[str, str]] = None, fokus_tersedia: bool = False) -> str:
+    """Judul "Sering salah", daftar jenis (label, topik, salah x dari y, contoh), tombol Latihan Fokus bila tersedia,
+    dan satu catatan bila ada contoh."""
     if not sering:
         return ""
     butir = "".join(
@@ -225,7 +246,14 @@ def _blok_sering(sering: Tuple[JenisContoh, ...], kelas: Optional[int] = None, b
     catatan = (f'<p class="ortu-kecil-st ortu-contoh-cat">{html.escape(COPY_CATATAN_CONTOH)}</p>'
                if any(j.soal is not None for j in sering) else "")
     return (f'<h3 class="ortu-kecil-st">{html.escape(COPY_SERING_SALAH)}</h3>'
-            f'<ul class="ortu-daftar-st">{butir}</ul>{catatan}')
+            f'<ul class="ortu-daftar-st">{butir}</ul>{_tombol_fokus(fokus_tersedia)}{catatan}')
+
+
+def _tombol_fokus(fokus_tersedia: bool) -> str:
+    """Tautan GET ke pengantar Latihan Fokus anak (bukan form, tanpa JS); "" bila Fokus tidak tersedia."""
+    if not fokus_tersedia:
+        return ""
+    return f'<a class="ortu-tombol-st ortu-fokus-mulai" href="{html.escape(P.ALAMAT_FOKUS)}">{html.escape(COPY_MULAI_FOKUS)}</a>'
 
 
 def _topik(topik: str) -> str:

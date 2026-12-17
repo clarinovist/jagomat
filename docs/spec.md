@@ -24,7 +24,7 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
   atas anak itu; selain itu 404 identik. Rincian di [matriks akses](matriks-akses.md).
 - **Pengecualian palang (Pemilik 7 Des 2026):** kartu Persiapan lomba di halaman orang tua (yang juga terbuka dari
   akun anak dan tautan) menampilkan "Sering salah" (6 percobaan terakhir per jenis) dan contoh soal BARU berikut
-  jawaban serta langkahnya; soal sesi anak tetap tertutup dan contoh hari itu tidak dipakai di Latihan Fokus. Belajar jenis soal (Pemilik 16 Des 2026; `lomba_belajar_aktif`) menampilkan kunci dan langkah soal Belajar ke anak; soal itu tidak pernah sama dengan soal tersimpan anak.
+  jawaban serta langkahnya, dan di akun anak (bukan tautan) satu tautan "Mulai Latihan Fokus" ke pengantar Fokus bila Fokus tersedia untuk anak itu (Pemilik 17 Des 2026); soal sesi anak tetap tertutup dan contoh hari itu tidak dipakai di Latihan Fokus. Belajar jenis soal (Pemilik 16 Des 2026; `lomba_belajar_aktif`) menampilkan kunci dan langkah soal Belajar ke anak; soal itu tidak pernah sama dengan soal tersimpan anak.
   Di balik `ortu_bantu_ai_aktif` (bawaan mati; Pemilik 14 Des 2026) contoh itu membawa tombol "Bantu jelaskan dengan
   AI" yang hanya menyalin pertanyaan (contoh, langkah, jawaban, kelas; tanpa nama dan tanpa jawaban anak) ke papan
   klip; aplikasi tidak memanggil AI. Sakelar yang sama (Pemilik 17 Des 2026) menampilkan tombol "Salin pertanyaan untuk

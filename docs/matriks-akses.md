@@ -49,7 +49,9 @@ Catatan:
 - **Contoh soal "Sering salah"** (keputusan Pemilik 7 Des 2026) di kartu Persiapan lomba: soal BARU per jenis yang
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya
   kunci/pembahasan yang terlihat dari halaman orang tua; soal yang tersimpan di sesi anak tetap tidak ditampilkan,
-  dan tanda contoh hari itu dilarang masuk Latihan Fokus.
+  dan tanda contoh hari itu dilarang masuk Latihan Fokus. Tautan "Mulai Latihan Fokus" di bawah daftar itu (keputusan
+  Pemilik 17 Des 2026) hanya tampil di halaman orang tua dari akun anak dan hanya bila Latihan Fokus tersedia untuk anak
+  itu (gerbang sama dengan rute anak: `contest_anak.fokus_tersedia`); jalur tautan tanpa login tidak memuatnya.
 - **Belajar jenis soal** (keputusan Pemilik 16 Des 2026; sakelar `lomba_belajar_aktif`, bawaan mati, di bawah `OSN_LOMBA`;
   `/murid/lomba/belajar...`): **pengecualian palang murid**. Di sisi anak tampil contoh berjawaban, lalu untuk soal Belajar
   kunci, jawaban benar, dan langkah pembahasan sesudah anak menjawab. Batasnya: soal dan contoh itu dibuat server dan tidak pernah

@@ -104,6 +104,8 @@ GAYA_ORTU_MOCKUP = f"""
   font-weight: 700; color: {T.AKSEN_TEAL_TUA}; }}
 .ortu-contoh[open] {{ display: grid; gap: {T.SP_2}; padding: 0 {T.SP_3} {T.SP_3}; background: {T.LATAR_CATATAN};
   border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; }}
+/* Tombol tautan Latihan Fokus di bawah daftar Sering salah: selebar kartu, memakai gaya .ortu-tombol-st. */
+.ortu-kartu-st a.ortu-fokus-mulai {{ display: flex; width: 100%; margin-top: {T.SP_3}; }}
 .ortu-contoh > p {{ margin: 0; }}
 .ortu-contoh ol {{ margin: 0; padding-left: 1.4em; }}
 .ortu-contoh ol li {{ display: list-item; border: 0; padding: 2px 0; }}

@@ -12,9 +12,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import contest_pages  # noqa: E402
 import contest_paket as PK  # noqa: E402
 import contest_store as K  # noqa: E402
 import orang_tua_kartu_lomba as kartu_lomba  # noqa: E402
+import pengaturan_les  # noqa: E402
 import pin_orang_tua_store as pin_store  # noqa: E402
 import tautan_ortu_dasar as dasar  # noqa: E402
 import tautan_ortu_token as tok  # noqa: E402
@@ -171,3 +173,15 @@ def test_jalur_tautan_tidak_menulis_dan_kartu_sama_dengan_pembacaan_tulis(ortu, 
         kartu_tulis = kartu_lomba.kartu(kon, ortu.a, SEKARANG)
         assert _status_sesi(kon, sesi_id) == "waktu_habis"
     assert kartu_tulis and kartu_tulis in teks_tautan
+
+
+def test_tautan_tidak_memuat_tombol_latihan_fokus_walau_fokus_tersedia(ortu, tautan):
+    _tugaskan_dan_isi(ortu)
+    with ortu.server.buka() as kon:
+        pengaturan_les.simpan(kon, {"lomba_fokus_aktif": "1"}, "uji", "2026-12-07 10:00:00")
+
+    teks = _tautan_get(tautan.a)
+
+    assert "Sering salah" in _bagian_kartu(teks)
+    assert f'href="{contest_pages.ALAMAT_FOKUS}"' not in teks
+    assert kartu_lomba.COPY_MULAI_FOKUS not in _bagian_kartu(teks)

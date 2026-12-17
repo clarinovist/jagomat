@@ -20,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import contest_anak  # noqa: E402
 import contest_assignment_store as AS  # noqa: E402
 import contest_core as C  # noqa: E402
+import contest_fokus as CF  # noqa: E402
+import contest_http  # noqa: E402
+import contest_pages  # noqa: E402
 import contest_paket as PK  # noqa: E402
 import contest_results as R  # noqa: E402
 import contest_contoh as CC  # noqa: E402
@@ -28,6 +31,7 @@ import contest_templates  # noqa: E402
 import database  # noqa: E402
 import orang_tua_http  # noqa: E402
 import orang_tua_kartu_lomba as kartu_lomba  # noqa: E402
+import pengaturan_les  # noqa: E402
 import pin_orang_tua_store as pin_store  # noqa: E402
 from test_orang_tua_http import (  # noqa: E402
     NAMA_A, PIN_A, RUTE, SANDI_A, _buka_tirai, _login, _pasang_pin, _req, dunia,
@@ -446,3 +450,133 @@ def test_blok_sering_ikut_mockup_topik_langkah_lalu_jawaban_dan_satu_catatan():
 def test_blok_sering_tanpa_contoh_tanpa_catatan():
     isi = kartu_lomba._blok_sering((kartu_lomba.JenisContoh("Jenis", "", 1, 2, None),))
     assert kartu_lomba.COPY_CATATAN_CONTOH not in isi and "<small>" not in isi
+
+
+# --- Tombol "Mulai Latihan Fokus" di bawah daftar Sering salah (keputusan Pemilik 17 Des 2026, pilihan A) -------------
+
+HREF_FOKUS = f'href="{contest_pages.ALAMAT_FOKUS}"'
+
+
+def _contoh_sering(banyak=3):
+    soal = CC.contoh_soal(contest_templates.katalog()[0].id, 1, 0)
+    return tuple(kartu_lomba.JenisContoh(f"Jenis {i}", "Topik Uji", 1, 2, soal) for i in range(banyak))
+
+
+def _nyalakan_fokus(kon):
+    pengaturan_les.simpan(kon, {CF.KUNCI_SAKELAR: "1"}, "uji", "2026-12-07 10:00:00")
+
+
+def test_blok_dengan_fokus_tersedia_memuat_satu_tautan_ke_pengantar_fokus_di_bawah_daftar():
+    data = dataclasses.replace(CONTOH, sering_salah=_contoh_sering(), fokus_tersedia=True)
+
+    isi = kartu_lomba.blok(data)
+
+    assert isi.count(HREF_FOKUS) == 1 and isi.count(kartu_lomba.COPY_MULAI_FOKUS) == 1
+    assert "<form" not in isi and "<button" not in isi.replace("ortu-ai-tombol", "")
+    daftar_selesai = isi.index("</ul>", isi.index("<h3"))
+    assert daftar_selesai < isi.index(HREF_FOKUS) < isi.index(kartu_lomba.COPY_CATATAN_CONTOH)
+
+
+def test_blok_tanpa_fokus_tersedia_tidak_memuat_tautan_fokus():
+    data = dataclasses.replace(CONTOH, sering_salah=_contoh_sering(), fokus_tersedia=False)
+
+    isi = kartu_lomba.blok(data)
+
+    assert contest_pages.ALAMAT_FOKUS not in isi and kartu_lomba.COPY_MULAI_FOKUS not in isi
+
+
+def test_blok_sering_kosong_tidak_memuat_tautan_fokus_walau_fokus_tersedia():
+    data = dataclasses.replace(CONTOH, sering_salah=(), fokus_tersedia=True)
+
+    isi = kartu_lomba.blok(data)
+
+    assert contest_pages.ALAMAT_FOKUS not in isi and kartu_lomba.COPY_MULAI_FOKUS not in isi
+
+
+def test_baca_mengisi_fokus_tersedia_bila_sakelar_hidup_dan_jenis_cukup(kon, anak_sintetis):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+    _nyalakan_fokus(kon)
+
+    data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG)
+
+    assert len(data.sering_salah) >= CF.MIN_JENIS_FOKUS and data.fokus_tersedia is True
+
+
+def test_baca_fokus_tidak_tersedia_saat_sakelar_mati(kon, anak_sintetis):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+
+    data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG)
+
+    assert data.sering_salah and data.fokus_tersedia is False
+
+
+def test_baca_fokus_tidak_tersedia_bila_jenis_sering_salah_kurang_dari_minimum(kon, anak_sintetis):
+    _tugaskan(kon, anak_sintetis)
+    _nyalakan_fokus(kon)
+    _kerjakan(kon, anak_sintetis, SENIN + 3600, benar=10, terisi=10, lama=400)         # semua benar: tidak ada yang salah
+
+    data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG)
+
+    assert data.fokus_tersedia is False
+
+
+def test_baca_jalur_tautan_tidak_pernah_menandai_fokus_tersedia(kon, anak_sintetis, monkeypatch):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+    _nyalakan_fokus(kon)
+    panggilan = []
+    asli = kartu_lomba.contest_anak.fokus_tersedia
+    monkeypatch.setattr(kartu_lomba.contest_anak, "fokus_tersedia", lambda *a, **kw: panggilan.append(a) or asli(*a, **kw))
+
+    data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG, baca_saja=True)
+
+    assert data.sering_salah and data.fokus_tersedia is False and panggilan == []
+
+
+def test_galat_saat_menghitung_fokus_menyembunyikan_tombol_tanpa_menjatuhkan_kartu(kon, anak_sintetis, monkeypatch, caplog):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+    _nyalakan_fokus(kon)
+
+    def _rusak(*_args, **_kw):
+        raise sqlite3.OperationalError("rahasia internal")
+
+    monkeypatch.setattr(kartu_lomba.contest_anak, "fokus_tersedia", _rusak)
+
+    with caplog.at_level("WARNING"):
+        isi = kartu_lomba.kartu(kon, anak_sintetis, SEKARANG)
+
+    assert "Sering salah" in isi and contest_pages.ALAMAT_FOKUS not in isi
+    assert "OperationalError" in caplog.text and "rahasia internal" not in caplog.text
+
+
+def test_fungsi_publik_fokus_tersedia_sama_dengan_gerbang_http_pada_kondisi_tersedia_dan_tidak(kon, anak_sintetis):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+
+    assert contest_anak.fokus_tersedia(kon, anak_sintetis, SEKARANG) is None             # sakelar mati
+    with pytest.raises(contest_http._TidakAda):
+        contest_http._fokus_tersedia(kon, anak_sintetis, SEKARANG)
+
+    _nyalakan_fokus(kon)
+    publik = contest_anak.fokus_tersedia(kon, anak_sintetis, SEKARANG)
+    assert publik is not None and len(publik[1]) >= CF.MIN_JENIS_FOKUS
+    assert contest_http._fokus_tersedia(kon, anak_sintetis, SEKARANG) == publik
+
+    lain = database.tambah_siswa(kon, "Anak Sintetis Dua", pemilik="guru")                # tanpa penugasan
+    assert contest_anak.fokus_tersedia(kon, lain, SEKARANG) is None
+    with pytest.raises(contest_http._TidakAda):
+        contest_http._fokus_tersedia(kon, lain, SEKARANG)
+
+
+def test_kartu_akun_murid_menampilkan_tombol_fokus_hanya_bila_tersedia(ortu):
+    _tugaskan_dan_isi(ortu)
+    assert HREF_FOKUS not in _bagian_kartu(_halaman_raka(ortu))                           # sakelar mati
+
+    with ortu.server.buka() as kon:
+        _nyalakan_fokus(kon)
+    kartu = _bagian_kartu(_halaman_raka(ortu))
+
+    assert kartu.count(HREF_FOKUS) == 1 and kartu_lomba.COPY_MULAI_FOKUS in kartu
