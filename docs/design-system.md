@@ -118,13 +118,14 @@ lembar memakai `LEMBAR_AKSEN`/`BORDER_CORET` sendiri dan tidak ikut restyle laya
 Mengubah gaya lembar hanya bersama pembaruan pasangan recovery menurut
 [runbook rilis](production-release.md).
 
-**Mode gelap Panel Anak (17 Des 2026)** baru mencakup layar soal Latihan Harian dan Ulangi
-soal salah (`harian_gelap.GAYA_SOAL_GELAP`, dimuat hanya oleh `harian_pages.halaman_soal`).
-Mengikuti `prefers-color-scheme` perangkat tanpa pilihan manual; palet Laut Malam `MALAM_*`
-dengan kontras yang dijaga `test_harian_gelap.py`. Pilihan biasa, terpilih, dan fokus keyboard
-dibedakan lebih dari satu isyarat (fokus amber `MALAM_FOKUS`, terpilih teal `MALAM_AKSEN`).
-Diagram SVG bertinta gelap diberi alas terang `MALAM_ALAS_DIAGRAM`, bukan `filter`. Halaman
-anak lain, Latihan Lomba (`contest_style`), dan lembar tugas (`les_anak_style`) belum bermode gelap.
+**Mode gelap Panel Anak (17 Des 2026)** baru mencakup halaman Latihan Harian: beranda tingkat,
+layar soal, ringkasan, layar gagal, dan sesi Ulangi soal salah (`harian_gelap.GAYA_HARIAN_GELAP`,
+dimuat `harian_pages.dokumen`). Mengikuti `prefers-color-scheme` perangkat tanpa pilihan manual;
+palet Laut Malam `MALAM_*` dengan kontras yang dijaga `test_harian_gelap.py`. Pilihan biasa,
+terpilih, dan fokus keyboard (jawaban maupun kelas) dibedakan lebih dari satu isyarat (fokus amber
+`MALAM_FOKUS`, terpilih teal `MALAM_AKSEN`). Diagram SVG bertinta gelap diberi alas terang
+`MALAM_ALAS_DIAGRAM`, bukan `filter`. Beranda murid (`/murid`), halaman anak lain, Latihan Lomba
+(`contest_style`), dan lembar tugas (`les_anak_style`) belum bermode gelap.
 
 **Admin adalah varian layout dari fondasi yang sama**, bukan palet atau skala
 komponen terpisah. Seluruh `ADMIN_*_CERAH` adalah alias token dasar/profil: cream

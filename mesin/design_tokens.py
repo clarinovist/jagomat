@@ -955,7 +955,7 @@ PG_SOAL_SALAH_LATAR = "#FFFBFA"      # latar kartu soal salah (sangat pucat)
 
 # ─────────────────────────────────────────────────────────────────────
 # Mode gelap Panel Anak: palet "Laut Malam" (17 Des 2026). Dipakai
-# `harian_gelap.GAYA_SOAL_GELAP` (layar soal Latihan Harian) saat perangkat
+# `harian_gelap.GAYA_HARIAN_GELAP` (halaman Latihan Harian anak) saat perangkat
 # memilih gelap. Rasio kontras tiap pasangan dijaga test_harian_gelap.py.
 # ─────────────────────────────────────────────────────────────────────
 MALAM_LATAR = "#0B1524"               # latar halaman
@@ -979,3 +979,4 @@ MALAM_HANGAT_LATAR = "#3A2B14"        # banner "belum tepat": hangat, bukan mera
 MALAM_HANGAT_BORDER = "#A8873F"
 MALAM_HANGAT_TEKS = "#FFE0A3"
 MALAM_ALAS_DIAGRAM = "#F2F6FA"        # alas terang lokal untuk SVG bertinta gelap
+MALAM_SOROT = "#FFC46B"               # kata yang ditekankan di gelembung maskot (terang: koral)
