@@ -51,9 +51,9 @@ _TEKS: Dict[str, TeksSakelarLes] = {
         dampak="Di Latihan Lomba, anak bisa mengulang jenis soal yang sering salah.",
         akibat_mati="Pilihan Latihan Fokus hilang dari Latihan Lomba. Hasil Latihan Fokus yang sudah ada tetap tampil."),
     "ortu_bantu_ai_aktif": TeksSakelarLes(
-        dampak="Di halaman orang tua, pertanyaan tentang soal yang sering salah bisa disalin lalu ditempel ke aplikasi AI. "
-               "Jagomat tidak mengirim apa pun ke AI.",
-        akibat_mati="Tombolnya hilang. Contoh soal dan cara mengerjakannya tetap tampil."),
+        dampak="Di halaman orang tua dan hasil Latihan Lomba anak, soal yang salah bisa disalin "
+               "jadi pertanyaan untuk aplikasi AI. Jagomat tidak mengirim apa pun ke AI.",
+        akibat_mati="Tombolnya hilang di kedua tempat. Contoh soal, hasil, dan pembahasannya tetap tampil."),
     "lomba_belajar_aktif": TeksSakelarLes(
         dampak="Anak memilih satu jenis soal, melihat contoh dan langkahnya, lalu mengerjakan lima soal tanpa waktu. Jawaban benar langsung tampil.",
         akibat_mati="Tombol Belajar jenis soal hilang dari Latihan Lomba dan alamatnya tidak bisa dibuka. Tanda Sudah yang "

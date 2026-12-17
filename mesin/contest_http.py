@@ -18,12 +18,15 @@ jawaban tertulis).
 from __future__ import annotations
 
 import html
+import logging
 import re
 import time
 import urllib.parse
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+import bantu_ai_sakelar
+import cek_status
 import contest_anak
 import contest_awal
 import contest_bank
@@ -46,6 +49,7 @@ import lomba_hasil_resmi
 import pengaturan_les
 from support_pages import halaman_pesan_murid as _halaman
 
+_log = logging.getLogger(__name__)
 BATAS_TUBUH = 2048
 MAKS_DIGIT_ID = 12
 _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
@@ -262,17 +266,35 @@ def _isi_galat(pasangan: Dict[str, list]) -> str:
     return mentah if len(mentah) <= P.MAKS_ISI_GALAT and mentah.isprintable() else ""
 
 
+def _kelas_anak(kon, siswa_id: int) -> Optional[int]:
+    """Kelas sekolah anak (int 1-6) dari profil belajar, hanya SELECT, `siswa_id` dari sesi. Tak terbaca = None."""
+    try:
+        kelas = cek_status.kelas_anak(kon, siswa_id)
+    except Exception as galat:  # noqa: BLE001 - hanya kalimat jenjang di teks salinan; galat baca tidak menjatuhkan hasil
+        _log.warning("kelas anak untuk tombol salin pertanyaan tidak terbaca: %s", type(galat).__name__)
+        return None
+    return kelas if type(kelas) is int else None
+
+
+def _opsi_bantu_ai(kon, siswa_id: int) -> Dict[str, object]:
+    """Argumen tombol salin pertanyaan untuk `halaman_hasil_anak`: kosong (halaman seperti semula) bila sakelar mati/galat."""
+    if not bantu_ai_sakelar.aktif(kon):
+        return {}
+    return {"bantu_ai": True, "kelas": _kelas_anak(kon, siswa_id)}
+
+
 def _layani_hasil(kon, siswa_id: int, sesi: K.SesiRingkas, sekarang: int) -> _Respons:
     if sesi.status == K.BERJALAN:
         return _alihkan(P.alamat_sesi(sesi.id))
     hasil = contest_results.hasil_rinci(kon, siswa_id, sesi.id, sekarang)
+    bantu_ai = _opsi_bantu_ai(kon, siswa_id)
     if hasil.fokus:
-        return _halaman_tautan(RP.halaman_hasil_anak(hasil, fokus=True))
+        return _halaman_tautan(RP.halaman_hasil_anak(hasil, fokus=True, **bantu_ai))
     sebelumnya = contest_anak.nilai_sebelumnya(kon, siswa_id, sesi.id, sekarang)
     banding = contest_anak.kalimat_banding(hasil.nilai, sebelumnya, sesi.mode)
     naik = sebelumnya is not None and hasil.nilai > sebelumnya
     terbaik = contest_anak.sesi_terbaik(kon, siswa_id, sesi.id, sekarang)
-    return _halaman_tautan(RP.halaman_hasil_anak(hasil, banding, naik, terbaik))
+    return _halaman_tautan(RP.halaman_hasil_anak(hasil, banding, naik, terbaik, **bantu_ai))
 
 
 def _baca_isian(penangan) -> Optional[Dict[str, str]]:

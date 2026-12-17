@@ -65,6 +65,16 @@ Catatan:
   Tombol tampil sama di akun anak dan di tautan `/ortu/<token>`; ia hanya `type="button"` (tanpa form, tanpa tulis),
   jadi jalur tautan tetap baca-saja. Tidak ada informasi baru di sisi anak: semua isi pertanyaan sudah tampil di blok
   contoh.
+- **Pengecualian hasil anak: tombol "Salin pertanyaan untuk AI"** (keputusan Pemilik 17 Des 2026; sakelar yang sama,
+  `ortu_bantu_ai_aktif`, tanpa sakelar baru). Di halaman hasil Latihan, Simulasi, dan Fokus (`/murid/lomba/hasil/<id>`,
+  hanya sesi yang sudah selesai; sesi berjalan tetap dialihkan ke soal) tiap soal **salah atau kosong** yang punya pembahasan
+  mendapat tombol di bawah pembahasan; soal benar, soal tanpa pembahasan, dan soal berpilihan gambar tidak. Tombol hanya
+  **menyalin** pertanyaan ke papan klip: topik, kelas anak (bila diisi), teks soal, pilihan, jawaban benar, dan langkah
+  pembahasan. Isi itu sudah tampil di kartu soal yang sama, jadi tidak ada informasi baru di sisi anak. Batas: tanpa nama,
+  id, templat, nomor soal, jawaban anak, label kesalahan pengecoh, malrule, kode diagnosis, kontak, atau nama aplikasi AI;
+  kalimatnya sama untuk salah dan kosong. `type="button"` tanpa form dan tanpa tulis; skrip yang sama dengan halaman
+  orang tua (hash CSP otomatis di jalur tautan), tanpa JavaScript tombol tidak tampil. Halaman guru tidak pernah memuat
+  tombol ini. Sakelar mati atau galat baca = halaman persis seperti sebelumnya.
 - "*sendiri*" untuk guru = anak miliknya (pemilik keluarga) atau penugasan aktif. Guru pengganti hanya memegang sesi
   yang ditetapkan, tanpa profil murid.
 - Admin membaca/menulis data murid semua keluarga lewat permukaan pengelola dan bisa menghapus PIN tirai, tetapi

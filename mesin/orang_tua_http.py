@@ -23,6 +23,7 @@ from typing import Optional
 
 import admin_store
 import admin_store_core
+import bantu_ai_sakelar
 import daftar_anak_gate
 import database
 import harga
@@ -269,13 +270,8 @@ def _catatan_anak(ctx: _Konteks):
 
 
 def _bantu_ai_aktif(kon) -> bool:
-    """Sakelar `ortu_bantu_ai_aktif` (bawaan mati) dibaca dari koneksi yang sama, hanya SELECT. Galat baca = mati."""
-    import pengaturan_les
-    try:
-        return pengaturan_les.semua(kon)[BA.KUNCI_SAKELAR] is True
-    except Exception as galat:  # noqa: BLE001 - tombol tambahan: galat baca tidak boleh menjatuhkan halaman orang tua
-        _log.warning("tombol Bantu jelaskan dilewati: %s", type(galat).__name__)
-        return False
+    """Sakelar `ortu_bantu_ai_aktif`; pembacaan bersama dengan hasil Latihan Lomba ada di `bantu_ai_sakelar`."""
+    return bantu_ai_sakelar.aktif(kon)
 
 
 def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool, kelas: Optional[int] = None) -> str:

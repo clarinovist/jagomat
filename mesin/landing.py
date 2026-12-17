@@ -267,7 +267,7 @@ def halaman_kebijakan(dukungan=None) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · Diperbarui 15 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua).</p>
+Versi jagomat-2026-10-18-v2 · Diperbarui 17 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua dan hasil Latihan Lomba).</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
@@ -305,7 +305,10 @@ setiap upload. Hasil AI hanya berupa usulan dan harus diperiksa guru.</p>
 sebuah pertanyaan ke papan klip perangkat; lewat tombol ini Jagomat
 tidak mengirim apa pun ke layanan AI. Pertanyaan itu memuat satu contoh soal
 beserta langkah dan jawabannya, kelas anak bila diisi, dan keterangan bahwa
-anak sering salah di jenis soal itu; nama dan jawaban anak tidak ikut. Jika
+anak sering salah di jenis soal itu; nama dan jawaban anak tidak ikut. Tombol
+serupa, <b>Salin pertanyaan untuk AI</b>, ada di hasil Latihan Lomba anak pada soal
+yang salah atau belum dijawab; pertanyaannya memuat soal itu, pilihan jawaban,
+jawaban benar, dan langkah pembahasannya, tanpa nama dan tanpa jawaban anak. Jika
 pertanyaan itu ditempel ke aplikasi AI pilihan orang tua, yang berlaku adalah
 kebijakan privasi aplikasi tersebut. Jawaban AI bisa keliru; pegangannya
 tetap langkah yang tertulis di contoh.</p>

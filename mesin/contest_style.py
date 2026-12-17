@@ -560,3 +560,30 @@ GAYA_BERANDA = f"""
 .lb-catatan {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS};
   text-align: center; }}
 """
+
+# ===== hasil anak: tombol "Salin pertanyaan untuk AI" (hanya dimuat bila ada tombol sungguhan; skrip: orang_tua_bantu_ai) =====
+GAYA_BANTU_AI_ANAK = f"""
+.hl-ai-tombol {{ display: flex; align-items: center; justify-content: center; gap: {T.SP_2}; width: 100%; box-sizing: border-box;
+  min-height: {T.TARGET_SENTUH}; margin-top: {T.SP_3}; padding: {T.SP_2} {T.SP_3}; cursor: pointer; font: inherit; font-weight: 700;
+  color: {T.AKSEN_TEAL_TUA}; background: {T.LATAR_KARTU}; border: 2px solid {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_SEDANG}; }}
+.hl-ai-tombol:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
+.hl-ai-tombol[hidden], .ortu-ai-lanjut[hidden] {{ display: none; }}
+.hl-ai-tombol svg {{ flex: none; }}
+.hl-ai-teks {{ display: flex; flex-direction: column; align-items: flex-start; text-align: left; }}
+.hl-ai-teks small {{ font-size: {T.UKURAN_TEKS_META}; font-weight: 600; color: {T.ANAK_TEKS_REDUP}; }}
+/* Panel kabar: skrip membuka hidden-nya sejak awal supaya pembaca layar mengenal wadah role=status sebelum diisi;
+   selama belum ada kabar (data-buka belum dipasang) panel tidak terlihat dan tidak memakan tempat. */
+.ortu-ai-lanjut:not([data-buka]) {{ position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); }}
+.ortu-ai-lanjut:not([data-buka]) .ortu-ai-cat {{ display: none; }}
+.ortu-ai-lanjut[data-buka] {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3};
+  background: {T.LATAR_KARTU}; border-radius: {T.RADIUS_SEDANG}; }}
+.ortu-ai-ok {{ margin: 0; font-weight: 700; color: {T.ANAK_BAIK_TEKS}; }}
+.ortu-ai-lanjut[data-buka] .ortu-ai-ok::before {{ content: "\\2713  "; }}
+.ortu-ai-ok[data-gagal] {{ color: {T.ANAK_PERHATIAN_TEKS}; }}
+.ortu-ai-lanjut[data-buka] .ortu-ai-ok[data-gagal]::before {{ content: ""; }}
+.ortu-ai-cat {{ margin: 0; font-size: {T.UKURAN_TEKS_META}; color: {T.ANAK_TEKS_REDUP}; }}
+.ortu-ai-lanjut textarea {{ width: 100%; min-height: 7rem; resize: vertical; font: inherit; font-size: {T.UKURAN_BADAN_LAYAR};
+  padding: {T.SP_2}; border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU};
+  color: inherit; box-sizing: border-box; }}
+"""
