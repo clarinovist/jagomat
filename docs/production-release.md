@@ -105,6 +105,16 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 17 Des 2026 15:22 WIB: 4b3a344c** (`4b3a344c955e5c1efca82fea7633d3a7f5f69173`, digest `sha256:6407cbe8…047b`):
+rilis rutin ke-16, penjelasan arti chip Jagoan Plus di layar pilih kelas Latihan Harian (702513dd; hanya untuk anak gratis yang
+kelasnya dibatasi) dan mode gelap layar soal Latihan Harian serta Ulangi soal salah (4b3a344c; mengikuti `prefers-color-scheme`
+perangkat, tanpa sakelar; mode terang tidak berubah). Tanpa perubahan kontrak skema; izin push dan deploy Pemilik 17 Des. CI dispatch
+50008571036 (push 50008220586) hijau, recovery `sha256:576e9aaa…70b1`, backup online `20261217-152118`. `rilis_rutin.py --terapkan`
+exit 0 (kandidat sehat, smoke publik lulus). Pemeriksaan read-only sesudahnya: container `osn-mesin` `healthy` dengan digest kandidat
+persis, restart 0, `harian_gelap.py` ada di image live, tidak ada proses deployer tersisa, smoke publik manual lulus (`/` 200,
+`/akun` 401, `/murid/` 303). Layar soal berdata di produksi (mode gelap di HP sungguhan) belum dicek manual pascarilis; bukti
+tampilan baru dari render sintetis lokal.
+
 **Live 17 Des 2026 11:11 WIB: a4366719** (`a43667192db4545ef35ba168d6e4a2c54395b6ba`, digest `sha256:76ee33e0…82e7`):
 rilis rutin ke-15, tombol "Salin pertanyaan untuk AI" di hasil Latihan Lomba anak (807893fa; sakelar `ortu_bantu_ai_aktif` yang sudah
 hidup, jadi langsung tampil) dan video "Tonton caranya" per jenis soal (a4366719; Admin Lomba tab Video, tabel aditif `lomba_video`
