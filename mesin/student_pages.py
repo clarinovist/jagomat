@@ -263,6 +263,7 @@ def halaman_daftar_sesi_baru(
     from contest_style import GAYA_BERANDA
     from playful_style import GAYA_CERIA
     from child_beranda_style_mockup import GAYA_BERANDA_MOCKUP
+    import beranda_gelap as BG
     from style_stitch import gaya_stitch
     from students import beranda_murid
 
@@ -338,11 +339,13 @@ def halaman_daftar_sesi_baru(
         import les_anak_style
         gaya_les = les_anak_style.GAYA_KARTU
     tautan_ortu = (TAUTAN_BERANDA_LES if ada_paket else TAUTAN_BERANDA) if orang_tua else ""
+    gaya_gelap = (BG.GAYA_BERANDA_GELAP + (BG.GAYA_BERANDA_LOMBA_GELAP if lomba_aktif else "")
+                  + (BG.GAYA_BERANDA_LES_GELAP if ada_paket else ""))
     isi = f'''<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul("Ruang belajarku")}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP + gaya_les)}</head><body class="st murid-beranda-st">
+{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP + gaya_les + gaya_gelap)}</head><body class="st murid-beranda-st">
 <a class="murid-lewati-st" href="#utama">Lewati ke latihan</a>
 <div class="murid-wadah-st">
 {topbar}

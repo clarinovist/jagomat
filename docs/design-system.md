@@ -118,14 +118,15 @@ lembar memakai `LEMBAR_AKSEN`/`BORDER_CORET` sendiri dan tidak ikut restyle laya
 Mengubah gaya lembar hanya bersama pembaruan pasangan recovery menurut
 [runbook rilis](production-release.md).
 
-**Mode gelap Panel Anak (17 Des 2026)** baru mencakup halaman Latihan Harian: beranda tingkat,
-layar soal, ringkasan, layar gagal, dan sesi Ulangi soal salah (`harian_gelap.GAYA_HARIAN_GELAP`,
-dimuat `harian_pages.dokumen`). Mengikuti `prefers-color-scheme` perangkat tanpa pilihan manual;
-palet Laut Malam `MALAM_*` dengan kontras yang dijaga `test_harian_gelap.py`. Pilihan biasa,
-terpilih, dan fokus keyboard (jawaban maupun kelas) dibedakan lebih dari satu isyarat (fokus amber
-`MALAM_FOKUS`, terpilih teal `MALAM_AKSEN`). Diagram SVG bertinta gelap diberi alas terang
-`MALAM_ALAS_DIAGRAM`, bukan `filter`. Beranda murid (`/murid`), halaman anak lain, Latihan Lomba
-(`contest_style`), dan lembar tugas (`les_anak_style`) belum bermode gelap.
+**Mode gelap Panel Anak (17 Des 2026)** mengikuti `prefers-color-scheme` perangkat tanpa pilihan manual,
+dengan palet Laut Malam `MALAM_*`. Cakupan: Latihan Harian dan Ulangi soal salah (`harian_gelap`), beranda murid
+`/murid` (`beranda_gelap`), lembar tugas, Tugas terkirim, dan Paket selesai (`tugas_gelap`), serta Latihan Lomba sisi
+anak termasuk Latihan Belajar dan hasil (`lomba_gelap`). Lapisan bersama (latar, topbar, fokus) ada di `gelap_dasar`.
+Tiap gaya gelap satu blok media, dimuat paling akhir, dan hanya mengganti warna. Pilihan biasa, terpilih, dan fokus
+keyboard dibedakan lebih dari satu isyarat (fokus amber `MALAM_FOKUS`, terpilih teal `MALAM_AKSEN`). Diagram SVG
+bertinta gelap diberi alas terang `MALAM_ALAS_DIAGRAM`, bukan `filter`. Aturan halaman hasil lomba (`hl-*`) hanya
+dimuat halaman hasil anak supaya layar soal tetap bebas nama kelas hasil; halaman guru tidak bermode gelap. Belum
+bermode gelap: layar kerja sesi dari Guru (`/murid/kerjakan`), halaman orang tua, dan halaman masuk.
 
 **Kontras mode terang Latihan Harian (17 Des 2026):** bingkai pilihan jawaban dan baris kelas
 memakai `BORDER_KONTROL` (≥ 3:1 terhadap latar krem), bingkai benar/salah memakai warna teks

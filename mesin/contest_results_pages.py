@@ -25,6 +25,7 @@ import contest_pages as P
 import contest_paket as PK
 import contest_results as R
 import contest_store as K
+import lomba_gelap
 import lomba_video_pemutar as LVP
 import orang_tua_bantu_ai as BA
 from contest_format import menit_teks, persen
@@ -348,5 +349,6 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 <div class="aksi aksi-hasil"><a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a>
 {ulang}</div></main>"""
     gaya = GAYA_HASIL + GAYA_HASIL_ANAK + (GAYA_BANTU_AI_ANAK if ada_tombol else "") + (LVP.GAYA_VIDEO if ada_video else "")
+    gaya += lomba_gelap.GAYA_HASIL_GELAP
     skrip = (BA.SKRIP_BANTU_AI if ada_tombol else "") + (LVP.SKRIP_VIDEO if ada_video else "")
     return P.dokumen("Hasil latihan", isi, skrip=skrip, gaya_tambahan=gaya)

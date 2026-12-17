@@ -37,12 +37,13 @@ def _e(nilai) -> str:
 def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str, topbar_kanan: Optional[str] = None) -> bytes:
     import les_anak_style_r6
     from style_stitch import gaya_stitch
+    from tugas_gelap import GAYA_TUGAS_GELAP
     kanan = topbar_kanan if topbar_kanan is not None else aksi_topbar(kembali, label_kembali, PANAH_KEMBALI)
     return f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul(judul)}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN + les_anak_style_r6.GAYA)}</head><body class="st">
+{kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN + les_anak_style_r6.GAYA + GAYA_TUGAS_GELAP)}</head><body class="st">
 <div class="murid-wadah-st">
 {topbar_murid(kanan)}
 <main id="utama" class="murid-kanvas-st la-isi" aria-labelledby="judul-tugas">

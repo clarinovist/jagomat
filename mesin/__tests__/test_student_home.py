@@ -422,6 +422,7 @@ def test_beranda_lomba_mati_tidak_memuat_markup_atau_css_lomba(db):
 
 
 def test_beranda_lomba_aktif_dengan_sesi_guru_menambah_satu_kartu_kecil_dan_css_tanpa_mengubah_sisanya(db):
+    from beranda_gelap import GAYA_BERANDA_LOMBA_GELAP
     from contest_home import kartu_untuk_siswa
     from contest_style import GAYA_BERANDA
     with database.buka(db) as kon:
@@ -435,7 +436,8 @@ def test_beranda_lomba_aktif_dengan_sesi_guru_menambah_satu_kartu_kecil_dan_css_
 
     assert hidup.count('href="/murid/lomba"') == 1 and "Mode Lomba" in hidup and "Corexis" not in hidup
     assert 'class="lomba-beranda"' in kartu and "lomba-beranda besar" not in hidup
-    assert hidup.replace(GAYA_BERANDA, "").replace(kartu, "") == mati
+    # CSS lomba = gaya terang + pasangan mode gelapnya; di luar itu dan kartunya, halaman byte-identik
+    assert hidup.replace(GAYA_BERANDA, "").replace(GAYA_BERANDA_LOMBA_GELAP, "").replace(kartu, "") == mati
     assert hidup.index("/murid/lomba") < hidup.index("</main>")
     assert hidup.count("Latihan Lomba") == 0 and "Siap untuk latihan pertama?" not in hidup
 

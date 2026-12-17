@@ -15,6 +15,7 @@ from typing import AbstractSet
 import brand
 import contest_core as C
 import contest_store as K
+import lomba_gelap
 import murid_shell as MS
 from contest_browser import SKRIP_KUMPUL, SKRIP_TIMER
 from contest_style import GAYA_LOMBA
@@ -61,7 +62,7 @@ def dokumen(judul: str, isi: str, skrip: str = "", gaya_tambahan: str = "") -> b
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(brand.judul(judul))}</title>
 {brand.tag_kepala()}
-{MS.kepala_murid(GAYA_LOMBA + gaya_tambahan, cetak=False)}</head>
+{MS.kepala_murid(GAYA_LOMBA + gaya_tambahan + lomba_gelap.GAYA_LOMBA_GELAP, cetak=False)}</head>
 <body class="lomba"><div class="bingkai murid-wadah-st">
 {isi}
 </div>{skrip}</body></html>""".encode()
