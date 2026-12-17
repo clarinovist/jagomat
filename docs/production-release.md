@@ -105,6 +105,15 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 17 Des 2026 20:43 WIB: 219ea557** (`219ea5578e41247353c029476e3172c9b3e74cf0`, digest `sha256:af630237…56e3`):
+rilis rutin ke-18, kartu Latihan Harian dan Persiapan lomba di halaman orang tua dibuat lebih visual (mockup V1-V3: titik hari,
+cincin persen, batang beruas, ubin nilai, titik Sering salah; tampilan saja, tanpa sakelar). Tanpa perubahan kontrak skema; izin
+push dan deploy Pemilik 17 Des. CI dispatch 50065941745 (push 50065953589) hijau, recovery `sha256:af67cce5…be0a`, backup online
+`20261217-204204`. `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Pemeriksaan read-only sesudahnya:
+container `osn-mesin` `healthy` dengan digest kandidat persis, restart 0, `harian_ortu_visual.py` ada di image live, tidak ada
+proses deployer tersisa, smoke publik manual lulus (`/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`). Halaman orang tua berdata
+belum dilihat manual pascarilis; Safari/iOS belum diuji.
+
 **Live 17 Des 2026 19:32 WIB: ef282f43** (`ef282f43147d6d97bb27adab11a4e7b63c4f6e5c`, digest `sha256:d081fca2…509c`):
 rilis rutin ke-17, mode gelap halaman anak diperluas dari layar soal ke beranda, ringkasan, dan layar gagal Latihan Harian (d8d6ed06),
 beranda murid `/murid`, lembar tugas, dan Latihan Lomba sisi anak (5995a079; mengikuti `prefers-color-scheme`, tanpa sakelar),
