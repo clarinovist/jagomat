@@ -364,6 +364,25 @@ def csp_tautan(isi: bytes) -> str:
 _BERANDA_PER_PERAN = {"murid": "/murid", "guru": "/guru", "admin": "/admin"}
 
 
+def _permukaan_murid(jalur_mentah: str) -> bool:
+    """Benar untuk beranda murid dan semua halaman di bawah `/murid/`; guru, admin, dan publik bukan permukaan murid."""
+    jalur = urllib.parse.urlparse(jalur_mentah).path
+    return jalur == "/murid" or jalur.startswith("/murid/")
+
+
+def terapkan_tema_anak_ke_respons(jalur_mentah: str, headers, isi: bytes) -> bytes:
+    """Terapkan pilihan tampilan anak (kuki `jagomat_tema`) ke respons halaman murid; permukaan lain dikembalikan apa adanya.
+
+    Titik tunggal untuk kelima permukaan CSS gelap anak (beranda, Latihan Harian/Ulangi, lembar tugas, Latihan Lomba,
+    hasil lomba): semuanya dikirim lewat `Penangan._kirim`/`_kirim_privat`. Halaman guru dan admin memuat literal media
+    gelap yang sama (`admin_style_theme`) tetapi tidak berjalur `/murid`, jadi tidak pernah tersentuh.
+    """
+    if not _permukaan_murid(jalur_mentah):
+        return isi
+    import tema_anak
+    return tema_anak.terapkan(isi, tema_anak.baca(headers.get("Cookie", "") if headers is not None else ""))
+
+
 class Penangan(BaseHTTPRequestHandler):
     # Batas tunggu socket: klien lambat tidak boleh menahan thread tanpa akhir.
     timeout = 15
@@ -405,6 +424,7 @@ class Penangan(BaseHTTPRequestHandler):
         if (memiliki_latihan(isi) or assistant_browser.memiliki_panel(isi) or assistant_browser.memiliki_bagikan(isi)
                 or assistant_browser.memiliki_tinjauan(isi)):
             return self._kirim_privat(isi, kode)
+        isi = terapkan_tema_anak_ke_respons(self.path, getattr(self, "headers", None), isi)
         if assistant_browser.memiliki_pilihan_isi(isi):
             isi, _izin_skrip = assistant_browser.lengkapi_respons(isi)
         isi = panel_session.tautan(self, isi)
@@ -433,6 +453,7 @@ class Penangan(BaseHTTPRequestHandler):
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
+        isi = terapkan_tema_anak_ke_respons(self.path, getattr(self, "headers", None), isi)
         isi, izin_skrip = assistant_browser.lengkapi_respons(panel_session.tautan(self, isi))
         izin_offline = "'sha256-" + HASH_OFFLINE + "'"
         if izin_skrip.startswith("script-src "):

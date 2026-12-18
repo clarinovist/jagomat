@@ -126,6 +126,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import harian_http
         import jadwal_anak_kartu
         import pesanan_alur
+        import tema_anak
         akun_id = _id_akun(kredensial[0])
         ada_ortu = orang_tua_http.tersedia()
         kini_les = pesanan_alur.waktu_sekarang()
@@ -150,6 +151,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             kartu_lencana=beranda_anak.kartu_lencana(kon, siswa_id), kartu_belajar=kartu_belajar,
             ada_paket=ada_paket, info_les=info_les,
             kini_buka=kini_les if (ada_paket and kelas_buka) else "",
+            tema=tema_anak.baca(penangan.headers.get("Cookie", "")),
         ))
         return
 
@@ -546,8 +548,35 @@ def _post_foto_tugas(penangan, sesi_id: int) -> None:
     _alihkan(penangan, f"/murid/tugas/{sesi_id}/kirim?foto={kode}#cara-mengerjakan")
 
 
+def _post_tampilan(penangan) -> None:
+    """POST /murid/tampilan: simpan pilihan Ikut HP/Terang/Gelap di kuki, lalu kembali ke beranda. Tanpa DB.
+
+    Penjaganya sama dengan rute POST murid lain (`_sesi_atau_basic(peran_wajib="murid")`, 401 bila bukan murid);
+    cek asal-sama sudah dilakukan router. Isian harus tepat satu kolom `tema` dengan nilai di `tema_anak.PILIHAN`.
+    """
+    import tema_anak
+    from kontak_http import _baca_form
+
+    if not penangan._sesi_atau_basic(peran_wajib="murid"):
+        penangan._kirim(_halaman("Perlu masuk", "<h1>Halaman murid</h1>"), 401)
+        return
+    isian = _baca_form(penangan)
+    if isian is None or set(isian) != {"tema"} or isian["tema"] not in tema_anak.PILIHAN:
+        penangan._tolak_isian()
+        return
+    penangan.send_response(303)
+    penangan.send_header("Location", "/murid")
+    penangan.send_header("Set-Cookie", tema_anak.header_cookie(isian["tema"], penangan._di_https()))
+    penangan.send_header("Cache-Control", "no-store")
+    penangan.send_header("Content-Length", "0")
+    penangan.end_headers()
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     """Tangani POST jawaban/foto murid; False untuk jalur lain."""
+    if jalur == "/murid/tampilan":
+        _post_tampilan(penangan)
+        return True
     if jalur == "/murid/cek-ulang/mulai":
         import cek_ulang_http
         if cek_ulang_http.tangani_post(penangan, _id_akun, _halaman("404", "<h1>Halaman tidak ada</h1>")):

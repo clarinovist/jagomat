@@ -13,6 +13,7 @@ Diagram SVG bertinta gelap diberi alas terang lokal; warna diagram tidak dibalik
 from __future__ import annotations
 
 import design_tokens as T
+from gelap_dasar import MEDIA_GELAP
 
 _B = "body.st"
 _TOPBAR = f"{_B} .murid-topbar-st"
@@ -22,7 +23,7 @@ _TERPILIH = f"background: {T.MALAM_AKSEN_LATAR}; border-color: {T.MALAM_AKSEN}; 
 _BULAT_TERPILIH = f"color: {T.MALAM_LATAR}; background: {T.MALAM_AKSEN};"
 
 GAYA_HARIAN_GELAP = f"""
-@media screen and (prefers-color-scheme: dark) {{
+{MEDIA_GELAP} {{
   :root {{ color-scheme: dark; }}
   {_B} {{ background: {T.MALAM_LATAR}; color: {T.MALAM_TEKS}; }}
   {_TOPBAR} {{ border-bottom-color: {T.MALAM_BORDER}; }}

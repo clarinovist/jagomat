@@ -164,7 +164,7 @@ def test_beranda_murid_memuat_gaya_gelap_dan_bagian_bersyaratnya(db, monkeypatch
     assert isi.count(beranda_gelap.GAYA_BERANDA_GELAP) == 1
     assert isi.index(child_beranda_style_mockup.GAYA_BERANDA_MOCKUP) < isi.index(beranda_gelap.GAYA_BERANDA_GELAP)
     assert isi.count(beranda_gelap.GAYA_BERANDA_LOMBA_GELAP) == lomba and isi.count(beranda_gelap.GAYA_BERANDA_LES_GELAP) == les
-    assert isi.count(MEDIA) == 1 + lomba + les
+    assert isi.count(MEDIA) == 1 + lomba + les + 1  # +1: pasangan gelap kontrol "Tampilan" (tema_anak.GAYA_KONTROL_GELAP)
     assert lomba or "lomba-beranda" not in isi  # beranda tanpa lomba bebas CSS lomba
 
 
