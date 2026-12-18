@@ -192,7 +192,8 @@ def test_batasi_baris_lain_jagoan_plus_tanpa_input_dan_aria_disabled():
     pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=True))
 
     plus = _baris_jagoan_plus(pilih)
-    assert len(plus) == len(ht.DAFTAR_TINGKAT) - 1
+    # saran t4: tetangga Kelas 3 dan Kelas 5, ditambah dua Tantangan; kelas lain tidak ditampilkan sama sekali
+    assert len(plus) == 2 + len([t for t in ht.DAFTAR_TINGKAT if t.kelas is None])
     assert all('aria-disabled="true"' in baris and "<input" not in baris and P.COPY_JAGOAN_PLUS in baris
                for baris in plus)
 
@@ -212,7 +213,7 @@ def test_tanpa_batasi_saran_tetap_radio_dan_tanpa_jagoan_plus():
     assert not _baris_jagoan_plus(pilih) and P.COPY_JAGOAN_PLUS not in pilih
 
 
-@pytest.mark.parametrize("saran", [None, "t9"])
+@pytest.mark.parametrize("saran", [None, "t9", "osn-pemula"])
 def test_batasi_tanpa_saran_dikenal_tetap_semua_radio(saran):
     pilih = _badan(P.halaman_beranda(None, False, saran, None, batasi_saran=True))
 

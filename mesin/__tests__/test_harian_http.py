@@ -489,7 +489,45 @@ def test_ringkasan_tanpa_halaman_ortu_tidak_menampilkan_ajakan(server, monkeypat
 
     isi = _selesaikan_dan_ringkasan(server)
 
-    assert 'href="/murid/orang-tua"' not in isi and "Latihan lagi" in isi
+    # anak gratis: satu sesi itu jatah hari ini, jadi "Latihan lagi" tidak ditawarkan dan beranda menjadi tombol utama
+    assert 'href="/murid/orang-tua"' not in isi and "Latihan lagi" not in isi
+    assert '<a class="hr-tombol" href="/murid">Kembali ke beranda</a>' in isi
+
+
+def test_ringkasan_anak_tanpa_batas_tetap_menawarkan_latihan_lagi(server, monkeypatch):
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+    monkeypatch.setattr(akses_harian, "_langganan_aktif", lambda kon, siswa_id, kini: "2099-01-01T00:00:00")
+
+    isi = _selesaikan_dan_ringkasan(server)
+
+    assert 'href="%s">Latihan lagi</a>' % DASAR in isi
+    assert '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a>' in isi
+    assert "Bisa dibuka setelah Ayah/Bunda berlangganan" not in isi
+
+
+def _ringkasan_semua_salah(server):
+    sesi = _mulai(server)
+    _selesaikan(server, sesi, benar=False)
+    return _get(server, "%s/sesi/%d/ringkasan" % (DASAR, sesi)).isi
+
+
+def test_ringkasan_anak_gratis_memakai_kalimat_ulangi_terkunci(server, monkeypatch):
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+
+    isi = _ringkasan_semua_salah(server)
+
+    assert "10 soal yang belum tepat disimpan di <b>Ulangi soal salah</b>" in isi
+    assert "Bisa dibuka setelah Ayah/Bunda berlangganan Latihan Harian." in isi and "Coba lagi besok" not in isi
+
+
+def test_ringkasan_pelanggan_memakai_kalimat_ulangi_biasa(server, monkeypatch):
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+    monkeypatch.setattr(akses_harian, "_langganan_aktif", lambda kon, siswa_id, kini: "2099-01-01T00:00:00")
+
+    isi = _ringkasan_semua_salah(server)
+
+    assert "10 soal yang belum tepat masuk ke <b>Ulangi soal salah</b>. Coba lagi besok dengan angka baru." in isi
+    assert "berlangganan Latihan Harian" not in isi
 
 
 def test_ringkasan_anak_tanpa_batas_tidak_diajak_berlangganan(server, monkeypatch):

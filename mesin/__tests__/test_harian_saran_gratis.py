@@ -133,7 +133,10 @@ def test_beranda_gratis_kelas_lain_berlabel_jagoan_plus_tanpa_tombol(server):
     assert 'name="tingkat" value="t5"' in isi
     for kode in ("t1", "t2", "t3", "t4", "t6", "osn-pemula", "osn-lanjut"):
         assert 'name="tingkat" value="%s"' % kode not in isi
-    assert _hapus_html(isi).count("Jagoan Plus") >= 7
+    # saran Kelas 5 + tetangga Kelas 4 dan 6 + dua Tantangan: empat chip terkunci; Kelas 1-3 tidak tampil
+    assert isi.count('class="hr-chip plus">Jagoan Plus<') == 4
+    teks = _hapus_html(isi)
+    assert all("Kelas %d" % n in teks for n in (4, 5, 6)) and not any("Kelas %d" % n in teks for n in (1, 2, 3))
 
 
 def test_beranda_tanpa_batas_semua_tombol_dan_tanpa_label(server, monkeypatch):

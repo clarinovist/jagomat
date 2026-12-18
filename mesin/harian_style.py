@@ -52,7 +52,7 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-gagal .hr-tombol {{ align-self: stretch; }}
 .hr-redup {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_TEKS_REDUP}; }}
 .hr-daftar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.hr-form-kelas {{ gap: {T.SP_4}; }}
+.hr-form-kelas {{ display: flex; flex-direction: column; gap: {T.SP_4}; margin: 0; }}
 .hr-baris {{ position: relative; display: flex; align-items: center; gap: {T.SP_3}; width: 100%; min-height: {_TINGGI_PILIHAN};
   padding: {T.SP_2} {T.SP_4}; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; cursor: pointer;
   border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_KARTU}; }}

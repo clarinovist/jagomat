@@ -113,20 +113,23 @@ COPY_JAGOAN_PLUS = "Jagoan Plus"
 # Arti chip Jagoan Plus untuk anak gratis (masukan uji 17 Des 2026); senada dengan `ulangi_pages.COPY_PLUS_ISI`.
 COPY_PLUS_KELAS = "Kelas berlabel Jagoan Plus terbuka setelah Ayah/Bunda berlangganan Latihan Harian."
 COPY_PLUS_TAUTAN = "Lihat paket"
-COPY_BAGIAN_OSN = "Tantangan OSN"
+COPY_BAGIAN_TANTANGAN = "Tantangan"  # judul bagian di layar pilih kelas (mockup Ruang Anak layar 2); nama tingkat tetap "Tantangan OSN ..."
+ID_FORM_PILIH = "form-pilih-kelas"  # id form pilih kelas; elemen di luar elemen form menunjuknya lewat atribut form=
 # Jujur ke anak: tidak ada rotasi mingguan; satu latihan = 10 soal (sama dengan COPY_MULAI_SOAL).
 COPY_TANTANGAN_OSN = "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan"
 
 
 def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str],
-                   batasi: bool = False, skor_cek: Optional[int] = None, awal: Optional[str] = None) -> str:
+                   batasi: bool = False, skor_cek: Optional[int] = None, awal: Optional[str] = None,
+                   form_id: str = "") -> str:
     """Satu baris pilihan kelas (mockup 2 Des, layar 2): nomor, judul + keterangan, dan chip Saran/Terakhir/Jagoan Plus.
 
     Baris aktif = radio `tingkat` di dalam SATU form dengan satu tombol "Mulai 10 soal" (`awal` = kode yang terpilih dari
     awal). `batasi` (anak gratis dengan saran dikenal, P5 5c): baris selain saran hanya keterangan Jagoan Plus tanpa input;
     ini cuma tampilan, penegakan ada di POST (`harian_http._post_mulai`). `skor_cek` tampil di baris saran sebagai
     "N% dikuasai". Pada `batasi`, baris saran tampil tersorot tanpa radio; kodenya dikirim lewat input
-    tersembunyi (D3).
+    tersembunyi (D3). `form_id` (bila diisi) mengikat radio ke form pilih kelas lewat atribut `form=`, untuk baris yang
+    letaknya di luar elemen form (bagian Tantangan, sesudah kartu Ulangi).
     """
     osn = tingkat.kelas is None
     nomor = "★" if osn else str(tingkat.kelas)
@@ -152,7 +155,8 @@ def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
                 f'<input type="hidden" name="tingkat" value="{_e(tingkat.kode)}"></li>')
     kelas = "hr-baris" + (" osn" if osn else "") + (" saran" if tingkat.kode == saran else "")
     terpilih = " checked" if tingkat.kode == awal else ""
-    return (f'<li><label class="{kelas}"><input type="radio" name="tingkat" value="{_e(tingkat.kode)}" required{terpilih}>'
+    ikat = f' form="{_e(form_id)}"' if form_id else ""
+    return (f'<li><label class="{kelas}"><input{ikat} type="radio" name="tingkat" value="{_e(tingkat.kode)}" required{terpilih}>'
             f'{isi}{tanda}</label></li>')
 
 
@@ -162,28 +166,48 @@ def _info_plus(ada_ortu: bool) -> str:
     return f'<p class="hr-plus-info">{_e(COPY_PLUS_KELAS)}{tautan}</p>'
 
 
+def _kelas_ditampilkan(kelas: Sequence[ht.Tingkat], saran: Optional[str], batasi: bool) -> list:
+    """Kelas di bagian "Latihan baru". Semua kelas berurutan; pada `batasi` (anak gratis) kelas saran paling atas lalu
+    hanya tetangganya (saran-1 dan saran+1 yang ada, di ujung cukup satu). Hanya tampilan; penegakan ada di POST."""
+    if not batasi:
+        return list(kelas)
+    urutan = [t.kode for t in kelas]
+    i = urutan.index(saran)
+    return [kelas[i]] + [kelas[j] for j in (i - 1, i + 1) if 0 <= j < len(kelas)]
+
+
 def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool = False,
-                    skor_cek: Optional[int] = None, ada_ortu: bool = True) -> str:
-    """Layar pilih kelas: satu form (POST `tingkat`), daftar baris kelas, Tantangan OSN, lalu SATU tombol besar.
+                    skor_cek: Optional[int] = None, ada_ortu: bool = True, kartu_ulangi: str = "") -> str:
+    """Layar pilih kelas (mockup Ruang Anak layar 2): Latihan baru, kartu Ulangi, Tantangan, lalu SATU tombol besar.
+
+    Satu form pilih kelas (POST `tingkat`, id `ID_FORM_PILIH`) membungkus bagian Latihan baru; radio Tantangan dan tombol
+    "Mulai 10 soal" berada di luar elemen form dan terikat lewat atribut `form=`. Dengan begitu `kartu_ulangi` (versi
+    pelanggan berupa <form> sendiri) bisa diselipkan di antaranya tanpa form bersarang; pembungkus luar tetap berkelas
+    `hr-form-kelas` agar gaya tidak berubah.
 
     Pilihan awal = kelas saran (bila dikenal), kalau tidak kelas terakhir; tanpa keduanya anak harus memilih dulu.
-    `batasi` (anak gratis): catatan "boleh pilih kelas lain" diganti penjelasan Jagoan Plus di atas tombol.
+    `batasi` (anak gratis): Latihan baru hanya kelas saran dan tetangganya (tetangga dan Tantangan terkunci Jagoan Plus),
+    catatan "boleh pilih kelas lain" diganti penjelasan Jagoan Plus di atas tombol. `batasi` tanpa saran berupa kelas
+    (mis. Tantangan OSN) tidak berlaku: semua kelas tampil seperti anak berlangganan.
     """
     kelas = [t for t in ht.DAFTAR_TINGKAT if t.kelas is not None]
     osn = [t for t in ht.DAFTAR_TINGKAT if t.kelas is None]
+    batasi = batasi and saran in {t.kode for t in kelas}
     kode_ada = {t.kode for t in ht.DAFTAR_TINGKAT}
     awal = next((k for k in (saran, terakhir) if k in kode_ada), None)
 
-    def blok(judul, daftar, tambahan=""):
-        isi = "".join(_baris_tingkat(t, saran, terakhir, batasi, skor_cek, awal) for t in daftar)
+    def blok(judul, daftar, tambahan="", form_id=""):
+        isi = "".join(_baris_tingkat(t, saran, terakhir, batasi, skor_cek, awal, form_id) for t in daftar)
         return (f'<section aria-label="{_e(judul)}"><h2>{_e(judul)}</h2>'
                 f'<ul class="hr-daftar{tambahan}">{isi}</ul></section>')
 
     catatan = "" if batasi else f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'  # anak gratis tidak bebas memilih kelas lain
-    return (f'<form method="post" action="{ALAMAT_MULAI}" class="hr-form-kelas">'
-            + blok(COPY_BAGIAN_BARU, kelas) + catatan + blok(COPY_BAGIAN_OSN, osn, " osn")
+    form = (f'<form method="post" action="{ALAMAT_MULAI}" id="{ID_FORM_PILIH}">'
+            + blok(COPY_BAGIAN_BARU, _kelas_ditampilkan(kelas, saran, batasi)) + catatan + '</form>')
+    return ('<div class="hr-form-kelas">' + form + kartu_ulangi
+            + blok(COPY_BAGIAN_TANTANGAN, osn, " osn", ID_FORM_PILIH)
             + (_info_plus(ada_ortu) if batasi else "")
-            + f'<button type="submit" class="hr-tombol hr-mulai-besar">{_e(COPY_MULAI_SOAL)}</button></form>')
+            + f'<button type="submit" form="{ID_FORM_PILIH}" class="hr-tombol hr-mulai-besar">{_e(COPY_MULAI_SOAL)}</button></div>')
 
 
 def _sapaan_pilih(saran: Optional[str]) -> str:
@@ -243,12 +267,22 @@ def _kartu_terkunci(kode: str) -> str:
     )
 
 
+def _tanpa_info_plus_ulangi(kartu_ulangi: str) -> str:
+    """Buang kalimat keterangan Ulangi terkunci: di layar pilih kelas anak gratis kalimat umum Jagoan Plus (`_info_plus`)
+    sudah ada di atas tombol, jadi kalimat itu tidak perlu tampil dua kali."""
+    import ulangi_pages  # impor malas: ulangi_pages mengimpor modul ini di tingkat atas
+
+    return kartu_ulangi.replace(ulangi_pages.info_plus(), "", 1)
+
+
 def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran: Optional[str],
                     terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "",
                     kunci: Optional[str] = None, kartu_ulangi: str = "", batasi_saran: bool = False,
                     skor_cek: Optional[int] = None) -> bytes:
     """Beranda tingkat ("satu pintu", mockup 2 Des): lanjutkan sesi berjalan, atau jatah habis, atau "Latihan baru"
     (pilih kelas dengan saran), lalu kartu "Ulangi soal salah" bila ada (`kartu_ulangi` = markup dari `ulangi_pages`).
+    Di layar pilih kelas kartu Ulangi berada di antara daftar kelas dan Tantangan; di keadaan lain (sesi berjalan, jatah
+    habis, terkunci guru) kartu ditempel sesudah badan.
 
     `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan (jatah habis) dan tautan "Lihat paket"
     (penjelasan Jagoan Plus) tampil;
@@ -264,7 +298,9 @@ def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran:
         badan = _kartu_terkunci(kunci)
     else:
         batasi = batasi_saran and ht.saran_dikenal_kode(saran) is not None
-        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir, batasi, skor_cek, ada_ortu)
+        ulangi_layar = _tanpa_info_plus_ulangi(kartu_ulangi) if batasi else kartu_ulangi
+        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir, batasi, skor_cek, ada_ortu, ulangi_layar)
+        kartu_ulangi = ""  # sudah berada di dalam layar pilih kelas, antara daftar kelas dan Tantangan
     isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL_BERANDA}</h1>'
            f'<p class="hr-redup">{_e(COPY_SUB_BERANDA)}</p></header>' + badan + kartu_ulangi)
     return dokumen(COPY_JUDUL, isi)
@@ -375,22 +411,40 @@ def _semangat(benar: int, jumlah: int) -> str:
     return "Tidak apa-apa. Setiap latihan bikin kamu makin paham."
 
 
-def _kalimat_ulangi(salah: int) -> str:
-    """Mockup layar 4: soal yang belum tepat otomatis masuk Ulangi soal salah. Dipanggil hanya bila sakelar hidup."""
+def _kalimat_ulangi(salah: int, boleh_ulangi: bool = True) -> str:
+    """Mockup layar 4: soal yang belum tepat otomatis masuk Ulangi soal salah. Dipanggil hanya bila sakelar hidup.
+
+    Anak yang belum boleh memakai Ulangi (belum berlangganan) tetap diberi tahu soalnya disimpan, tanpa janji "coba lagi
+    besok" dan tanpa nominal harga."""
     if salah <= 0:
         return ""
+    if not boleh_ulangi:
+        return (f'<p class="hr-ulangi-info">{salah} soal yang belum tepat disimpan di <b>Ulangi soal salah</b>. '
+                'Bisa dibuka setelah Ayah/Bunda berlangganan Latihan Harian.</p>')
     return f'<p class="hr-ulangi-info">{salah} soal yang belum tepat masuk ke <b>Ulangi soal salah</b>. Coba lagi besok dengan angka baru.</p>'
 
 
+def _aksi_ringkasan(jatah_habis: bool) -> str:
+    """Tombol akhir ringkasan: "Latihan lagi" + "Kembali ke beranda" (sekunder); jatah habis = hanya "Kembali ke beranda"
+    sebagai tombol utama, supaya tidak mengarahkan anak ke layar yang tidak bisa dipakai lagi hari ini."""
+    if jatah_habis:
+        return '<div class="hr-aksi"><a class="hr-tombol" href="/murid">Kembali ke beranda</a></div>'
+    return (f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
+            '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a></div>')
+
+
 def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False, ulangi_aktif: bool = False, *,
-                      judul: str = "", kalimat_ulangi: str = "") -> bytes:
+                      judul: str = "", kalimat_ulangi: str = "", jatah_habis: bool = False,
+                      boleh_ulangi: bool = True) -> bytes:
     """Hasil satu sesi: jumlah benar dari jumlah soal. Tanpa peringkat, tanpa perbandingan dengan anak lain.
 
     `tampil_ajakan_ortu` (dihitung pemanggil: halaman orang tua tersedia dan anak belum tanpa batas) hanya
     menampilkan kartu ajakan; tampilan saja, bukan gerbang akses. `ulangi_aktif` (dihitung
     pemanggil) menambah satu kalimat jumlah soal yang belum tepat; tanpa baris XP/streak (keputusan 30 Nov 2026).
     Sesi Ulangi memakai layar ini juga: `judul` menggantikan judul tingkat dan `kalimat_ulangi` (sisa antrean) menggantikan
-    kalimat jumlah soal belum tepat.
+    kalimat jumlah soal belum tepat. `jatah_habis` (dihitung pemanggil dari `hs.kuota`): "Latihan lagi" tidak tampil dan
+    "Kembali ke beranda" menjadi tombol utama. `boleh_ulangi` (dihitung pemanggil, predikat langganan yang sama dengan
+    kartu Ulangi di layar awal) memilih versi kalimat Ulangi; keduanya hanya tampilan.
     """
     rendah = ringkas.benar * 10 < ringkas.jumlah_soal * 4
     # Skor rendah: pose sedih yang hangat, tanpa konfeti dan tanpa "kerja bagus" berlebihan.
@@ -402,9 +456,8 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
            f'<div class="hr-rayakan">{konfeti}{sapa}</div>'
            + _kartu_skor(ringkas.benar, ringkas.jumlah_soal)
            + f'<p class="hr-semangat">{_e(_semangat(ringkas.benar, ringkas.jumlah_soal))}</p>'
-           + (kalimat_ulangi or (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else ""))
-           + f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
-           '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a></div>'
+           + (kalimat_ulangi or (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar, boleh_ulangi) if ulangi_aktif else ""))
+           + _aksi_ringkasan(jatah_habis)
            + (kartu_ajakan_langganan() if tampil_ajakan_ortu else ""))
     return dokumen("Latihan selesai", isi)
 

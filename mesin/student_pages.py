@@ -292,23 +292,25 @@ def halaman_daftar_sesi_baru(
         elif not kartu_tugas and not sudah_ada_pintu_harian:
             # kartu tugas sudah memuat sesi yang disembunyikan: tanpa keadaan kosong di sampingnya
             kolom = _keadaan_beranda(daftar, tugas, menunggu)
-    if ada_paket:
-        # K1 hanya membuang "Latihan lainnya", "Menunggu diperiksa", dan riwayat; latihan utama dan Lomba tetap.
-        kolom = (kartu_jadwal + kartu_tugas + kolom + kartu_cek + kartu_harian + promo_langganan + kartu_peta
-                 + kartu_lencana)
-    else:
-        # urutan mockup Ruang Anak: pekerjaan dulu (cek, jadwal, tugas, latihan utama), lalu Latihan Harian dan
-        # lencana, baru ajakan "Bisa dibuka bersama Ayah/Bunda" (promo, Peta, Belajar bareng guru) di bawah.
-        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + kartu_harian + kartu_lencana + kartu_peta
-                 + promo_langganan + kartu_belajar)
+    latihan_lain = ""
     if tugas and not ada_paket:
-        kolom += (
+        latihan_lain = (
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-lain">'
             '<div class="murid-kepala-bagian-st"><h2 id="judul-lain">Latihan lainnya</h2>'
             f'<span>{len(tugas)} latihan</span></div>'
             + ''.join(_kartu_beranda(s) for s in tugas) + '</section>'
         )
-    kolom += kartu_lomba
+    if ada_paket:
+        # K1 hanya membuang "Latihan lainnya", "Menunggu diperiksa", dan riwayat; latihan utama dan Lomba tetap.
+        # Urutan mockup Ruang Anak (layar 5): Mode Lomba tepat di atas Latihan Harian.
+        kolom = (kartu_jadwal + kartu_tugas + kolom + kartu_cek + kartu_lomba + kartu_harian + promo_langganan
+                 + kartu_peta + kartu_lencana)
+    else:
+        # urutan mockup Ruang Anak: pekerjaan dulu (cek, jadwal, tugas, latihan utama, lalu "Latihan lainnya"), lalu
+        # Latihan Harian dan lencana, baru ajakan "Bisa dibuka bersama Ayah/Bunda" (promo, Peta, Belajar bareng
+        # guru) dan kartu Lomba di bawah.
+        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + latihan_lain + kartu_harian + kartu_lencana
+                 + kartu_peta + promo_langganan + kartu_belajar + kartu_lomba)
     pendamping = ""
     if menunggu and not ada_paket:
         pendamping += (

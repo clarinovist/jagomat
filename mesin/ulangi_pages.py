@@ -43,6 +43,11 @@ def alamat_ringkasan(sesi_id: int) -> str:
 RUTE = P.Rute(sesi=alamat_sesi, jawab=alamat_jawab, ringkasan=alamat_ringkasan, tutup=P.ALAMAT_AWAL, judul=COPY_JUDUL)
 
 
+def info_plus() -> str:
+    """Kalimat keterangan di bawah baris Ulangi terkunci (anak gratis); dipisah agar layar pilih kelas bisa membuangnya."""
+    return f'<p class="hr-ulangi-plus">{_e(COPY_PLUS_ISI)}</p>'
+
+
 def kalimat_sisa(sisa: int) -> str:
     """Kalimat ringkasan sesi Ulangi: sisa antrean, atau semua sudah ditaklukkan."""
     return f'<p class="hr-ulangi-info">{_e(COPY_SISA_ADA % int(sisa) if sisa else COPY_SISA_HABIS)}</p>'
@@ -77,7 +82,7 @@ def kartu_layar_awal(jumlah: int, berjalan, langganan: bool) -> str:
     elif not langganan:
         baris = (f'<div class="hr-baris hr-plus" aria-disabled="true">{_isi_baris(COPY_MENUNGGU % int(jumlah), _e(COPY_AJAK))}'
                  f'<span class="hr-chip plus">{_e(COPY_PLUS)}</span></div>')
-        info = f'<p class="hr-ulangi-plus">{_e(COPY_PLUS_ISI)}</p>'
+        info = info_plus()
     else:
         baris = (f'<form method="post" action="{ALAMAT_MULAI}"><input type="hidden" name="mulai" value="1">'
                  f'<button type="submit" class="hr-baris">{_isi_baris(COPY_MENUNGGU % int(jumlah), _e(COPY_AJAK))}'
