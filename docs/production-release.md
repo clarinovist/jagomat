@@ -105,6 +105,15 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 18 Des 2026 18:19 WIB: 15833257** (`158332574e0cf1010e08cc701dbee963e67a2bf3`, digest `sha256:b5617d48…bbbd`):
+rilis rutin ke-19, pilihan tampilan Ikut HP / Terang / Gelap di bagian bawah beranda anak (kuki `jagomat_tema`, rute
+`POST /murid/tampilan`, tanpa sakelar dan tanpa DB; hanya halaman berjalur `/murid`). Tanpa perubahan kontrak skema; izin
+push dan deploy Pemilik 18 Des. CI dispatch 50283681792 (push 50283682591) hijau, recovery `sha256:2dea7257…d335`, backup online
+`20261218-181835`. `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Pemeriksaan read-only sesudahnya:
+container `osn-mesin` `healthy` dengan digest kandidat persis, restart 0, `tema_anak.py` ada di image live, tidak ada
+proses deployer tersisa, smoke publik manual lulus (`/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`; `POST /murid/tampilan`
+tanpa sesi 401). Beranda anak berdata belum dilihat manual pascarilis; HP sungguhan dan Safari/iOS belum diuji.
+
 **Live 17 Des 2026 20:43 WIB: 219ea557** (`219ea5578e41247353c029476e3172c9b3e74cf0`, digest `sha256:af630237…56e3`):
 rilis rutin ke-18, kartu Latihan Harian dan Persiapan lomba di halaman orang tua dibuat lebih visual (mockup V1-V3: titik hari,
 cincin persen, batang beruas, ubin nilai, titik Sering salah; tampilan saja, tanpa sakelar). Tanpa perubahan kontrak skema; izin
