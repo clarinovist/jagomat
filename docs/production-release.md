@@ -105,6 +105,13 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 18 Des 2026 20:10 WIB: 926484e7** (`926484e7e48c9c82e35ad578cb1720daa682b656`, digest `sha256:f1910cfd…0724`):
+rilis rutin ke-20, hierarki layar anak. Layar pilih kelas Latihan Harian untuk anak gratis menaruh kelas saran paling
+atas dengan dua kelas tetangga saja, Ulangi soal salah pindah ke antara kelas dan Tantangan; layar Latihan selesai tanpa
+"Latihan lagi" saat jatah habis; urutan kartu beranda (Latihan lainnya, Mode Lomba) mengikuti mockup. CI dispatch
+50301184398 dan push 50301179660 hijau pada SHA yang sama, backup online `20261218-200837`, kandidat sehat, smoke publik
+lulus. Image sebelumnya `sha256:b5617d48…bbbd`. Belum diuji: klik di browser sungguhan dan beranda berdata pascarilis.
+
 **Live 18 Des 2026 18:19 WIB: 15833257** (`158332574e0cf1010e08cc701dbee963e67a2bf3`, digest `sha256:b5617d48…bbbd`):
 rilis rutin ke-19, pilihan tampilan Ikut HP / Terang / Gelap di bagian bawah beranda anak (kuki `jagomat_tema`, rute
 `POST /murid/tampilan`, tanpa sakelar dan tanpa DB; hanya halaman berjalur `/murid`). Tanpa perubahan kontrak skema; izin
