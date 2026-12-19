@@ -35,6 +35,8 @@ class _PenangahUji:
     def __init__(self):
         self.header = {}
         self.wfile = io.BytesIO()
+        # Penangan asli selalu punya jalur permintaan; _kirim_privat membacanya untuk tema anak.
+        self.path = "/murid/pesanan"
 
     def send_response(self, kode, *_):
         self.kode = kode
