@@ -59,17 +59,18 @@ GAYA_VIDEO = f"""
 .lv-tombol:hover {{ background: {T.AKSEN_TEAL_HOVER}; border-color: {T.AKSEN_TEAL_HOVER}; }}
 .lv-tombol[hidden], .lv-wadah[hidden] {{ display: none; }}
 .lv-tombol svg {{ flex: none; }}
-.lv-wadah {{ margin-top: {T.SP_3}; }}
-.lv-bingkai {{ position: relative; width: 100%; max-width: 20rem; height: 0; padding-top: 177.78%; margin: 0 auto;
+/* Batas lebar di wadah, bukan di bingkai: padding-top persen dihitung dari lebar induk. */
+.lv-wadah {{ width: 100%; max-width: 20rem; margin: {T.SP_3} auto 0; }}
+.lv-bingkai {{ position: relative; width: 100%; height: 0; padding-top: 177.78%;
   background: {T.TEKS_UTAMA}; border-radius: {T.RADIUS_SEDANG}; overflow: hidden; }}
 .lv-bingkai iframe {{ position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }}
 .lv-aksi {{ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: {T.SP_3};
-  max-width: 20rem; margin: {T.SP_2} auto 0; }}
+  margin-top: {T.SP_2}; }}
 .lv-tutup {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_4}; cursor: pointer; font: inherit; font-weight: 700;
   color: {T.AKSEN_TEAL_TUA}; background: {T.LATAR_KARTU}; border: 2px solid {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_SEDANG}; }}
 .lv-tutup:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .lv-yt {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; font-weight: 700;
-  color: {T.AKSEN_TEAL_TUA}; }}
+  color: inherit; }}
 """
 
 

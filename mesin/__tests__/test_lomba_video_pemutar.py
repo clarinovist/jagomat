@@ -101,3 +101,19 @@ def test_gaya_memakai_token_tanpa_hex_dan_menyembunyikan_saat_hidden():
     assert ".lv-tombol[hidden]" in P.GAYA_VIDEO and ".lv-wadah[hidden]" in P.GAYA_VIDEO
     assert "padding-top: 177.78%" in P.GAYA_VIDEO and "max-width: 20rem" in P.GAYA_VIDEO
     assert P.blok_gaya() == "<style>" + P.GAYA_VIDEO + "</style>"
+
+
+def _aturan(selektor):
+    """Isi blok CSS `selektor` yang ditulis di awal baris di GAYA_VIDEO."""
+    return re.search(r"^%s \{([^}]*)\}" % re.escape(selektor), P.GAYA_VIDEO, re.M).group(1)
+
+
+def test_batas_lebar_di_wadah_supaya_bingkai_tetap_9_16_di_kartu_lebar():
+    # padding-top persen dihitung dari lebar INDUK: batas lebar di bingkai sendiri membuatnya sempit tetapi sangat tinggi.
+    # width: 100% perlu karena kartu anak memakai flex kolom: margin auto saja membuat wadah menciut.
+    assert "width: 100%; max-width: 20rem" in _aturan(".lv-wadah")
+    assert "max-width" not in _aturan(".lv-bingkai") and "padding-top: 177.78%" in _aturan(".lv-bingkai")
+
+
+def test_tautan_youtube_mengikuti_warna_teks_kartu_supaya_terbaca_di_mode_gelap():
+    assert "color: inherit" in _aturan(".lv-yt")
