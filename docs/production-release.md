@@ -105,6 +105,17 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 22 Des 2026 10:54 WIB: 84bb6c90** (`84bb6c901030d59e21a26dfb47b6fa6f52b50583`, digest `sha256:e4834b65…ff5b`):
+rilis rutin ke-21, kotak cari di Admin > Lomba > Video (nomor, judul, judul YouTube, atau kode jenis; semua bank) dan nomor
+serta judul video di tiap baris. Tanpa perubahan kontrak skema, sakelar, atau sisi anak; izin Pemilik 22 Des. CI dispatch
+50964182774 dan push 50964183927 hijau pada SHA yang sama, backup online `20261222-105313`, `rilis_rutin.py --terapkan` exit 0
+(kandidat sehat, smoke publik lulus). Pencarian "36" dan "becak" di container memberi kelas 3 dan 4. Image sebelumnya
+`sha256:f1910cfd…0724`. Belum diuji: klik di browser sungguhan dengan akun admin.
+**Kendala:** dry-run pertama gagal `docker pull` (403) karena login `ghcr.io` di `/root/.docker/config.json` tertimpa token
+sementara GitHub Actions (21 Des 08:50). Paket Jagomat publik, jadi atas izin Pemilik login itu dicadangkan
+(`config.json.bak-20261222`) lalu dihapus dengan `docker logout ghcr.io`; tarik anonim berhasil. Bisa terulang bila proyek lain di
+host ini login lagi memakai token sementara.
+
 **Live 18 Des 2026 20:10 WIB: 926484e7** (`926484e7e48c9c82e35ad578cb1720daa682b656`, digest `sha256:f1910cfd…0724`):
 rilis rutin ke-20, hierarki layar anak. Layar pilih kelas Latihan Harian untuk anak gratis menaruh kelas saran paling
 atas dengan dua kelas tetangga saja, Ulangi soal salah pindah ke antara kelas dan Tantangan; layar Latihan selesai tanpa
