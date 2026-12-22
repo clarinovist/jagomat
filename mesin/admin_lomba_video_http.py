@@ -19,6 +19,7 @@ from typing import List, Mapping, Optional, Tuple
 
 import admin_http as h
 import admin_lomba_pages as halaman
+import admin_lomba_video_cari as video_cari
 import admin_lomba_video_pages as pages
 import admin_security
 import contest_bank as BANK
@@ -117,13 +118,16 @@ def _query(penangan, diizinkan) -> Mapping[str, str]:
 
 
 def _get_daftar(penangan, principal) -> None:
-    kueri = _query(penangan, {pages.KUNCI_BANK, pages.KUNCI_HASIL})
+    kueri = _query(penangan, {pages.KUNCI_BANK, pages.KUNCI_HASIL, pages.KUNCI_CARI})
     banks = list(BANK.daftar_bank())
     bank_id = kueri.get(pages.KUNCI_BANK, banks[0])
     hasil = kueri.get(pages.KUNCI_HASIL)
     if bank_id not in banks or (hasil is not None and hasil not in pages.KODE_HASIL):
         raise _TidakAda()
-    _kirim(penangan, principal, pages.halaman_daftar(bank_id, pages.semua_jenis(), _peta(), hasil))
+    teks = video_cari.rapikan(kueri.get(pages.KUNCI_CARI, ""))
+    semua = pages.semua_jenis()
+    isi = pages.halaman_daftar(bank_id, semua, _peta(), hasil, kueri=teks, temuan=video_cari.cari(teks, semua))
+    _kirim(penangan, principal, isi)
 
 
 def _get_form(penangan, principal, template_id: str) -> None:

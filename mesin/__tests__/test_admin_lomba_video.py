@@ -9,6 +9,7 @@ import http.cookies
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 
@@ -387,6 +388,135 @@ def test_galat_baca_tabel_rusak_daftar_503_bukan_500(server):
     kode, _isi, _h = _get(server, RUTE, cookie)
 
     assert kode == 503
+
+
+# --- cari jenis soal -----------------------------------------------------------------------------
+
+POLA_TAB_BANK = re.compile(r'<div class="admin-tab-baris" role="group" aria-label="Bank soal">.*?</div>', re.S)
+
+
+def _cari(server, cookie, kueri, bank="sasmo_p2"):
+    kode, isi, _h = _get(server, "%s?%s" % (RUTE, urlencode({"bank": bank, "cari": kueri})), cookie)
+    assert kode == 200, kueri
+    return isi
+
+
+def _baris_jenis(isi: str) -> list:
+    return re.findall(r'href="%s/([a-z0-9_]+)"' % RUTE, isi)
+
+
+def test_form_cari_di_atas_tab_bank_membawa_bank_aktif(server):
+    kode, isi, _h = _get(server, RUTE + "?bank=sasmo_p3", _cookie_admin(server))
+
+    form = re.search(r'<form method="get" action="%s" class="admin-form-cari">.*?</form>' % RUTE, isi, re.S)
+    assert kode == 200 and form
+    assert "Cari jenis soal" in form.group(0) and '<input type="hidden" name="bank" value="sasmo_p3">' in form.group(0)
+    assert 'type="search" name="cari" value="" maxlength="%d"' % pages.MAKS_PANJANG_CARI in form.group(0)
+    assert 'placeholder="Nomor, judul video, atau kode jenis"' in form.group(0) and ">Cari</button>" in form.group(0)
+    assert form.start() < POLA_TAB_BANK.search(isi).start()
+
+
+def test_daftar_biasa_menyebut_nomor_dan_judul_video_hanya_bila_ada(server):
+    cookie = _cookie_admin(server)
+
+    sasmo = _get(server, RUTE + "?bank=sasmo_p3", cookie)[1]
+    osn = _get(server, RUTE + "?bank=osn_k", cookie)[1]
+
+    assert 'Video 36 · Sepeda dan becak</small><br><small class="admin-meta">' in sasmo
+    assert re.search(r"Video \d+ ·", osn) is None
+
+
+def test_cari_nomor_menemukan_video_di_bank_lain(server):
+    isi = _cari(server, _cookie_admin(server), "36")
+
+    assert _baris_jenis(isi) == ["sasmo_p3_ayam_kelinci", "sasmo_p4_ayam_kelinci"]
+    assert isi.count("Video 36 · Sepeda dan becak") == 2
+    assert "SASMO kelas 3 · " in isi and "SASMO kelas 4 · " in isi
+    assert "2 jenis soal untuk “36”" in isi and "dari" not in re.search(r"<strong>.*?</strong>", isi).group(0)
+    assert "aria-current" not in POLA_TAB_BANK.search(isi).group(0)
+    assert 'href="%s?bank=sasmo_p2">Hapus pencarian</a>' % RUTE in isi and 'name="cari" value="36"' in isi
+
+
+@pytest.mark.parametrize("kueri", [
+    "Sepeda dan becak", "Sepeda dan Becak, 36 Roda: Berapa Becaknya? | Kelas 3-4 SD", "ayam_kelinci",
+    "Ayam dan kelinci", "36. Sepeda dan becak (`ayam_kelinci`)",
+])
+def test_cari_lewat_judul_youtube_kode_dan_nama_jenis(server, kueri):
+    assert "sasmo_p3_ayam_kelinci" in _baris_jenis(_cari(server, _cookie_admin(server), kueri))
+
+
+@pytest.mark.parametrize("kueri, template_id", [
+    ("Cara Menghitung Diskon 25% dari Rp40.000", "sasmo_p5_persen_cerita"),
+    ("Trik Jumlah Pecahan Berantai: 1/(1x2) + 1/(2x3) + ...", "sasmo_p6_teleskopik"),
+])
+def test_cari_judul_bertanda_persen_dan_tambah_lewat_url(server, kueri, template_id):
+    assert template_id in _baris_jenis(_cari(server, _cookie_admin(server), kueri))
+
+
+def test_cari_tanpa_hasil_menyarankan_nomor_video_dan_meloloskan_html(server):
+    jahat = '"><script>zzz</script>'
+
+    isi = _cari(server, _cookie_admin(server), jahat)
+
+    assert jahat not in isi and "<script>zzz" not in isi
+    assert 'value="%s"' % html.escape(jahat) in isi and "“%s”" % html.escape(jahat) in isi
+    assert "nomor video" in isi and "<table" not in isi and "Hapus pencarian" in isi
+
+
+def test_cari_dengan_hasil_meloloskan_html_di_kalimat(server):
+    isi = _cari(server, _cookie_admin(server), "<becak>")
+
+    assert "<becak>" not in isi and "untuk “&lt;becak&gt;”" in isi and _baris_jenis(isi)
+
+
+@pytest.mark.parametrize("kueri", ["", "   ", "?!.", "| Kelas 3-4 SD"])
+def test_cari_kosong_sama_dengan_daftar_biasa(server, kueri):
+    isi = _cari(server, _cookie_admin(server), kueri)
+
+    total = len(pages.jenis_bank(pages.semua_jenis(), "sasmo_p2"))
+    assert "<strong>0 dari %d ada</strong>" % total in isi and "Hapus pencarian" not in isi
+    assert 'aria-current="page"' in POLA_TAB_BANK.search(isi).group(0)
+
+
+def test_cari_terlalu_panjang_dipotong(server):
+    isi = _cari(server, _cookie_admin(server), "z" * 200)
+
+    assert 'value="%s"' % ("z" * pages.MAKS_PANJANG_CARI) in isi and "z" * (pages.MAKS_PANJANG_CARI + 1) not in isi
+
+
+def test_cari_tidak_menulis_dan_gerbang_tetap_404(server):
+    cookie, guru = _cookie_admin(server), _cookie_guru(server)
+    asing = _get(server, "/admin/lomba/rute-tidak-ada", cookie)[1]
+
+    _cari(server, cookie, "becak")
+    for jalur, pemakai in ((RUTE + "?cari=becak&x=1", cookie), (RUTE + "?cari=a&cari=b", cookie)):
+        kode, isi, _h = _get(server, jalur, pemakai)
+        assert kode == 404 and isi == asing, jalur
+    asing_guru = _get(server, "/admin/lomba/rute-tidak-ada", guru)[1]
+    for pemakai in (guru, ""):
+        kode, isi, _h = _get(server, RUTE + "?cari=becak", pemakai)
+        assert kode == 404 and isi == asing_guru
+    assert _jumlah_baris(server) == 0
+
+
+def test_cari_dengan_sakelar_sasmo_mati_tetap_200(server, monkeypatch):
+    cookie = _cookie_admin(server)
+    monkeypatch.delenv("OSN_LOMBA_SASMO")
+
+    kode, isi, _h = _get(server, RUTE + "?cari=36", cookie)
+
+    assert kode == 200 and "nomor video" in isi and not _baris_jenis(isi)
+
+
+def test_form_menyebut_nomor_video_bila_ada(server):
+    cookie = _cookie_admin(server)
+    osn = pages.jenis_bank(pages.semua_jenis(), "osn_k")[0]
+
+    ada, _ = _form(server, cookie, "sasmo_p3_ayam_kelinci")
+    tanpa, _ = _form(server, cookie, osn.template_id)
+
+    assert re.search(r'<p class="admin-meta">SASMO kelas 3 · [^<]* · Video 36 · Sepeda dan becak</p>', ada)
+    assert re.search(r"Video \d+ ·", tanpa) is None
 
 
 # --- aturan serumpun dan ringkasan (murni) -------------------------------------------------------

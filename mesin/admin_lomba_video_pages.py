@@ -4,6 +4,8 @@ Daftar: satu tab per bank soal (`contest_bank.daftar_bank()`), ringkasan "N dari
 juga di | aksi. Form satu jenis: link YouTube, "Pakai di" (kotak centang: jenis ini, selalu ikut, dan jenis serumpun di bank
 lain), Simpan, "Coba putar dulu" (pemutar yang sama dengan anak, tanpa simpan), dan "Hapus video" (form terpisah ber-konfirmasi).
 Semua nilai dinamis di-escape; tidak ada warna hex di sini (kelas admin saja); pemutar memakai `lomba_video_pemutar`.
+Daftar juga punya kotak cari lintas bank (pencocokan di `admin_lomba_video_cari`); tiap baris menyebut nomor dan judul video
+dari `lomba_video_daftar` bila jenisnya terdaftar.
 
 Aturan SERUMPUN (deterministik dari data yang ada, hanya antar-bank): dua jenis serumpun bila (a) keluarga SASMO sama lintas
 kelas (`sasmo_p<kelas>_<nama>`, nama sama), (b) pasangan OSN pilihan ganda dan isian (`osn_x` dan `osn_x_isian`), atau
@@ -20,12 +22,13 @@ import admin_lomba_pages as halaman
 import contest_bank as BANK
 import contest_belajar as B
 import contest_core as C
+import lomba_video_daftar
 import lomba_video_pemutar as LVP
 from admin_komponen import e
 from admin_pola import chip
 
 RUTE = halaman.RUTE + "/video-soal"
-KUNCI_BANK, KUNCI_HASIL = "bank", "hasil"
+KUNCI_BANK, KUNCI_HASIL, KUNCI_CARI = "bank", "hasil", "cari"
 KUNCI_TOKEN, KUNCI_LINK, KUNCI_AKSI, KUNCI_PAKAI = "token", "link", "aksi", "pakai"
 AKSI_SIMPAN, AKSI_COBA, AKSI_HAPUS = "simpan", "coba", "hapus"
 HASIL_TERSIMPAN, HASIL_DIHAPUS = "tersimpan", "dihapus"
@@ -50,7 +53,13 @@ COPY_TOMBOL_SAAT_INI = "Putar video saat ini"
 COPY_ADA, COPY_BELUM = "Ada video", "Belum ada"
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah video."
 COPY_KEMBALI = "Kembali ke daftar video"
+COPY_CARI_LABEL, COPY_TOMBOL_CARI = "Cari jenis soal", "Cari"
+COPY_CARI_PLACEHOLDER = "Nomor, judul video, atau kode jenis"
+COPY_HAPUS_CARI = "Hapus pencarian"
+COPY_HASIL_CARI = "%d jenis soal untuk “%s”"
+COPY_CARI_KOSONG = "Tidak ada jenis soal untuk “%s”; coba cari dengan nomor videonya, misalnya 36."
 MAKS_PANJANG_LINK_FORM = 200
+MAKS_PANJANG_CARI = 80          # cukup untuk judul YouTube terpanjang; kueri lebih panjang dipotong
 _ID_SASMO = re.compile(r"sasmo_p[0-9]_(.+)")
 _AKHIRAN_ISIAN = "_isian"
 _NAMA_PENDEK_TETAP = {C.BANK_LEVEL_1: "Lomba Level 1", C.BANK_LEVEL_2: "Lomba Level 2",
@@ -133,7 +142,7 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _tab_bank(aktif: str) -> str:
+def _tab_bank(aktif: Optional[str]) -> str:
     tab = "".join('<a class="admin-tab" href="%s?%s=%s"%s>%s</a>'
                   % (RUTE, KUNCI_BANK, e(bank_id), ' aria-current="page"' if bank_id == aktif else "",
                      e(nama_bank_pendek(bank_id)))
@@ -150,26 +159,69 @@ def _teks_pemakai(pemakai: Sequence[Jenis]) -> str:
     return e(", ".join(bank[:MAKS_DAFTAR_PEMAKAI]) + (" +%d" % sisa if sisa > 0 else ""))
 
 
-def _baris(j: Jenis, semua: Sequence[Jenis], peta: Mapping[str, str]) -> str:
+def label_video(template_id: str) -> str:
+    """"Video 36 · Sepeda dan becak" menurut daftar video; kosong bila jenis ini belum terdaftar."""
+    video = lomba_video_daftar.video_untuk(template_id)
+    return "" if video is None else "Video %d · %s" % (video.nomor, video.judul)
+
+
+def _keterangan(j: Jenis, sebut_bank: bool) -> str:
+    """Baris kecil di bawah nama jenis: video (bila ada), lalu topik; hasil cari juga menyebut bank."""
+    topik = " · ".join(t for t in (nama_bank_pendek(j.bank_id) if sebut_bank else "", j.topik) if t)
+    return "".join('<br><small class="admin-meta">%s</small>' % e(t) for t in (label_video(j.template_id), topik) if t)
+
+
+def _baris(j: Jenis, semua: Sequence[Jenis], peta: Mapping[str, str], sebut_bank: bool) -> str:
     ada = bool(peta.get(j.template_id))
-    return ('<tr><td data-l="Jenis soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'
+    return ('<tr><td data-l="Jenis soal"><b>%s</b>%s</td>'
             '<td data-l="Video">%s</td><td data-l="Dipakai juga di">%s</td>'
             '<td data-l="Aksi"><a class="admin-tautan" href="%s/%s">%s</a></td></tr>'
-            % (e(j.nama), e(j.topik), chip(COPY_ADA, "baik") if ada else chip(COPY_BELUM),
+            % (e(j.nama), _keterangan(j, sebut_bank), chip(COPY_ADA, "baik") if ada else chip(COPY_BELUM),
                _teks_pemakai(pemakai_sama(j, semua, peta)), RUTE, e(j.template_id), "Ubah" if ada else "Tempel link"))
 
 
-def halaman_daftar(bank_id: str, semua: Sequence[Jenis], peta: Mapping[str, str], hasil: Optional[str] = None) -> str:
-    """Tab Video: ringkasan "N dari M ada" untuk bank aktif dan tabel jenisnya."""
+def _tabel(jenis: Sequence[Jenis], semua: Sequence[Jenis], peta: Mapping[str, str], sebut_bank: bool = False) -> str:
+    return ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr><th>Jenis soal</th>'
+            '<th>Video</th><th>Dipakai juga di</th><th></th></tr></thead><tbody>%s</tbody></table></div>'
+            % "".join(_baris(j, semua, peta, sebut_bank) for j in jenis))
+
+
+def _form_cari(bank_id: str, kueri: str) -> str:
+    return ('<form method="get" action="%s" class="admin-form-cari"><label style="margin:0">%s<input type="search" name="%s" value="%s" '
+            'maxlength="%d" placeholder="%s" autocomplete="off"></label>%s'
+            '<button class="admin-tombol" type="submit">%s</button></form>'
+            % (RUTE, e(COPY_CARI_LABEL), KUNCI_CARI, e(kueri), MAKS_PANJANG_CARI, e(COPY_CARI_PLACEHOLDER),
+               _hidden(KUNCI_BANK, bank_id), e(COPY_TOMBOL_CARI)))
+
+
+def _isi_bank(bank_id: str, semua: Sequence[Jenis], peta: Mapping[str, str]) -> str:
+    """Ringkasan "N dari M ada" dan tabel bank aktif."""
     jenis = jenis_bank(semua, bank_id)
     ada, total = ringkasan(jenis, peta)
-    tabel = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr><th>Jenis soal</th>'
-             '<th>Video</th><th>Dipakai juga di</th><th></th></tr></thead><tbody>%s</tbody></table></div>'
-             % "".join(_baris(j, semua, peta) for j in jenis))
+    return ('<p class="admin-meta"><strong>%d dari %d ada</strong> · %s</p>%s'
+            % (ada, total, e(nama_bank_pendek(bank_id)), _tabel(jenis, semua, peta)))
+
+
+def _isi_cari(bank_id: str, semua: Sequence[Jenis], peta: Mapping[str, str], kueri: str,
+              temuan: Sequence[Jenis]) -> str:
+    """Jumlah hasil dan tabel lintas bank; tanpa hasil = satu kalimat, tanpa tabel kosong."""
+    hapus = '<a class="admin-tautan admin-tautan-kecil" href="%s?%s=%s">%s</a>' % (RUTE, KUNCI_BANK, e(bank_id), e(COPY_HAPUS_CARI))
+    if not temuan:
+        return '<p class="admin-meta">%s</p><p class="admin-meta">%s</p>' % (e(COPY_CARI_KOSONG % kueri), hapus)
+    return ('<p class="admin-meta"><strong>%s</strong> %s</p>%s'
+            % (e(COPY_HASIL_CARI % (len(temuan), kueri)), hapus, _tabel(temuan, semua, peta, sebut_bank=True)))
+
+
+def halaman_daftar(bank_id: str, semua: Sequence[Jenis], peta: Mapping[str, str], hasil: Optional[str] = None, *,
+                   kueri: str = "", temuan: Optional[Sequence[Jenis]] = None) -> str:
+    """Tab Video. `temuan` None = daftar bank aktif; selain itu hasil pencarian `kueri` (boleh kosong)."""
+    if temuan is None:
+        tab, isi = _tab_bank(bank_id), _isi_bank(bank_id, semua, peta)
+    else:
+        tab, isi = _tab_bank(None), _isi_cari(bank_id, semua, peta, kueri, temuan)
     return (halaman.tab_lomba(halaman.TAB_VIDEO) + _umpan_balik(hasil)
-            + '<section class="admin-kartu" id="video"><h2>%s</h2><p class="admin-meta">%s</p>%s'
-              '<p class="admin-meta"><strong>%d dari %d ada</strong> · %s</p>%s</section>'
-            % (e(JUDUL), e(COPY_KETERANGAN), _tab_bank(bank_id), ada, total, e(nama_bank_pendek(bank_id)), tabel))
+            + '<section class="admin-kartu" id="video"><h2>%s</h2><p class="admin-meta">%s</p>%s%s%s</section>'
+            % (e(JUDUL), e(COPY_KETERANGAN), _form_cari(bank_id, kueri), tab, isi))
 
 
 def _centang(j: Jenis, terpilih: frozenset) -> str:
@@ -221,8 +273,10 @@ def halaman_form(jenis: Jenis, semua: Sequence[Jenis], peta: Mapping[str, str], 
     if terpilih is None:
         terpilih = frozenset(j.template_id for j in kerabat_jenis if sekarang and peta.get(j.template_id) == sekarang)
     nilai_link = link or (("https://youtu.be/" + sekarang) if sekarang else "")
+    meta = [nama_bank_pendek(jenis.bank_id), jenis.topik]
+    video = label_video(jenis.template_id)
     bagian = [halaman.galat_isian(pesan) if pesan else "", _umpan_balik(hasil),
-              '<p class="admin-meta">%s · %s</p>' % (e(nama_bank_pendek(jenis.bank_id)), e(jenis.topik))]
+              '<p class="admin-meta">%s</p>' % e(" · ".join(meta + [video] if video else meta))]
     if tokens is None:
         bagian.append('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
                       % (e(jenis.nama), e(COPY_TANPA_SESI)))
