@@ -105,6 +105,14 @@ reset wajib diganti Pemilik.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 22 Des 2026 15:53 WIB: d3fbc82f** (`d3fbc82f144ec194a526447935250fc053a1dc45`, digest `sha256:1cae0fa0…a83d`):
+rilis rutin ke-22, bingkai pemutar video kembali 9:16 di kartu lebar (admin Lomba > Video, hasil anak, Belajar, halaman orang
+tua) dan tautan "Buka di YouTube" terbaca di mode gelap; gaya saja. Tanpa perubahan kontrak skema atau sakelar; izin push dan
+deploy Pemilik 22 Des. CI dispatch 51014439182 dan push 51014439724 hijau pada SHA yang sama, recovery `sha256:ab378065…924a`,
+backup online `20261222-155137`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Sesudahnya container
+`healthy` dengan digest kandidat persis, restart 0, gaya baru ada di image live. Image sebelumnya `sha256:e4834b65…ff5b`.
+Belum diuji: pemutaran video YouTube sungguhan di browser dengan akun admin.
+
 **Live 22 Des 2026 10:54 WIB: 84bb6c90** (`84bb6c901030d59e21a26dfb47b6fa6f52b50583`, digest `sha256:e4834b65…ff5b`):
 rilis rutin ke-21, kotak cari di Admin > Lomba > Video (nomor, judul, judul YouTube, atau kode jenis; semua bank) dan nomor
 serta judul video di tiap baris. Tanpa perubahan kontrak skema, sakelar, atau sisi anak; izin Pemilik 22 Des. CI dispatch
