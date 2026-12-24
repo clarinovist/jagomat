@@ -358,6 +358,37 @@ def test_antrean_semua_model_muncul_dan_kesalahan_klasik_jadi_pengecoh():
         assert str(p["n"] - p["a"] + p["m"]) in {x.nilai for x in soal.pengecoh}   # lupa menghitung anak itu sendiri
 
 
+_POLA_DUA_ORANG = re.compile(r"(\w+) berada di urutan ke-(\d+) dari depan dan (\w+) di urutan ke-(\d+) dari belakang\. "
+                             r"Di antara \1 dan \3 ada (\d+) anak\.")
+_POLA_LEBIH_DEPAN = re.compile(r"(\w+) berdiri lebih depan daripada (\w+)\.")
+
+
+def _panjang_antrean_dari_teks(teks):
+    """Semua banyak anak yang cocok dengan angka DAN syarat susunan di teks soal (brute force, tanpa verifikator)."""
+    angka = _POLA_DUA_ORANG.search(teks)
+    assert angka, teks
+    n0, a, n1, b, m = angka[1], int(angka[2]), angka[3], int(angka[4]), int(angka[5])
+    syarat = _POLA_LEBIH_DEPAN.search(teks)   # posisi kecil = lebih depan
+    hasil = []
+    for n in range(max(a, b), a + b + m + 10):
+        posisi = {n0: a - 1, n1: n - b}
+        if posisi[n0] == posisi[n1] or abs(posisi[n0] - posisi[n1]) - 1 != m:
+            continue
+        if syarat is None or posisi[syarat[1]] < posisi[syarat[2]]:
+            hasil.append(n)
+    return hasil
+
+
+@pytest.mark.parametrize("kelas", (5, 6))
+def test_antrean_dua_orang_hanya_satu_jawaban_menurut_teks_soal(kelas):
+    t = TEMPLATE[_tid("antrean", kelas)]
+    soal_antrean = (D.buat_soal(t, random.Random(seed)) for seed in range(1500))
+    semua = [s for s in soal_antrean if _param(s)["model"] == "dua_orang"]
+    assert len(semua) >= 100
+    for soal in semua:
+        assert _panjang_antrean_dari_teks(soal.teks) == [int(soal.kunci)], soal.teks
+
+
 # --- teka_kisi -------------------------------------------------------------------------------------------------
 
 def _baca_kisi(svg, n):

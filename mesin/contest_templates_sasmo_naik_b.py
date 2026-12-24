@@ -318,8 +318,15 @@ def _verifikator_antrean(p: Mapping) -> str:
         masuk = list(range(1000, 1000 + p["k"]))
         barisan = barisan[:a] + masuk + barisan[a:]
         return str(_antara(barisan, x, y))
-    cocok = [n for n in range(a + b, batas + p["m"]) if n - b > a - 1 and _antara(list(range(n)), a - 1, n - b) == p["m"]]
-    return str(_tunggal(cocok))
+    return _verifikator_dua_orang(p)
+
+
+def _verifikator_dua_orang(p: Mapping) -> str:
+    """Coba KEDUA susunan (anak pertama di depan atau di belakang anak kedua), lalu saring sesuai syarat di soal."""
+    a, b = p["a"], p["b"]
+    cocok = [n for n in range(max(a, b), 2 * (a + b) + 3 + p["m"]) if _antara(list(range(n)), a - 1, n - b) == p["m"]]
+    pertama_di_depan = [n for n in cocok if a - 1 < n - b]   # posisi kecil = lebih depan
+    return str(_tunggal(pertama_di_depan))
 
 
 def _teks_antrean(p: Mapping, nama: Sequence[str]) -> str:
@@ -350,8 +357,9 @@ def _teks_antrean(p: Mapping, nama: Sequence[str]) -> str:
         return (f"Dalam satu antrean, {n0} berada di urutan ke-{a} dari depan dan {n1} di urutan ke-{b} dari depan. "
                 f"Lalu {p['k']} anak baru menyela dan berdiri di antara {n0} dan {n1}. Sekarang ada berapa anak yang "
                 f"berdiri di antara {n0} dan {n1}?")
-    return (f"{n0} berada di urutan ke-{a} dari depan dan {n1} di urutan ke-{b} dari belakang. Di antara {n0} dan {n1} ada "
-            f"{p['m']} anak. Berapa banyak anak dalam antrean itu?")
+    return (f"Dalam satu antrean, {n0} berdiri lebih depan daripada {n1}. {n0} berada di urutan ke-{a} dari depan dan "
+            f"{n1} di urutan ke-{b} dari belakang. Di antara {n0} dan {n1} ada {p['m']} anak. "
+            f"Berapa banyak anak dalam antrean itu?")
 
 
 def _hitung_antrean(p: Mapping) -> Tuple[int, List[str], List[Tuple[int, str]]]:
@@ -399,9 +407,10 @@ def _hitung_antrean(p: Mapping) -> Tuple[int, List[str], List[Tuple[int, str]]]:
         x = b - a - 1 + k
         return x, [f"Sebelum disela, anak di antara keduanya ada {b} − {a} − 1 = {b - a - 1}.", f"Ditambah {k} anak yang menyela: {b - a - 1} + {k} = {x}."], [
             (b - a - 1, "lupa menambah anak yang menyela"), (b - a + k, "lupa mengurangi dua anak di ujung"), (k, "hanya menghitung anak yang menyela")]
-    m = p["m"]
+    m, n1 = p["m"], C.NAMA_ANAK[p["nama"][1]]
     x = a + b + m
-    return x, [f"Anak dari depan sampai {n0} ada {a}. Anak dari belakang sampai anak kedua ada {b}.",
+    return x, [f"{n0} lebih depan daripada {n1}. Anak dari depan sampai {n0} ada {a}, "
+               f"dari belakang sampai {n1} ada {b}.",
                f"Ditambah {m} anak di antara mereka: {a} + {b} + {m} = {x}."], [
         (a + b, "lupa menghitung anak di antara keduanya"), (a + b + m + 2, "menghitung kedua anak itu dua kali"), (a + b + m - 1, "mengurangi satu anak berlebih")]
 
