@@ -68,12 +68,12 @@ def _buka_order(kon, ledger: str, order_id: str, verifikasi_id: int, kini: str,
 
 
 def buka_kelas(kon, order_id: str, verifikasi_id: int, kini: str) -> bool:
-    """Deposit Peta yang dipotongkan harus masih aktif dan bebas; kalau tidak, pembeli membuat tagihan baru."""
+    """Deposit Peta yang dipotongkan harus masih sah (aturan sama dengan persetujuan) dan bebas; kalau tidak, pembeli
+    membuat tagihan baru."""
     def layak(order) -> bool:
         deposit = kon.execute("SELECT deposit_order_id FROM kelas_tagihan WHERE order_id=?",
                               (order_id,)).fetchone()[0]
-        return deposit is None or kelas_rincian.deposit_masih_tersedia(
-            kon, order["akun_id"], order["siswa_id"], order["paket"], deposit, kini)
+        return deposit is None or kelas_rincian.deposit_bisa_dilanjutkan(kon, order, deposit, kini)
 
     return _buka_order(kon, pl.LEDGER_KELAS, order_id, verifikasi_id, kini, layak)
 

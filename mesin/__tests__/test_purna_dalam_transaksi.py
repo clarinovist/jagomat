@@ -101,3 +101,32 @@ def test_masukan_tidak_sah_ditolak_sebelum_menyentuh_db(kon, ganti):
     with pytest.raises(d.PesananDataTidakSah):
         purna.catat_pakai_dalam_transaksi(kon, "bukan-order", operasi(1), PELAKU, "kelas", SEKARANG)
     assert baris(kon, "purna_voucher_pakai") == []
+
+
+# --- waktu pegang (deposit dipegang tagihan kelas) ----------------------------------------------------
+
+def test_waktu_pegang_hanya_memundurkan_cek_kedaluwarsa_dan_dibuat_tetap_sekarang(kon):
+    oid = order_qris_lunas(kon, 1)
+    sesudah = "2027-02-20T00:00:00"
+    assert purna.keadaan(kon, oid, sesudah).voucher == "kedaluwarsa"
+    with pytest.raises(d.PesananKonflik, match="kedaluwarsa"):
+        with d.tulis(kon):
+            dalam(kon, oid, sekarang=sesudah)
+    with pytest.raises(d.PesananKonflik, match="kedaluwarsa"):                     # dipegang sesudah habis: tetap habis
+        with d.tulis(kon):
+            purna.catat_pakai_dalam_transaksi(kon, oid, operasi(1), PELAKU, "kelas", sesudah,
+                                              waktu_pegang=SESUDAH_HINGGA)
+    with d.tulis(kon):
+        hasil = purna.catat_pakai_dalam_transaksi(kon, oid, operasi(1), PELAKU, "kelas", sesudah,
+                                                  waktu_pegang=SEKARANG)
+    assert hasil == {"baru": True}
+    assert baris(kon, "purna_voucher_pakai") == [(operasi(1), oid, PELAKU, "kelas", sesudah)]
+
+
+def test_waktu_pegang_tidak_menghidupkan_deposit_yang_direfund(kon):
+    oid = order_qris_lunas(kon, 1)
+    refund_mentah(kon, oid)
+    with pytest.raises(d.PesananKonflik, match="direfund"):
+        with d.tulis(kon):
+            purna.catat_pakai_dalam_transaksi(kon, oid, operasi(1), PELAKU, "kelas", SEKARANG, waktu_pegang=SEKARANG)
+    assert baris(kon, "purna_voucher_pakai") == []

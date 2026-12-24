@@ -13,7 +13,8 @@ yang sama dengan verifikasi transfer dan Latihan Harian):
   yang dilihat admin (bukti baru = 409). Setujui tanpa field; Tolak hanya `alasan_kode` (wajib, empat pilihan tetap)
   dan `catatan` (opsional); teks `alasan` disusun server (`alasan_tolak.susun_alasan`), field `alasan` lama ditolak.
 - Setujui menulis verifikasi, akses, dan pemakaian deposit dalam satu transaksi (`kelas_putusan`). Deposit yang tidak
-  lagi berlaku = pesan jelas khusus (tolak bukti, minta pembeli mendaftar ulang); TIDAK ada yang disetujui.
+  lagi berlaku = pesan jelas khusus (tolak bukti, hubungi orang tua; tagihan baru sesudah batas bayar lewat); TIDAK
+  ada yang disetujui.
 - Pratinjau memakai pembaca berkas dan header yang sama dengan bukti Paket Coba (tipe dari ledger dan magic bytes,
   `nosniff`, CSP ketat, nama unduhan generik); berkas dari subfolder `kelas`. Id bukti = bilangan ledger.
 - Detail GET menerima `?bukti=<id>` (F3): memilih bukti lama untuk DIBANDINGKAN lewat tautan tab. Hanya render;
@@ -66,8 +67,10 @@ from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
 HASIL_SETUJU = ui.HASIL_SETUJU
 HASIL_TOLAK = ui.HASIL_TOLAK
 PESAN_HASIL = ui.PESAN_HASIL
-COPY_DEPOSIT_TIDAK_AKTIF = ("Deposit pembeli tidak lagi berlaku; tolak bukti ini dan minta pembeli mendaftar ulang "
-                            "(nominal baru). Tidak ada yang disetujui.")
+COPY_DEPOSIT_TIDAK_AKTIF = (
+    "Deposit Peta di tagihan ini sudah direfund, sudah dipakai, atau pembayarannya perlu diperiksa, jadi potongannya "
+    "tidak berlaku. Tidak ada yang disetujui. Tolak bukti ini dan hubungi orang tua; tagihan baru bisa dibuat setelah "
+    "batas bayar tagihan ini lewat.")
 # Halaman daftar kelompok Mini = butir menu "Kelompok Mini"; verifikasi bukti = bagian "Kotak masuk".
 SECTION_DAFTAR = "kelompok_mini"
 SECTION_VERIFIKASI = "pesanan"

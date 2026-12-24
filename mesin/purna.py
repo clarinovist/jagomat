@@ -179,8 +179,12 @@ def _waktu_terbit(kon, order_id):
     return None if baris is None else baris["terbit"]
 
 
-def _keadaan(kon, order_id, kini):
-    """Keadaan turunan; `order_id` dan `kini` sudah divalidasi. Order tak ada -> PesananTidakDitemukan."""
+def _keadaan(kon, order_id, kini, waktu_pegang=None):
+    """Keadaan turunan; `order_id`, `kini`, dan `waktu_pegang` sudah divalidasi. Order tak ada -> PesananTidakDitemukan.
+
+    `waktu_pegang` (saat tagihan kelas mulai memegang deposit) HANYA menggantikan `kini` pada cek kedaluwarsa voucher;
+    refund, sudah dipakai, ditahan, dan belum lunas tetap dinilai pada `kini`. None = dinilai pada `kini`.
+    """
     baris = st.baris_order(kon, order_id)
     if baris is None:
         raise d.PesananTidakDitemukan()
@@ -195,16 +199,24 @@ def _keadaan(kon, order_id, kini):
     return KeadaanPurna(
         lunas=lunas, direfund=direfund, waktu_lunas=lunas_pada, kode=kode_voucher(order_id),
         voucher=_status_voucher(lunas=lunas, direfund=direfund, dipakai=dipakai, ditahan=ditahan,
-                                kini=kini, berlaku_hingga=berlaku_hingga),
+                                kini=kini if waktu_pegang is None else waktu_pegang,
+                                berlaku_hingga=berlaku_hingga),
         berlaku_hingga=berlaku_hingga, janji_terbit=janji, batas_pilihan=batas, terbit=terbit,
         terlambat=terlambat, dipakai=dipakai, ditahan=ditahan)
 
 
-def keadaan(kon, order_id, sekarang):
-    """Keadaan turunan order pada `sekarang` (SELECT saja); order tak ada -> PesananTidakDitemukan."""
+def _baku_atau_none(nilai):
+    return None if nilai is None else d.waktu_baku(nilai)
+
+
+def keadaan(kon, order_id, sekarang, *, waktu_pegang=None):
+    """Keadaan turunan order pada `sekarang` (SELECT saja); order tak ada -> PesananTidakDitemukan.
+
+    `waktu_pegang`: lihat :func:`_keadaan`.
+    """
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
-    return _keadaan(kon, order_id, d.waktu_baku(sekarang))
+    return _keadaan(kon, order_id, d.waktu_baku(sekarang), _baku_atau_none(waktu_pegang))
 
 
 # --- tulis -----------------------------------------------------------------------------------
@@ -233,7 +245,7 @@ def _transaksi_pemanggil(kon):
     yield kon
 
 
-def _catat_pakai(konteks, kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang):
+def _catat_pakai(konteks, kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang, waktu_pegang=None):
     """Badan tunggal pencatatan pemakaian; `konteks` = pemilik transaksi (`d.tulis` atau `_transaksi_pemanggil`)."""
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
@@ -242,12 +254,13 @@ def _catat_pakai(konteks, kon, order_id, operasi_id, dicatat_oleh, catatan_kode,
     if catatan_kode not in sk.CATATAN_PAKAI:
         raise d.PesananDataTidakSah("catatan_kode tidak sah")
     kini = d.waktu_baku(sekarang)
+    pegang = _baku_atau_none(waktu_pegang)
     isi = (order_id, dicatat_oleh, catatan_kode)
     with konteks(kon):
         _wajib_terpasang(kon)
         if _pakai_sudah_ada(kon, operasi_id, isi):
             return {"baru": False}
-        voucher = _keadaan(kon, order_id, kini).voucher
+        voucher = _keadaan(kon, order_id, kini, pegang).voucher
         if voucher != VOUCHER_AKTIF:
             raise d.PesananKonflik(_PESAN_VOUCHER_TIDAK_AKTIF[voucher])
         kon.execute("INSERT INTO purna_voucher_pakai(operasi_id,order_id,dicatat_oleh,catatan_kode,dibuat) "
@@ -265,14 +278,17 @@ def catat_pakai(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang)
     return _catat_pakai(d.tulis, kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang)
 
 
-def catat_pakai_dalam_transaksi(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang):
+def catat_pakai_dalam_transaksi(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang, *,
+                                waktu_pegang=None):
     """Sama dengan :func:`catat_pakai` tetapi DI DALAM transaksi tulis milik pemanggil (domain kelas).
 
     Koneksi wajib sudah `in_transaction` (selain itu PesananDataTidakSah, tanpa tulis); fungsi ini tidak commit
     dan tidak rollback: galat (PesananKonflik dst.) naik ke pemanggil, yang membatalkan seluruh transaksinya,
-    sehingga pemakaian deposit dan akses kelas atomik. Aturan dan idempotensi identik dengan catat_pakai.
+    sehingga pemakaian deposit dan akses kelas atomik. Aturan dan idempotensi identik dengan catat_pakai, kecuali
+    `waktu_pegang` (lihat :func:`_keadaan`); `dibuat` catatan tetap `sekarang`.
     """
-    return _catat_pakai(_transaksi_pemanggil, kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang)
+    return _catat_pakai(_transaksi_pemanggil, kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang,
+                        waktu_pegang)
 
 
 def catat_terbit(kon, order_id, dicatat_oleh, sekarang):

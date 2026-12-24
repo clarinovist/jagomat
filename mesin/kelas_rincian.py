@@ -6,8 +6,10 @@ bukan nominal transfer; bila nominal itu tidak sama dengan nilai yang diizinkan 
 
 Deposit aktif = order Peta MILIK akun pembeli untuk anak ini (`pesanan_order` UNIQUE per anak; `akun_id` wajib sama)
 yang keadaan purna-nya `aktif` (lunas, tidak direfund, tidak ditahan, belum dipakai, belum 90 hari). Purna belum
-terpasang = tidak ada deposit. Deposit yang sudah dipegang tagihan LAIN anak ini yang masih terbuka tidak dipotongkan
-dua kali (pemakaian ledger tetap sekali, dicatat saat lunas).
+terpasang = tidak ada deposit. Sejak tagihan dibuat, ia MEMEGANG deposit itu (keputusan 24 Des 2026): untuk disetujui
+atau dilanjutkan 24 jam, 90 hari dinilai saat order pertama di rantainya dibuat; syarat lain tetap dinilai saat ini.
+Tagihan baru dan pemulihan tagihan batal tetap menuntut deposit aktif saat ini. Deposit yang sudah dipegang tagihan
+LAIN anak ini yang masih terbuka tidak dipotongkan dua kali (pemakaian ledger tetap sekali, dicatat saat lunas).
 
 Diskon anak kedua sudah dihapus (25 Nov 2026): tidak ada lagi penanda keluarga yang memengaruhi harga.
 """
@@ -19,7 +21,9 @@ import harga
 import kelas_dasar as k
 import kelas_status as ks
 import paket_belajar_katalog as katalog
+import pembayaran_lanjutan as pl
 import purna
+import schema_kelas as sk
 
 
 def _peta_milik(kon, akun_id: str, siswa_id: int) -> Optional[str]:
@@ -56,6 +60,37 @@ def deposit_masih_tersedia(kon, akun_id: str, siswa_id: int, kode_paket: str, de
     """
     aktif = deposit_aktif(kon, akun_id, siswa_id, kini) == deposit_order
     return aktif and not _deposit_dipegang_lain(kon, akun_id, siswa_id, kode_paket, deposit_order, kini)
+
+
+def waktu_pegang_deposit(kon, order_id: str) -> str:
+    """Saat tagihan kelas ini mulai memegang deposit: `dibuat` order pertama di rantai lanjutannya."""
+    return ks.baris_order(kon, pl.order_awal(kon, pl.LEDGER_KELAS, order_id))["dibuat"]
+
+
+def deposit_bisa_dilanjutkan(kon, order, deposit_order: str, kini: str) -> bool:
+    """Untuk lanjutan 24 jam `order`: deposit yang ia pegang masih sah dan tidak dipegang tagihan paket lain."""
+    akun_id, siswa_id = order["akun_id"], order["siswa_id"]
+    if not purna.terpasang(kon) or _peta_milik(kon, akun_id, siswa_id) != deposit_order:
+        return False
+    pegang = waktu_pegang_deposit(kon, order["id"])
+    voucher = purna.keadaan(kon, deposit_order, kini, waktu_pegang=pegang).voucher
+    return voucher == purna.VOUCHER_AKTIF and not _deposit_dipegang_lain(
+        kon, akun_id, siswa_id, order["paket"], deposit_order, kini)
+
+
+def _kelas_terpasang(kon) -> bool:
+    ada = {b[0] for b in kon.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return ada.issuperset(sk.TABEL_LEDGER)
+
+
+def deposit_dipotongkan_terbuka(kon, deposit_order: str, sekarang) -> bool:
+    """True bila `deposit_order` sedang dipotongkan di tagihan kelas yang masih terbuka (peringatan refund admin)."""
+    if not _kelas_terpasang(kon):
+        return False
+    kini = k.ke_baku(sekarang)
+    orders = kon.execute("SELECT %s FROM kelas_order WHERE id IN (SELECT order_id FROM kelas_tagihan "
+                         "WHERE deposit_order_id=?)" % ks.KOLOM_ORDER, (deposit_order,)).fetchall()
+    return any(ks.status_dari(o, ks.fakta_order(kon, o["id"]), kini) in k.STATUS_TERBUKA for o in orders)
 
 
 def nominal_deposit(kon, order_id: str) -> int:

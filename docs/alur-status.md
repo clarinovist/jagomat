@@ -29,6 +29,12 @@ untuk unggah ulang (keputusan Pemilik 24 Des 2026; `pembayaran_lanjutan`, `pemba
 - Tidak dibuka (penolakan tetap tercatat, admin diberi tahu): jatah jendela atau bukti Peta habis, deposit tidak lagi tersedia,
   paket lomba berubah, atau tanggal lombanya lewat.
 
+**Deposit Peta dipegang sejak tagihan dibuat** (keputusan Pemilik 24 Des 2026): untuk menyetujui atau melanjutkan tagihan Paket
+Belajar yang memotong deposit, masa 90 hari dinilai saat tagihan itu dibuat (lanjutan: order pertama di rantainya), bukan saat admin
+memutuskan. Refund, sudah dipakai, belum lunas, dan ditahan tetap dinilai saat itu juga dan menolak. Tagihan baru dan pemulihan
+tagihan batal tetap menuntut deposit yang masih berlaku. Zona refund Peta memberi peringatan bila depositnya sedang dipotongkan di
+tagihan terbuka.
+
 ## 1. Pesanan Peta Kemampuan
 
 Konstanta di `pesanan_dasar.py`. Jendela bayar 72 jam, paling banyak 5 jendela per order. Refund hanya dari

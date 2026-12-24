@@ -4,10 +4,11 @@ Tanpa HTTP/berkas. Keputusan = SATU `BEGIN IMMEDIATE` (`pesanan_dasar.tulis`):
 
 * hanya atas bukti terbaru yang DILIHAT admin (`bukti_dilihat` wajib; bukti baru sejak itu = konflik tanpa tulis);
 * setuju: hitungan tagihan diperiksa ulang (total = nominal + kode unik); bila tagihan memotong deposit Peta, deposit
-  diperiksa ULANG di dalam transaksi (order Peta harus milik akun dan anak order, dan masih aktif) dan dicatat dipakai
-  lewat `purna.catat_pakai_dalam_transaksi` di transaksi yang SAMA dengan verifikasi dan akses. Deposit kedaluwarsa,
-  ditahan, direfund, atau sudah dipakai -> DepositTidakAktif, TIDAK ada verifikasi/akses/pemakaian tertulis (admin
-  menolak lalu pembeli membuat tagihan baru dengan nominal yang benar);
+  diperiksa ULANG di dalam transaksi (order Peta harus milik akun dan anak order, dan masih sah) dan dicatat dipakai
+  lewat `purna.catat_pakai_dalam_transaksi` di transaksi yang SAMA dengan verifikasi dan akses. 90 hari dinilai saat
+  tagihan memegang deposit (`kelas_rincian.waktu_pegang_deposit`), bukan saat disetujui. Deposit ditahan, direfund,
+  atau sudah dipakai -> DepositTidakAktif, TIDAK ada verifikasi/akses/pemakaian tertulis (admin menolak; pembeli bisa
+  membuat tagihan baru sesudah batas bayar tagihan ini lewat);
 * setuju dua kali tidak menggandakan akses atau deposit (balasan `baru=False`).
 
 Masa aktif per (anak, paket): mulai = max(sekarang, akhir akses terakhir paket itu) supaya perpanjangan menyambung;
@@ -21,6 +22,7 @@ import sqlite3
 from typing import Optional
 
 import kelas_dasar as k
+import kelas_rincian
 import kelas_status as ks
 import pembayaran_lanjutan_buka as lanjut
 import pesanan_dasar as d
@@ -113,9 +115,10 @@ def _periksa_deposit_milik(kon, order, tagihan) -> None:
 def _pakai_deposit(kon, order, tagihan, admin_id: str, kini: str) -> None:
     """Cek ulang di dalam transaksi lalu catat deposit dipakai (tepat sekali; galat membatalkan semuanya)."""
     _periksa_deposit_milik(kon, order, tagihan)
+    pegang = kelas_rincian.waktu_pegang_deposit(kon, order["id"])
     try:
         purna.catat_pakai_dalam_transaksi(kon, tagihan["deposit_order_id"], k.operasi_deposit(order["id"]),
-                                          admin_id, k.CATATAN_PAKAI_DEPOSIT, kini)
+                                          admin_id, k.CATATAN_PAKAI_DEPOSIT, kini, waktu_pegang=pegang)
     except d.PesananKonflik as galat:
         raise k.DepositTidakAktif(str(galat)) from None
 

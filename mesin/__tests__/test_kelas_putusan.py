@@ -190,14 +190,12 @@ def test_setujui_tanpa_deposit_tidak_menyentuh_purna(kon_kelas):
     assert purna.keadaan(kon_kelas, pesanan_kit.ord_id(1), PUTUS).voucher == "aktif"
 
 
-def test_deposit_kedaluwarsa_di_antara_tagihan_dan_lunas_ditolak_tanpa_tulisan_apa_pun(kon_kelas):
-    peta_lunas(kon_kelas, 1)
+def test_deposit_habis_waktu_di_antara_tagihan_dan_lunas_tetap_disetujui(kon_kelas):
+    """Keputusan 24 Des 2026 (P7): tagihan memegang deposit sejak dibuat; 90 hari tidak dinilai saat disetujui."""
+    peta = peta_lunas(kon_kelas, 1)
     tagihan, bukti = menunggu(kon_kelas, 1, "mini", 1)
-    sebelum = tulisan(kon_kelas)
-    with pytest.raises(k.DepositTidakAktif):
-        setuju(kon_kelas, tagihan, bukti, sekarang="2027-02-17T00:00:00")        # lewat 90 hari
-    assert tulisan(kon_kelas) == sebelum
-    assert kelas_store.tagihan_dari(kon_kelas, AKUN_A, tagihan.order_id, "2027-02-17T00:00:00").status == "menunggu"
+    assert setuju(kon_kelas, tagihan, bukti, sekarang="2027-02-17T00:00:00")["status"] == "aktif"    # lewat 90 hari
+    assert [b[1] for b in baris(kon_kelas, "purna_voucher_pakai")] == [peta]
     assert not kon_kelas.in_transaction
 
 

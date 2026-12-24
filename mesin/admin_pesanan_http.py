@@ -66,6 +66,7 @@ import database
 import harian_langganan_dasar as hd
 import harian_refund
 import kelas_dasar as kd
+import kelas_rincian
 import kelas_store
 import lomba_paket_dasar as ld
 import lomba_paket_putusan
@@ -321,10 +322,16 @@ def _token_refund(penangan, principal, detail):
 
 
 def _dengan_nominal_refund(detail: dict) -> dict:
-    """Detail + `rupiah` (tagihan `pesanan_order`, batas nominal refund) dan `refund_nominal` dari ledger; dict baru, hanya baca."""
+    """Detail + data zona refund Peta; dict baru, hanya baca.
+
+    `rupiah` (tagihan `pesanan_order`, batas nominal refund), `refund_nominal` dari ledger, dan `deposit_dipotongkan`
+    (deposit order ini sedang dipotongkan di tagihan kelas terbuka: peringatan saja).
+    """
+    order_id = detail["order_id"]
     with pesanan.buka(h._path_admin()) as kon:
-        return {**detail, "rupiah": refund_nominal.rupiah_order(kon, detail["order_id"]),
-                "refund_nominal": refund_nominal.baca(kon, detail["order_id"])}
+        return {**detail, "rupiah": refund_nominal.rupiah_order(kon, order_id),
+                "refund_nominal": refund_nominal.baca(kon, order_id),
+                "deposit_dipotongkan": kelas_rincian.deposit_dipotongkan_terbuka(kon, order_id, alur._sekarang())}
 
 
 def _akun_tagihan(detail: dict) -> str:
@@ -425,7 +432,8 @@ def _zona_tagihan(detail, gerbang, token) -> str:
         aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
                                 gerbang)
         if ui.AKSI_REFUND in aksi:
-            return dui.zona_refund(dui.form_refund(token, detail["rupiah"], detail.get("nominal")) if token else "")
+            form = dui.form_refund(token, detail["rupiah"], detail.get("nominal")) if token else ""
+            return dui.zona_refund(form, catatan=dui.peringatan_deposit(detail))
         return ""
     return ""
 

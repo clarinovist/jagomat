@@ -19,12 +19,13 @@ import kelas_store
 import lomba_paket_beli
 import lomba_paket_kit as K
 import lomba_paket_putusan
+import pesanan
 import pesanan_dasar as d
 import pesanan_jendela as jd
 import pesanan_transfer as tf
 import pesanan_transfer_tampil as tampil_peta
 from kelas_kit import siapkan_db_kelas
-from pesanan_kit import AKUN_A, AKUN_B, buat, ord_id, terapkan
+from pesanan_kit import AKUN_A, AKUN_B, buat, operasi, ord_id, terapkan
 from transfer_kit import berkas, sha, siapkan_db_transfer
 
 T0 = "2026-12-01T03:00:00"
@@ -310,7 +311,8 @@ def test_deposit_tidak_lagi_tersedia_tanpa_lanjutan_dan_tagihan_baru_tidak_mewar
     order_id = jalur.tagih()
     assert ks.baris_tagihan(kon, order_id)["potongan_deposit"] > 0
     bukti = jalur.unggah(order_id, 1)
-    basi = jam(24 * 100)                                    # deposit Peta berlaku 90 hari
+    basi = LEWAT
+    pesanan.catat_refund(kon, order["order_id"], operasi(2), ADMIN, "kebijakan", UNGGAH)
     with caplog.at_level(logging.WARNING):
         hasil = jalur.tolak(order_id, basi, bukti)
     _tanpa_lanjutan(jalur, hasil, order_id, basi)

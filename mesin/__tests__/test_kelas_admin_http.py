@@ -387,7 +387,7 @@ def test_deposit_tidak_lagi_berlaku_setujui_ditolak_pesan_jelas_tanpa_akses(kidu
         purna.catat_pakai(kon, peta, "op-manual-0001", "admin_sintetis_x", "kelas", AWAL)
     awal = keadaan()
     kode, isi, _ = putus(kidup, admin, SETUJUI, oid)
-    assert kode == 409 and "Deposit pembeli tidak lagi berlaku" in isi and "mendaftar ulang" in isi
+    assert kode == 409 and "sudah direfund, sudah dipakai" in isi and "setelah batas bayar tagihan ini lewat" in isi
     assert keadaan() == awal and baca_admin("SELECT * FROM kelas_akses") == []
     assert putus(kidup, admin, TOLAK, oid, catatan="Deposit tidak berlaku")[0] == 303
 

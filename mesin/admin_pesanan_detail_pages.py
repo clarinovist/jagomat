@@ -97,6 +97,9 @@ COPY_KONFIRMASI_REFUND = (
     "dan tidak dapat dibatalkan."
 )
 COPY_SATU_CATATAN = "Satu order hanya bisa punya satu catatan uang kembali."
+COPY_PERINGATAN_DEPOSIT = (
+    "Deposit dari order ini sedang dipotongkan di tagihan kelas yang masih terbuka; bila direfund, tagihan itu tidak "
+    "bisa disetujui.")
 # K1b (5 Des 2026): nominal sebagian dan centang "uang sudah saya transfer balik" wajib (server juga memeriksa).
 COPY_LABEL_NOMINAL = "Nominal dikembalikan (Rp, tanpa titik)"
 COPY_PETUNJUK_NOMINAL = "Boleh sebagian, paling banyak %s."
@@ -400,7 +403,12 @@ def _refund(detail: Mapping, gerbang_terbuka: bool, forms: Mapping) -> str:
     if ui.AKSI_REFUND not in ui.aksi_tersedia(detail, gerbang_terbuka):
         return _catatan(COPY_REFUND_VOUCHER_DIPAKAI) if pur.get("dipakai") else ""
     form = form_refund(forms[ui.AKSI_REFUND], detail["rupiah"], detail.get("nominal")) if ui.AKSI_REFUND in forms else ""
-    return zona_refund(form)
+    return zona_refund(form, catatan=peringatan_deposit(detail))
+
+
+def peringatan_deposit(detail: Mapping) -> str:
+    """Peringatan (bukan penghalang) bila deposit order Peta ini sedang dipotongkan di tagihan kelas terbuka."""
+    return _catatan(COPY_PERINGATAN_DEPOSIT) if detail.get("deposit_dipotongkan") else ""
 
 
 def form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None, *,
@@ -423,10 +431,13 @@ def _lipatan_refund(form_html: str) -> str:
             '%s</details>' % (e(COPY_BUKA_REFUND), form_html))
 
 
-def zona_refund(form_html: str = "", *, kebijakan: str = COPY_KEBIJAKAN_REFUND) -> str:
-    """Zona bahaya pengembalian dana untuk kerangka Detail tagihan (kartu merah terpisah, pola layar 49/50)."""
-    isi = ('<p>%s</p>%s<p class="admin-meta">%s</p>'
-           % (e(kebijakan), _lipatan_refund(form_html) if form_html else "", e(COPY_SATU_CATATAN)))
+def zona_refund(form_html: str = "", *, kebijakan: str = COPY_KEBIJAKAN_REFUND, catatan: str = "") -> str:
+    """Zona bahaya pengembalian dana untuk kerangka Detail tagihan (kartu merah terpisah, pola layar 49/50).
+
+    `catatan` = HTML jadi (sudah di-escape) yang tampil di atas form, mis. :func:`peringatan_deposit`.
+    """
+    isi = ('<p>%s</p>%s%s<p class="admin-meta">%s</p>'
+           % (e(kebijakan), catatan, _lipatan_refund(form_html) if form_html else "", e(COPY_SATU_CATATAN)))
     return admin_pola.zona_bahaya(COPY_RINGKAS_REFUND, isi)
 
 

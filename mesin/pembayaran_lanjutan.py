@@ -42,15 +42,30 @@ def operasi_peta(verifikasi_id: int) -> str:
     return "%s%d" % (AWALAN_OPERASI_PETA, verifikasi_id)
 
 
-def alasan_warisan(kon, ledger: str, order_id: str) -> Optional[str]:
-    """Alasan tolak pendahulu bila `order_id` TERBUKTI lanjutannya (id cocok); selain itu None.
+def _pendahulu(kon, ledger: str, order_id: str):
+    """Keputusan tolak yang TERBUKTI melahirkan `order_id` (id cocok), atau None bila bukan lanjutan.
 
     Waktu `dibuat` yang sama saja tidak cukup: order biasa bisa lahir pada detik penolakan.
     """
     for v in kon.execute(_SQL_PENDAHULU.format(l=ledger), (order_id,)).fetchall():
         if id_lanjutan(ledger, v["order_id"], v["id"]) == order_id:
-            return v["alasan"]
+            return v
     return None
+
+
+def alasan_warisan(kon, ledger: str, order_id: str) -> Optional[str]:
+    """Alasan tolak pendahulu bila `order_id` terbukti lanjutannya; selain itu None."""
+    v = _pendahulu(kon, ledger, order_id)
+    return None if v is None else v["alasan"]
+
+
+def order_awal(kon, ledger: str, order_id: str) -> str:
+    """Id order PERTAMA di rantai lanjutan `order_id` (dirinya sendiri bila bukan lanjutan)."""
+    v = _pendahulu(kon, ledger, order_id)
+    while v is not None:
+        order_id = v["order_id"]
+        v = _pendahulu(kon, ledger, order_id)
+    return order_id
 
 
 def warisi(kon, ledger: str, order_id: str, fakta):
