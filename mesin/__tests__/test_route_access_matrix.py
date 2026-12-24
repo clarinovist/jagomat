@@ -93,6 +93,7 @@ _PROBE_GET = {
     "/orang-tua": "/orang-tua",
     "/orang-tua/pin": "/orang-tua/pin",
     "/orang-tua/kunci": "/orang-tua/kunci",
+    "/orang-tua/anak/": "/orang-tua/anak/1",
     "/murid": "/murid",
     "/pembayaran": "/pembayaran?produk=tidak-dikenal",
     "/murid/orang-tua": "/murid/orang-tua",
@@ -352,7 +353,7 @@ def test_tabel_akses_punya_probe():
     assert urutan.index("/murid") < urutan.index("/sesi/")
     assert get["/murid"] == "murid" and get["/admin"] == "admin"
     # Akun orang tua: ditangani sebelum permukaan murid dan palang guru.
-    for rute in ("/orang-tua", "/orang-tua/pin", "/orang-tua/kunci"):
+    for rute in ("/orang-tua", "/orang-tua/pin", "/orang-tua/kunci", "/orang-tua/anak/"):
         assert get[rute] == "orang_tua" and urutan.index(rute) < urutan.index("/murid")
     assert post["/orang-tua/pin"] == post["/orang-tua/anak/"] == post["/orang-tua/kunci"] == "orang_tua"
     # F3 halaman orang tua: exact, murid, tepat sesudah /murid (sebelum palang sandi guru `/sesi/`).

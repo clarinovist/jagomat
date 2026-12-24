@@ -39,6 +39,7 @@ PESAN_LAJU = "Terlalu banyak percobaan. Coba lagi 15 menit lagi."
 
 _POLA_AKUN_INTERNAL = re.compile(r"anak_[0-9a-f]{24}")  # nama acak akun murid buatan `layanan._daftarkan_anak`
 _POLA_MULAI = re.compile(r"/orang-tua/anak/([^/]+)/mulai")
+_AWALAN_ANAK = halaman.RUTE_BERANDA + "/anak/"
 _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 
@@ -98,8 +99,13 @@ def _tidak_ada_get(penangan) -> None:
     _kirim(penangan, halaman_pesan("404", "<h1>Halaman tidak ada</h1>"), 404)
 
 
-def _tidak_ada_post(penangan) -> None:
+def tidak_ada_post(penangan) -> None:
     _kirim(penangan, halaman_pesan("404", "<h1>Tidak ada</h1>"), 404)
+
+
+def ke_layar_kunci(penangan) -> None:
+    """Halaman orang tua dibuka dari sesi anak yang punya wali."""
+    _alihkan(penangan, halaman.RUTE_KUNCI)
 
 
 def _tolak_isian(penangan) -> None:
@@ -236,7 +242,7 @@ def _mulai_satu_anak(penangan, principal) -> None:
 
 def _post_pin(penangan, principal) -> None:
     if not _ortu(principal):
-        return _tidak_ada_post(penangan)
+        return tidak_ada_post(penangan)
     data = _baca_form(penangan)
     with database.buka() as kon:
         sudah_ada = ortu.ada_pin(kon, principal.id_akun)
@@ -259,18 +265,18 @@ def _post_pin(penangan, principal) -> None:
 
 def _post_mulai(penangan, principal, id_teks: str) -> None:
     if not _ortu(principal):
-        return _tidak_ada_post(penangan)
+        return tidak_ada_post(penangan)
     if _baca_form(penangan) != {}:
         return _tolak_isian(penangan)
     if _POLA_ID.fullmatch(id_teks) is None:
-        return _tidak_ada_post(penangan)
+        return tidak_ada_post(penangan)
     try:
         with database.buka() as kon:
             token = layanan.mulai_mode_anak(kon, principal, penangan._ambil_token(), int(id_teks))
     except layanan.PinBelumAda:
         return _alihkan(penangan, halaman.RUTE_PIN)
     if token is None:
-        return _tidak_ada_post(penangan)
+        return tidak_ada_post(penangan)
     _alihkan(penangan, "/murid", token)
 
 
@@ -305,7 +311,7 @@ def _post_kunci(penangan, principal) -> None:
     if _ortu(principal):
         return _alihkan(penangan, halaman.RUTE_BERANDA)
     if not _murid_kuki(principal):
-        return _tidak_ada_post(penangan)
+        return tidak_ada_post(penangan)
     data = _baca_form(penangan)
     if data is None or set(data) not in ({"pin"}, {"sandi"}):
         return _tolak_isian(penangan)
@@ -313,6 +319,10 @@ def _post_kunci(penangan, principal) -> None:
     if hasil.status == layanan.BERHASIL:
         return _alihkan(penangan, halaman.RUTE_BERANDA, hasil.token)
     _kirim_gagal_kunci(penangan, hasil.status)
+
+
+def _anak_tidak_ada_post(penangan, _principal) -> None:
+    tidak_ada_post(penangan)
 
 
 # ── Dispatch ─────────────────────────────────────────────────────────────
@@ -332,7 +342,10 @@ def _jalankan(penangan, proses) -> bool:
 
 
 def tangani_get(penangan, jalur: str) -> bool:
+    """Jalur anak yang sampai di sini tidak lolos `akun_ortu_ruang.siapkan`: bukan miliknya atau di luar ruang."""
     proses = _RUTE_GET.get(jalur)
+    if proses is None and jalur.startswith(_AWALAN_ANAK):
+        proses = _bukan_ortu_get
     return False if proses is None else _jalankan(penangan, proses)
 
 
@@ -342,4 +355,6 @@ def tangani_post(penangan, jalur: str) -> bool:
     cocok = _POLA_MULAI.fullmatch(jalur)
     if cocok is not None:
         proses = functools.partial(_post_mulai, id_teks=cocok.group(1))
+    elif proses is None and jalur.startswith(_AWALAN_ANAK):
+        proses = _anak_tidak_ada_post
     return False if proses is None else _jalankan(penangan, proses)

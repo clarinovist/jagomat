@@ -17,6 +17,7 @@ import pytest
 
 AKAR = Path(__file__).resolve().parents[2]
 T = "mesin/__tests__/test_pesanan_murid_http.py::"
+SISWA = "mesin/students.py"
 MURID, HTTP, ALUR, HALAMAN, TRF = (
     "mesin/pesanan_murid_http.py", "mesin/pesanan_http.py", "mesin/pesanan_alur.py",
     "mesin/pesanan_permukaan.py", "mesin/pesanan_transfer_http.py")
@@ -35,7 +36,9 @@ KASUS = (
      (T + "test_sakelar_mati_semua_rute_sama_dengan_jalur_murid_tak_dikenal",)),
     ("R3a-peran-bukan-murid-lolos-saja",
      ((HTTP, "    if principal is None or principal.peran != permukaan.PERAN_MURID:\n        return None\n    return principal",
-       "    return principal"),),
+       "    return principal"),
+      # Lapis kedua sejak akun orang tua: `siswa_dari_akun` ikut memeriksa peran, jadi keduanya dimatikan.
+      (SISWA, '    if akun is None or akun.get("peran") != "murid":\n        return None\n', "    akun = akun or {}\n")),
      (T + "test_guru_bernama_sama_dengan_siswa_tetap_tidak_dilayani_di_rute_murid",)),
     ("R3b-peran-dan-tautan-siswa-tidak-diperiksa",
      ((HTTP, "    if principal is None or principal.peran != permukaan.PERAN_MURID:\n        return None\n    return principal",

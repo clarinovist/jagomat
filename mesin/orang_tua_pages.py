@@ -685,7 +685,7 @@ def halaman_peta(data) -> bytes:
     return _dokumen(badan, ceria=True, kembali_href=RUTE, judul=COPY_PESANAN_JUDUL)
 
 
-def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
+def halaman_isi(data, ada_pin: Optional[bool], kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
                 masa_paket=(), tagihan_paket=(), pindah=None, kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
                 riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
@@ -703,6 +703,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     tidak ada dua kartu berjudul sama (K4 1 Des 2026). `kartu_lomba_html` = kartu Persiapan lomba (kosong bila anak
     tidak ditugaskan atau jalur tautan); kartu ini hanya ada di isi halaman, jadi tertutup bersama tirai PIN.
 
+    `ada_pin=None` (dibuka dari akun orang tua) menghilangkan blok dan catatan PIN tirai.
     `belum_pilih` (F4): kode (atau tuple kode) paket lunas yang belum berpenempatan; None = tanpa tombol pilih.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
@@ -747,7 +748,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                             kartu_les_tampil=tautan_paket and les is not None)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan, bermaskot=not sambutan_cek)
         + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
-        + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
+        + ("" if ada_pin is None else _blok_pin(ada_pin, pin_terbuka) + _kaki()) + "</div>"
     )
     return _dokumen(badan, ceria=True, kembali=not baca_saja,
                     sub_topbar=_sub_topbar_tautan(data) if baca_saja else "")

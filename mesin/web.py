@@ -29,6 +29,7 @@ import brand
 import database
 import metrik_runtime
 import sessions
+import akun_ortu_ruang
 import panel_session
 from account_pages import (
     PETA_SECTION_AKUN,
@@ -114,6 +115,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/orang-tua", "orang_tua"),  # beranda akun orang tua (exact)
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN (exact); murid mode anak = 303 ke kunci
     ("/orang-tua/kunci", "orang_tua"),  # kembali dari mode anak (exact): sesi kuki murid
+    ("/orang-tua/anak/", "orang_tua"),  # halaman satu anak + `/ruang/<rute lama>` (akun_ortu_ruang); bukan miliknya = 404
     ("/pembayaran", "murid"),  # Satu alamat Pembayaran semua produk (`?produk=`); sakelar produk tetap menutup isinya
     ("/murid", "murid"),  # sebelum palang sandi: 303 ke /masuk tanpa sesi murid
     ("/murid/orang-tua", "murid"),  # F3 halaman orang tua (exact); sakelar DAFTAR_AKUN_ANAK mati = identik rute tak dikenal
@@ -233,7 +235,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/masuk", "publik"),  # form publik: dikecualikan dari palang asal
     ("/daftar", "publik"),
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN; guard asal dispatcher
-    ("/orang-tua/anak/", "orang_tua"),  # `/orang-tua/anak/<id>/mulai`: serah terima ke mode anak
+    ("/orang-tua/anak/", "orang_tua"),  # `<id>/mulai`: serah terima ke mode anak; `<id>/ruang/...`: rute lama anak itu
     ("/orang-tua/kunci", "orang_tua"),  # PIN atau sandi untuk kembali dari mode anak
     ("/murid/", "murid"),
     ("/murid/orang-tua/pin", "murid"),  # F3: buka tirai dengan PIN; sakelar mati = identik rute tak dikenal
@@ -430,7 +432,7 @@ class Penangan(BaseHTTPRequestHandler):
         isi = terapkan_tema_anak_ke_respons(self.path, getattr(self, "headers", None), isi)
         if assistant_browser.memiliki_pilihan_isi(isi):
             isi, _izin_skrip = assistant_browser.lengkapi_respons(isi)
-        isi = panel_session.tautan(self, isi)
+        isi = akun_ortu_ruang.tautan(self, panel_session.tautan(self, isi))
         self.send_response(kode)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(isi)))
@@ -457,7 +459,8 @@ class Penangan(BaseHTTPRequestHandler):
         import assistant_browser
         from offline_browser import HASH_OFFLINE
         isi = terapkan_tema_anak_ke_respons(self.path, getattr(self, "headers", None), isi)
-        isi, izin_skrip = assistant_browser.lengkapi_respons(panel_session.tautan(self, isi))
+        isi, izin_skrip = assistant_browser.lengkapi_respons(
+            akun_ortu_ruang.tautan(self, panel_session.tautan(self, isi)))
         izin_offline = "'sha256-" + HASH_OFFLINE + "'"
         if izin_skrip.startswith("script-src "):
             izin_skrip = izin_skrip.replace(
@@ -625,6 +628,7 @@ class Penangan(BaseHTTPRequestHandler):
         """Reset penanda respons tiap permintaan (koneksi bisa keep-alive)."""
         self._sudah_menjawab = False
         self._header_terkirim = set()
+        self.ruang_anak = None
         super().handle_one_request()
 
     def send_header(self, keyword, value) -> None:  # noqa: N802
@@ -634,7 +638,8 @@ class Penangan(BaseHTTPRequestHandler):
             terkirim = self._header_terkirim = set()
         terkirim.add(str(keyword).lower())
         if keyword.lower() == "location":
-            value = panel_session.alamat(getattr(self, "panel", ""), value)
+            value = akun_ortu_ruang.alamat(
+                getattr(self, "ruang_anak", None), panel_session.alamat(getattr(self, "panel", ""), value))
         super().send_header(keyword, value)
 
     def _baca_tubuh(self, batas: int) -> bytes | None:
@@ -765,6 +770,8 @@ class Penangan(BaseHTTPRequestHandler):
         """Principal cookie atau Basic yang telah divalidasi dan dikanonkan."""
         if not auth.wajib_sandi():
             return None
+        if getattr(self, "ruang_anak", None) is not None:
+            return akun_ortu_ruang.principal(self)
         principal = sessions.ambil_principal(self._ambil_token())
         panel = getattr(self, "panel", "")
         if panel:
@@ -913,6 +920,7 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _rute_get(self) -> None:
         panel_session.siapkan(self)
+        akun_ortu_ruang.siapkan(self)
         jalur = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
         if jalur in panel_session.PINTU:
             import auth_http
@@ -971,6 +979,8 @@ class Penangan(BaseHTTPRequestHandler):
         if akun_ortu_http.tangani_get(self, jalur):
             return
         if jalur == "/murid" or jalur.startswith("/murid/") or jalur == "/pembayaran":
+            if akun_ortu_ruang.tertutup_untuk_murid(self, jalur):  # anak berwali: halaman ini milik akun orang tua
+                return akun_ortu_http.ke_layar_kunci(self)
             import pembayaran_http  # Satu alamat Pembayaran semua produk (keputusan Pemilik 30 Nov 2026)
             if pembayaran_http.tangani_get(self, jalur, self.path):
                 return
@@ -1100,6 +1110,7 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _rute_post(self) -> None:
         panel_session.siapkan(self)
+        akun_ortu_ruang.siapkan(self)
         jalur = urllib.parse.urlparse(self.path).path.rstrip("/")
         if jalur in panel_session.PINTU:
             import auth_http
@@ -1151,6 +1162,9 @@ class Penangan(BaseHTTPRequestHandler):
         import tautan_ortu_http  # POST `/ortu/<token>`: PIN tirai tautan orang tua; setelah _asal_sama_post
         if tautan_ortu_http.tangani_post(self, jalur):
             return
+        import akun_ortu_http  # akun orang tua dan layar kunci; setelah _asal_sama_post
+        if akun_ortu_ruang.tertutup_untuk_murid(self, jalur):
+            return akun_ortu_http.tidak_ada_post(self)
         import contest_http  # setelah _asal_sama_post; sebelum student_http
         if contest_http.tangani_post(self, jalur):
             return
@@ -1172,7 +1186,6 @@ class Penangan(BaseHTTPRequestHandler):
         import kelas_murid_http  # Paket Belajar: POST dari akun anak; setelah _asal_sama_post, mati = False
         if kelas_murid_http.tangani_post(self, jalur):
             return
-        import akun_ortu_http  # akun orang tua dan layar kunci; setelah _asal_sama_post
         if akun_ortu_http.tangani_post(self, jalur):
             return
         import student_http

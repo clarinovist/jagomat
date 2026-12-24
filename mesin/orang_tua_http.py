@@ -125,6 +125,9 @@ def _tampilkan(penangan, kon, ctx: _Konteks, *, kabar: str = "", galat: str = ""
         _kirim(penangan, halaman.halaman_pin(), kode)
         return
     # Kartu "Kode anak untuk guru" tidak lagi tampil (keputusan Pemilik 1 Des 2026, maintenance #2); kode dibuat admin.
+    # Akun orang tua punya PIN sendiri, jadi blok PIN tirai lama tidak ditampilkan di ruangnya (None).
+    if getattr(penangan, "ruang_anak", None) is not None:
+        ada_pin = None
     isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat, token_pesan=_token_pesan(penangan, ctx),
                       kartu_beli_lomba=lomba_paket_murid_http.kartu(kon, penangan, ctx.principal, ctx.siswa_id))
     _kirim(penangan, isi, kode)

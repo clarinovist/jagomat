@@ -174,7 +174,8 @@ def test_beranda_memuat_kartu_anak_dan_hanya_tautan_yang_ada(server, keluarga):
     assert kode == 200 and "Siapa yang belajar hari ini?" in isi
     assert "Raka Sintetis" in isi and "Kelas 4" in isi and "Nadia Sintetis" in isi and "Kelas 2" in isi
     assert isi.count("Mulai belajar") == 2 and 'action="/keluar"' in isi
-    for belum_ada in ("Hasil dan laporan", "Tambah anak", "Tagihan", "anak_"):
+    assert isi.count("Hasil dan laporan") == 2 and f'href="/orang-tua/anak/{keluarga.siswa_id}"' in isi
+    for belum_ada in ("Tambah anak", "Tagihan", "anak_"):
         assert belum_ada not in isi
 
 
@@ -448,7 +449,7 @@ M = "akun_ortu_http.py"
 @pytest.mark.parametrize("ganti,tes", [
     ([("peran_cocok = principal.peran == auth.PERAN_ORANG_TUA", "peran_cocok = True")], "test_matriks_peran"),
     ([('lewat_kuki = principal.metode == "cookie"', "lewat_kuki = True")], "test_basic_orang_tua"),
-    ([("    if token is None:\n        return _tidak_ada_post(penangan)\n", "")], "test_anak_keluarga_lain"),
+    ([("    if token is None:\n        return tidak_ada_post(penangan)\n", "")], "test_anak_keluarga_lain"),
     ([("if sudah_ada and laju_masuk.sedang_diblokir(*_kunci_laju(penangan, principal)):", "if False:")],
      "test_tebakan_sandi_ganti_pin"),
 ], ids=["peran", "kuki", "anak_bukan_milik", "laju_ganti"])

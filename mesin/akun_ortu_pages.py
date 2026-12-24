@@ -18,7 +18,8 @@ from teacher_style import SKRIP_MATA_SANDI
 RUTE_BERANDA = "/orang-tua"
 RUTE_PIN = "/orang-tua/pin"
 RUTE_KUNCI = "/orang-tua/kunci"
-RUTE_MULAI = "/orang-tua/anak/%d/mulai"
+RUTE_ANAK = "/orang-tua/anak/%d"
+RUTE_MULAI = RUTE_ANAK + "/mulai"
 
 # Tombol beranda anak dalam mode anak (layar 5); memakai gaya tautan garis yang sama dengan "Untuk Ayah/Bunda".
 TOMBOL_PANGGIL = ('<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="%s">'
@@ -138,7 +139,8 @@ def _kartu_anak(siswa_id: int, nama: str, kelas: Optional[int]) -> str:
     return (
         '<section class="ortu-kartu-st">'
         f'<div class="aot-orang"><i aria-hidden="true">{_e(huruf)}</i><div><b>{_e(nama)}</b>{label}</div></div>'
-        f'<form method="post" action="{RUTE_MULAI % siswa_id}">{_tombol("Mulai belajar")}</form></section>'
+        f'<form method="post" action="{RUTE_MULAI % siswa_id}">{_tombol("Mulai belajar")}</form>'
+        f'<a class="aot-polos" href="{RUTE_ANAK % siswa_id}">Hasil dan laporan</a></section>'
     )
 
 
