@@ -92,13 +92,50 @@ def test_tinjau_menampilkan_ringkasan_tanpa_efek(server, admin, anak_lama, dua_a
 
 
 def test_sambung_dua_langkah_mencatat_jejak(server, admin, anak_lama, ortu_lain):
-    kode, _, tajuk = sambung(server, admin, anak_lama)
-    assert kode == 303
-    assert tajuk["Location"] == alamat(anak_lama) + "&pesan=ortu-sambung"
+    assert sambung(server, admin, anak_lama)[0] == 200
     assert baris(server, "SELECT id_akun, siswa_id, oleh, alasan, dicabut FROM wali_anak") == [
         (ID_ORTU_LAIN, anak_lama, id_admin(), ALASAN, None)]
-    kode, isi, _ = minta(server, tajuk["Location"], token=admin)
-    assert kode == 200 and "••• 0002" in isi and "tersambung" in isi.lower()
+    isi = halaman(server, admin, anak_lama)
+    assert "••• 0002" in isi and "tersambung" in isi.lower()
+
+
+def test_sambung_ke_nomor_belum_terbukti_menyetel_ulang_sandi(server, admin, anak_lama, ortu_lain):
+    """Pendaftar nomor belum tentu pemiliknya: sandi buatannya mati, sandi baru dikirim admin ke nomor itu."""
+    pendaftar = sessions.buat_dari_principal(ortu_lain)
+    _, tinjauan, _ = tinjau(server, admin, anak_lama)
+    assert "Sandi akun ini akan disetel ulang" in tinjauan
+    kode, isi, tajuk = sambung(server, admin, anak_lama)
+    assert kode == 200 and tajuk["Cache-Control"] == "no-store"
+    (baru,) = POLA_SANDI.findall(isi)
+    tanpa_nomor(isi)
+    assert minta(server, "/orang-tua", token=pendaftar)[0] == 303
+    assert masuk(server, WA_LAIN, SANDI)[0] != 303
+    assert masuk(server, WA_LAIN, baru) == (303, "/orang-tua")
+    assert jejak(server) == [(ID_ORTU_LAIN, "reset_sandi", id_admin(), ALASAN)]
+
+
+def test_sambung_berikutnya_tidak_menyetel_ulang_sampai_nomor_diganti(server, admin, anak_lama, ortu_lain):
+    sambung(server, admin, anak_lama)
+    with server.buka() as kon:
+        kedua, ketiga = (database.tambah_siswa(kon, nama, "P3", pemilik=KOORDINATOR)
+                         for nama in ("Adik Sintetis", "Bungsu Sintetis"))
+    _, tinjauan, _ = tinjau(server, admin, kedua)
+    assert "akan disetel ulang" not in tinjauan
+    akun = auth.cari_akun_id(ID_ORTU_LAIN, "orang_tua")
+    kode, _, tajuk = sambung(server, admin, kedua)
+    assert (kode, tajuk["Location"]) == (303, alamat(kedua) + "&pesan=ortu-sambung")
+    assert auth.cari_akun_id(ID_ORTU_LAIN, "orang_tua") == akun
+    assert aksi(server, admin, anak_lama, "nomor", wa=WA_BARU)[0] == 303
+    assert sambung(server, admin, ketiga, wa=WA_BARU)[0] == 200
+
+
+def test_sambung_gagal_tulis_sandi_tidak_menyambung(server, admin, anak_lama, ortu_lain, monkeypatch):
+    def gagal(*_argumen, **_kata):
+        raise OSError("disk penuh")
+
+    monkeypatch.setattr(auth, "setel_sandi_orang_tua", gagal)
+    assert sambung(server, admin, anak_lama)[0] == 503
+    assert jejak(server) == baris(server, "SELECT id FROM wali_anak") == []
 
 
 def test_nomor_sama_tidak_pernah_menyambung_sendiri(server, admin, anak_lama, ortu_lain):
@@ -180,6 +217,30 @@ def test_lepas_diulang_tidak_berefek(server, admin, keluarga):
     sebelum = keadaan(server)
     assert kirim(server, admin, "lepas", data)[0] == 409
     assert keadaan(server)[2] == sebelum[2]
+
+
+@pytest.mark.parametrize("rute", ["lepas", "hapus"])
+def test_dilepas_mematikan_sesi_anak_yang_dibuka_orang_tua_lama(server, admin, dua_anak, rute):
+    hasil, adik = dua_anak
+    _, mode_anak = mulai(hasil)
+    sesi_adik = token_dari("anak-adik", SANDI)
+    assert minta(server, "/murid", token=mode_anak)[0] == minta(server, "/murid", token=sesi_adik)[0] == 200
+    kode, _, tajuk = aksi(server, admin, hasil.siswa_id, rute)
+    assert kode == 303
+    for jalur in ("/murid", "/murid/orang-tua"):
+        kode, _, lokasi = minta(server, jalur, token=mode_anak)
+        assert kode == 303 and lokasi["Location"].split("?")[0] == "/masuk", jalur
+    assert (sessions.ambil_principal(sesi_adik) is None) is (rute == "hapus")  # lepas hanya menyentuh anak itu
+    assert "setel ulang sandi login anak" in minta(server, tajuk["Location"], token=admin)[1]
+
+
+def test_lepas_gagal_mematikan_sesi_tidak_melepas(server, admin, keluarga, monkeypatch):
+    def gagal(*_argumen, **_kata):
+        raise OSError("disk penuh")
+
+    monkeypatch.setattr(auth, "naikkan_revisi_auth", gagal)
+    assert aksi(server, admin, keluarga.siswa_id, "lepas")[0] == 503
+    assert baris(server, "SELECT COUNT(*) FROM wali_anak WHERE dicabut IS NULL") == [(1,)]
 
 
 @pytest.mark.parametrize("rute", ["lepas", "sandi", "nomor", "hapus"])

@@ -261,6 +261,19 @@ def ada_jejak_hapus(kon, id_akun: str) -> bool:
     ).fetchone() is not None
 
 
+def nomor_terbukti(kon, id_akun: str) -> bool:
+    """True bila sandi akun pernah disetel admin sesudah nomornya terakhir diganti.
+
+    Pendaftaran tidak memeriksa pemilik nomor. Sandi dari admin dikirim ke nomor itu, jadi pemegangnya pemilik nomor.
+    """
+    _periksa_id_akun(id_akun)
+    baris = kon.execute(
+        "SELECT aksi FROM ortu_jejak WHERE id_akun = ? AND aksi IN (?, ?) ORDER BY id DESC LIMIT 1",
+        (id_akun, JEJAK_RESET_SANDI, JEJAK_GANTI_WA),
+    ).fetchone()
+    return baris is not None and baris[0] == JEJAK_RESET_SANDI
+
+
 def bekas_wali(kon, siswa_id: int) -> list:
     """`id_akun` yang sambungannya ke anak ini sudah dicabut, terbaru dulu, tanpa ulangan."""
     _periksa_siswa_id(siswa_id)

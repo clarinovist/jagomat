@@ -77,7 +77,25 @@ def _wajib_wali(kon, id_akun: str, siswa_id: int, revisi: int) -> None:
         raise Penolakan(PESAN_BERUBAH)
 
 
-def sambung(kon, id_akun: str, revisi: int, siswa_id: int, oleh: str, alasan: str, kini: int) -> None:
+def _setel_sandi_acak(kon, id_akun: str, oleh: str, alasan: str, kini: int) -> str:
+    ortu.catat_jejak(kon, id_akun, ortu.JEJAK_RESET_SANDI, oleh, alasan, kini)
+    sandi = admin_accounts.buat_sandi_awal()
+    if auth.setel_sandi_orang_tua(id_akun, sandi) is None:
+        raise LookupError("akun orang tua tidak ada")
+    return sandi
+
+
+def _matikan_sesi_anak(kon, siswa_ids) -> None:
+    """Keluarkan akun murid anak-anak ini dari semua perangkat, termasuk mode anak di HP orang tua yang dilepas.
+
+    Dipanggil sebelum commit: gagal menulis berarti sambungan tidak jadi dilepas.
+    """
+    for id_murid in sorted(students.id_akun_murid_banyak(kon, siswa_ids).values()):
+        auth.naikkan_revisi_auth(id_murid)
+
+
+def sambung(kon, id_akun: str, revisi: int, siswa_id: int, oleh: str, alasan: str, kini: int) -> Optional[str]:
+    """Sambungkan anak. Nomor yang belum terbukti milik pemegang akun: sandi disetel ulang dan dikembalikan sekali."""
     akun_ortu(id_akun, revisi)
     if ortu.nomor_dari(kon, id_akun) is None:
         raise Penolakan(PESAN_TAK_TERDAFTAR, 400)
@@ -87,21 +105,21 @@ def sambung(kon, id_akun: str, revisi: int, siswa_id: int, oleh: str, alasan: st
         raise Penolakan(PESAN_SUDAH_TERSAMBUNG) from None
     except ortu.AnakTidakAda:
         raise LookupError("anak tidak ada") from None
+    if ortu.nomor_terbukti(kon, id_akun):
+        return None
+    return _setel_sandi_acak(kon, id_akun, oleh, alasan, kini)
 
 
 def lepas(kon, id_akun: str, revisi: int, siswa_id: int, oleh: str, alasan: str, kini: int) -> None:
     _wajib_wali(kon, id_akun, siswa_id, revisi)
     ortu.cabut(kon, id_akun, siswa_id, oleh, alasan, kini)
+    _matikan_sesi_anak(kon, [siswa_id])
 
 
 def setel_sandi(kon, id_akun: str, revisi: int, siswa_id: int, oleh: str, alasan: str, kini: int) -> str:
     """Catat jejak lalu setel sandi acak; gagal menulis sandi menggulung jejak. Sandi dikembalikan sekali."""
     _wajib_wali(kon, id_akun, siswa_id, revisi)
-    ortu.catat_jejak(kon, id_akun, ortu.JEJAK_RESET_SANDI, oleh, alasan, kini)
-    sandi = admin_accounts.buat_sandi_awal()
-    if auth.setel_sandi_orang_tua(id_akun, sandi) is None:
-        raise LookupError("akun orang tua tidak ada")
-    return sandi
+    return _setel_sandi_acak(kon, id_akun, oleh, alasan, kini)
 
 
 def _salin_kontak(kon, id_akun: str, wa: str, kini: int) -> None:
@@ -134,10 +152,12 @@ def hapus_data(kon, id_akun: str, revisi: int, oleh: str, alasan: str, kini: int
     """
     akun_ortu(id_akun, revisi)
     alasan_bersih = ortu.alasan_sah(oleh, alasan)
-    for siswa_id in ortu.anak_dari(kon, id_akun):
+    anak = ortu.anak_dari(kon, id_akun)
+    for siswa_id in anak:
         ortu.cabut(kon, id_akun, siswa_id, oleh, alasan_bersih, kini)
     if ortu.hapus_login(kon, id_akun) or not ortu.ada_jejak_hapus(kon, id_akun):
         ortu.catat_jejak(kon, id_akun, ortu.JEJAK_HAPUS_AKUN, oleh, alasan_bersih, kini)
+    _matikan_sesi_anak(kon, anak)
 
 
 # --- hapus data keluarga (`family_deletion`) ------------------------------------------------------------

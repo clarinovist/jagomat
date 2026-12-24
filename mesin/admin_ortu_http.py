@@ -119,9 +119,11 @@ def _tinjau(penangan, principal) -> None:
         id_akun = layanan.cari_dari_nomor(kon, data["wa"])
         nomor = admin_anak_pages.samar_wa(ortu.nomor_dari(kon, id_akun))
         anak_lain = len(ortu.anak_dari(kon, id_akun))
+        terbukti = ortu.nomor_terbukti(kon, id_akun)
     pembuat = _pembuat_hidden(akun_admin, sesi, h._csrf(akun_admin, sesi),
                               _meta_sasaran(siswa_id, layanan.akun_ortu(id_akun)))
-    isi = halaman.tinjauan_sambung(nama, nomor, anak_lain, alasan, pembuat("sambung"), _alamat(siswa_id))
+    isi = halaman.tinjauan_sambung(nama, nomor, anak_lain, alasan, pembuat("sambung"), _alamat(siswa_id),
+                                   sandi_disetel=not terbukti)
     h._kirim_privat(penangan, h._halaman_admin(principal, SECTION, isi, penangan=penangan,
                                                judul="Tinjau sambungan"))
 
@@ -146,11 +148,25 @@ def _ubah(kerja) -> object:
         return kerja(kon, int(time.time()))
 
 
+def _kirim_sandi(penangan, principal, siswa_id: int, nomor: str, sandi: str, kabar: str) -> None:
+    """Sandi baru tampil sekali di respons ini."""
+    kembali = _alamat(siswa_id)
+    isi = admin_akses_dialog.latar(kabar, kembali)
+    isi += admin_akses_dialog.render_sandi_baru(nomor, sandi, kembali=kembali, penerima=halaman.PENERIMA)
+    h._kirim_akses(principal, penangan, SECTION, isi, judul="Sandi baru akun orang tua")
+
+
 def _sambung(penangan, principal) -> None:
     t, data = _terima(penangan, principal, "sambung")
-    _ubah(lambda kon, kini: layanan.sambung(
-        kon, t.id_akun, t.revisi, t.siswa_id, principal.id_akun, data["alasan"], kini))
-    h._redirect(penangan, _alamat(t.siswa_id, "ortu-sambung"))
+
+    def sambungkan(kon, kini):
+        sandi_baru = layanan.sambung(kon, t.id_akun, t.revisi, t.siswa_id, principal.id_akun, data["alasan"], kini)
+        return admin_anak_pages.samar_wa(ortu.nomor_dari(kon, t.id_akun)), sandi_baru
+
+    nomor, sandi = _ubah(sambungkan)
+    if sandi is None:
+        return h._redirect(penangan, _alamat(t.siswa_id, "ortu-sambung"))
+    _kirim_sandi(penangan, principal, t.siswa_id, nomor, sandi, halaman.KABAR_SAMBUNG_SANDI % nomor)
 
 
 def _lepas(penangan, principal) -> None:
@@ -169,10 +185,7 @@ def _setel_sandi(penangan, principal) -> None:
         return admin_anak_pages.samar_wa(ortu.nomor_dari(kon, t.id_akun)), sandi_baru
 
     nomor, sandi = _ubah(setel)
-    kembali = _alamat(t.siswa_id)
-    isi = admin_akses_dialog.latar("Sandi akun orang tua %s sudah disetel ulang." % nomor, kembali)
-    isi += admin_akses_dialog.render_sandi_baru(nomor, sandi, kembali=kembali, penerima=halaman.PENERIMA)
-    h._kirim_akses(principal, penangan, SECTION, isi, judul="Sandi baru akun orang tua")
+    _kirim_sandi(penangan, principal, t.siswa_id, nomor, sandi, halaman.KABAR_SANDI % nomor)
 
 
 def _ganti_nomor(penangan, principal) -> None:

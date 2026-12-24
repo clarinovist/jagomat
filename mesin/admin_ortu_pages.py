@@ -16,20 +16,27 @@ RUTE_DASAR = "/admin/siswa/ortu/"
 MAKS_ALASAN = 200
 KELAS_TOMBOL = "admin-tombol admin-tombol-sekunder"
 
+_INGAT_LOGIN_ANAK = "Kalau orang tua itu tahu sandi anak, setel ulang sandi login anak di tab Login."
 PESAN = {
     "ortu-sambung": "Anak tersambung ke akun orang tua.",
-    "ortu-lepas": "Sambungan akun orang tua dilepas.",
+    "ortu-lepas": "Sambungan akun orang tua dilepas. Anak keluar dari semua perangkat. " + _INGAT_LOGIN_ANAK,
     "ortu-nomor": "Nomor WhatsApp akun orang tua diganti.",
-    "ortu-hapus": "Akun orang tua dihapus. Data belajar dan akun anak tetap.",
+    "ortu-hapus": "Akun orang tua dihapus. Data belajar dan akun anak tetap. " + _INGAT_LOGIN_ANAK,
 }
+KABAR_SANDI = "Sandi akun orang tua %s sudah disetel ulang."
+KABAR_SAMBUNG_SANDI = "Anak tersambung. Sandi akun orang tua %s disetel ulang. Kirim sandi baru ke nomor itu."
 PERINGATAN_TANPA_MURID = ("Anak ini belum punya login murid aktif, jadi belum akan tampil di akun orang tua. "
                           "Buat login murid di tab Login.")
+PERINGATAN_SANDI_SAMBUNG = ("Sandi akun ini akan disetel ulang, karena belum pasti pendaftarnya pemilik nomor itu. "
+                            "Kirim sandi baru hanya ke nomor WhatsApp yang sudah Anda cocokkan.")
 KONFIRMASI_LEPAS = ("Lepas %s dari akun orang tua %s? Anak ini tidak lagi tampil di akun itu dan halaman orang tua "
-                    "di akun anak terbuka lagi. Data belajar, pesanan, dan login anak tidak berubah.")
+                    "di akun anak terbuka lagi. Anak keluar dari semua perangkat. Data belajar, pesanan, dan sandi login "
+                    "anak tidak berubah.")
 KONFIRMASI_SANDI = ("Setel ulang sandi akun orang tua %s? Sandi lama langsung tidak berlaku dan sesi masuk orang tua "
                     "di akun itu keluar. Sandi baru tampil sekali.")
 KONFIRMASI_HAPUS = ("Hapus akun orang tua %s? %d anak dilepas dari akun ini, nomor login dan PIN dihapus, dan orang "
-                    "tua tidak bisa masuk lagi. Data belajar, pesanan, dan akun murid anak tetap. "
+                    "tua tidak bisa masuk lagi. Anak keluar dari semua perangkat; data belajar, pesanan, dan akun murid "
+                    "tetap. "
                     "Tidak bisa dibatalkan.")
 PENERIMA = admin_akses_dialog.Penerima(
     "Salin pesan untuk orang tua", "Akun", "Halo Ayah/Bunda, ini sandi baru akun orang tua Jagomat.",
@@ -114,15 +121,16 @@ def tersambung(data: Sambungan, hidden: Callable[[str], str]) -> str:
 
 
 def tinjauan_sambung(nama_anak: str, nomor_samar: str, anak_lain: int, alasan: str, hidden_lengkap: str,
-                     kembali: str) -> str:
+                     kembali: str, *, sandi_disetel: bool) -> str:
     """Langkah kedua: ringkasan sebelum menyambungkan. `hidden_lengkap` = csrf dan tinjauan aksi sambung."""
+    peringatan = '<p class="admin-catatan">%s</p>' % e(PERINGATAN_SANDI_SAMBUNG) if sandi_disetel else ""
     rincian = _rincian((("Anak", nama_anak), ("Nomor akun orang tua", nomor_samar),
                         ("Sudah ada di akun itu", "%d anak lain" % anak_lain), ("Alasan", alasan)))
     return ('<section class="admin-kartu"><h2>Tinjau sambungan akun orang tua</h2>%s'
             '<p class="admin-meta">Pastikan nomor ini milik orang tua anak tersebut. Sesudah tersambung, halaman '
-            'orang tua di akun anak ditutup dan dipakai dari akun orang tua.</p>'
+            'orang tua di akun anak ditutup dan dipakai dari akun orang tua.</p>%s'
             '<div class="admin-form-pendek"><form method="post" action="%ssambung">%s'
             '<input type="hidden" name="alasan" value="%s">%s'
             '<button class="admin-tombol" type="submit">Sambungkan</button></form></div>'
             '<p><a class="admin-tautan" href="%s">Batal</a></p></section>'
-            % (rincian, RUTE_DASAR, hidden_lengkap, e(alasan), vp.SANDI, e(kembali)))
+            % (rincian, peringatan, RUTE_DASAR, hidden_lengkap, e(alasan), vp.SANDI, e(kembali)))

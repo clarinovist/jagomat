@@ -51,6 +51,8 @@ Catatan:
   hanya berlaku di sesi mode anak yang dibukanya sendiri; login anak di HP lain wajib sandi orang tua.
 - **Alat admin akun orang tua** (tab Orang tua di detail anak, POST `/admin/siswa/ortu/…`): sambung, lepas, setel ulang sandi,
   ganti nomor, hapus akun. Hanya akun berperan `orang_tua`; wajib alasan dan sandi admin, nomor tampil tersamar, berjejak.
+  Sambungan pertama ke nomor yang belum terbukti menyetel ulang sandi akun itu (pendaftaran tidak memeriksa pemilik nomor);
+  sandi baru dikirim ke nomornya. Lepas dan hapus akun mengeluarkan anak dari semua perangkat; sandi login anak tetap.
 - Tautan `/ortu/<token>` membuka halaman baca-saja yang sama; bila PIN tirai terpasang, tautan meminta PIN.
 - **Contoh soal "Sering salah"** (keputusan Pemilik 7 Des 2026) di kartu Persiapan lomba: soal BARU per jenis yang
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya
