@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import harian_langganan_dasar as h
+import pembayaran_lanjutan as pl
 import pesanan_dasar as d
 from schema_transfer import KODE_MAKS, KODE_MIN, MAKS_BUKTI
 
@@ -85,8 +86,9 @@ def fakta_order(kon, order_id: str) -> Fakta:
                                          (order_id,)).fetchone())
     menunggu = terakhir is not None and (putusan is None or terakhir > putusan["bukti_hingga_id"])
     direfund = kon.execute("SELECT 1 FROM lombapaket_refund WHERE order_id=?", (order_id,)).fetchone() is not None
-    return Fakta(lunas, putusan["keputusan"] if putusan else None, putusan["alasan"] if putusan else None,
-                 terakhir, jumlah, menunggu, direfund)
+    return pl.warisi(kon, pl.LEDGER_LOMBA, order_id, Fakta(
+        lunas, putusan["keputusan"] if putusan else None, putusan["alasan"] if putusan else None,
+        terakhir, jumlah, menunggu, direfund))
 
 
 def status_dari(order, fakta: Fakta, kini: str) -> str:

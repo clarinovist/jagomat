@@ -21,12 +21,14 @@ import admin_pola
 import admin_verifikasi_pages as vp
 import alasan_tolak
 import paket_belajar_katalog as k
+import pembayaran_lanjutan as pl
 from pesanan_transfer_pages import rupiah
 
 HASIL_SETUJU = "kelas_setuju"
 HASIL_TOLAK = "kelas_tolak"
 PESAN_HASIL = {HASIL_SETUJU: "Bukti disetujui. Paket langsung aktif.",
-               HASIL_TOLAK: "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka."}
+               HASIL_TOLAK: "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka.",
+               HASIL_TOLAK + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS}
 
 RUTE = "/admin/kelas"
 RUTE_VERIFIKASI = RUTE + "/verifikasi"
@@ -47,8 +49,7 @@ JUDUL_PESERTA = "Peserta paket aktif"
 COPY_PESERTA_KOSONG = "Belum ada paket aktif."
 COPY_KONFIRMASI_SETUJUI = ("Setujui transfer ini? Paket aktif bila semua syaratnya terpenuhi (termasuk deposit Peta). "
                           "Keputusan tidak dapat dibatalkan.")
-COPY_KONFIRMASI_TOLAK = ("Tolak bukti ini? Orang tua akan melihat bahwa bukti ditolak dan dapat mengunggah ulang "
-                         "selama waktu pembayaran terbuka.")
+COPY_KONFIRMASI_TOLAK = vp.COPY_KONFIRMASI_TOLAK
 COPY_CATATAN_NOMINAL = ("Cocokkan nominal di mutasi rekening dengan angka di atas sampai tiga digit terakhir. Hanya "
                         "bukti yang Anda lihat di halaman ini yang akan diputuskan; bila ada bukti baru, buka ulang.")
 COPY_GALAT_KONFLIK = ("Bukti ini tidak sedang menunggu verifikasi, sudah diputuskan, atau ada bukti baru sejak Anda "

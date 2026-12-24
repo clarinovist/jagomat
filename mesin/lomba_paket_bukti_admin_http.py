@@ -23,6 +23,7 @@ import lomba_paket_bukti_admin_pages as ui
 import lomba_paket_dasar as dasar
 import lomba_paket_putusan as putusan
 import nominal_kembar
+import pembayaran_lanjutan
 import pesanan
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
@@ -133,12 +134,14 @@ def _putuskan(penangan, principal, jalur: str) -> None:
         aksi.wajib_field(data, alasan_tolak.FIELD_WAJIB, opsional=alasan_tolak.FIELD_OPSIONAL)
     alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = dasar.periksa_order_id(tinjauan["data"].get("target_id")), harian._bukti_dilihat(tinjauan)
+    kode = ui.HASIL_SETUJU
     with database.buka() as kon:
         if setuju:
             putusan.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(), bukti_dilihat=dilihat)
         else:
-            putusan.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(), bukti_dilihat=dilihat)
-    h._redirect(penangan, "%s&hasil=%s" % (ui.RUTE_KOTAK_MASUK, ui.HASIL_SETUJU if setuju else ui.HASIL_TOLAK))
+            kode = pembayaran_lanjutan.kode_tolak(ui.HASIL_TOLAK, putusan.tolak(
+                kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(), bukti_dilihat=dilihat))
+    h._redirect(penangan, "%s&hasil=%s" % (ui.RUTE_KOTAK_MASUK, kode))
 
 
 def tangani_post(penangan, jalur) -> bool:

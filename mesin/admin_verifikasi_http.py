@@ -41,6 +41,7 @@ import alasan_tolak
 import bukti_berkas
 import nama_akun as nama_akun_mod
 import nominal_kembar
+import pembayaran_lanjutan
 import pesanan
 import pesanan_admin_transfer as pat
 import pesanan_alur as alur
@@ -57,7 +58,7 @@ HASIL_SETUJU = "verifikasi_setuju"
 HASIL_TOLAK = "verifikasi_tolak"
 MAKS_DIGIT_ID = 12
 CSP_BUKTI = "default-src 'none'; sandbox"
-_HASIL_DETAIL = frozenset({HASIL_SETUJU, HASIL_TOLAK})
+_HASIL_DETAIL = frozenset({HASIL_SETUJU, HASIL_TOLAK, HASIL_TOLAK + pembayaran_lanjutan.AKHIRAN_HABIS})
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 
 
@@ -292,6 +293,13 @@ def _tujuan_setelah_putusan(order_id: str, hasil: str) -> str:
     return "%s?order=%s&hasil=%s" % (RUTE_VERIFIKASI, berikut, hasil)
 
 
+def _tolak(kon, order_id: str, admin_id: str, alasan: str, dilihat) -> str:
+    """Tolak bukti; mengembalikan kode hasil yang jujur (ada atau tidak ada perpanjangan 24 jam)."""
+    hasil = pesanan_transfer.tolak(kon, order_id, admin_id, alasan, alur.waktu_sekarang(),
+                                   bukti_terakhir_id=dilihat)
+    return pembayaran_lanjutan.kode_tolak(HASIL_TOLAK, hasil)
+
+
 def _putuskan(penangan, principal, jalur: str) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, _AKSI_POST[jalur])
     setuju = jalur == RUTE_SETUJUI
@@ -299,16 +307,16 @@ def _putuskan(penangan, principal, jalur: str) -> None:
     aksi.wajib_field(data, wajib, opsional=opsional)
     alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = aksi.order_dari_tinjauan(tinjauan), _bukti_dilihat(tinjauan)
+    kode = HASIL_SETUJU
     with pesanan_transfer.buka(h._path_admin(), tulis_data=True) as kon:
         if setuju:
             pesanan_transfer.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(),
                                      bukti_terakhir_id=dilihat)
         else:
-            pesanan_transfer.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
-                                   bukti_terakhir_id=dilihat)
+            kode = _tolak(kon, order_id, principal.id_akun, alasan, dilihat)
     if setuju:
         peta_otomatis.setelah_lunas(order_id)  # ledger sudah commit; galat pemicu tidak menggagalkan persetujuan
-    h._redirect(penangan, _tujuan_setelah_putusan(order_id, HASIL_SETUJU if setuju else HASIL_TOLAK))
+    h._redirect(penangan, _tujuan_setelah_putusan(order_id, kode))
 
 
 def tangani_post(penangan, jalur) -> bool:

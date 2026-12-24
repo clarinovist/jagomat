@@ -20,6 +20,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 import admin_labels as L
 import admin_pola
 import alasan_tolak
+import pembayaran_lanjutan as pl
 from admin_komponen import e
 from admin_pesanan_pages import COPY_STATUS, RUTE, KELAS_BADGE
 from pesanan_transfer_pages import rupiah
@@ -44,9 +45,7 @@ COPY_KONFIRMASI_SETUJUI = (
     "Setujui transfer ini? Pesanan menjadi lunas dan keputusan tidak dapat dibatalkan; hanya catatan refund "
     "yang dapat ditambahkan sesudahnya."
 )
-COPY_KONFIRMASI_TOLAK = (
-    "Tolak bukti ini? Guru akan melihat alasannya dan dapat mengunggah ulang selama waktu pembayaran terbuka."
-)
+COPY_KONFIRMASI_TOLAK = pl.COPY_KONFIRMASI_TOLAK
 COPY_NOMINAL_KEMBAR = (
     "Nominal ini juga dipakai tagihan lain yang belum selesai. Cocokkan nama pengirim, waktu transfer, dan "
     "detail order sebelum menyetujui; nominal yang sama bisa berasal dari dua produk berbeda."
@@ -66,6 +65,7 @@ COPY_CATATAN_NOMINAL = (
 COPY_LANJUT = {
     "verifikasi_setuju": "Transfer sebelumnya disetujui. Ini transfer berikutnya.",
     "verifikasi_tolak": "Transfer sebelumnya ditolak. Ini transfer berikutnya.",
+    "verifikasi_tolak" + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS + " Ini transfer berikutnya.",
 }
 COPY_RINGKAS_TOLAK = "Tolak bukti…"
 JUMLAH_DIGIT_UNIK = 3

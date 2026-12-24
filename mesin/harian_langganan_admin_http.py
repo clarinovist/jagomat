@@ -43,6 +43,7 @@ import harian_langganan_berkas as berkas
 import harian_langganan_dasar as dasar
 import harian_langganan_putusan as putusan
 import nominal_kembar
+import pembayaran_lanjutan
 import pesanan
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
@@ -76,7 +77,7 @@ def _get_antrean(penangan, principal) -> None:
     """`/admin/langganan` lama: 303 ke Kotak masuk dengan filter jenis Latihan Harian (banner `?hasil=` ikut)."""
     try:
         hasil = h._query(penangan, diizinkan={"hasil"}).get("hasil")
-        if hasil is not None and hasil not in (ui.HASIL_SETUJU, ui.HASIL_TOLAK):
+        if hasil is not None and hasil not in ui.COPY_HASIL:
             raise ValueError("hasil tidak sah")
     except ValueError:
         return h._tidak_ada(penangan)
@@ -209,13 +210,14 @@ def _putuskan(penangan, principal, jalur: str) -> None:
     aksi.wajib_field(data, wajib, opsional=opsional)
     alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = _order_dari_tinjauan(tinjauan), _bukti_dilihat(tinjauan)
+    kode = ui.HASIL_SETUJU
     with database.buka() as kon:
         if setuju:
             putusan.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(), bukti_dilihat=dilihat)
         else:
-            putusan.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
-                          bukti_dilihat=dilihat)
-    h._redirect(penangan, _alamat_kotak_masuk(ui.HASIL_SETUJU if setuju else ui.HASIL_TOLAK))
+            kode = pembayaran_lanjutan.kode_tolak(ui.HASIL_TOLAK, putusan.tolak(
+                kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(), bukti_dilihat=dilihat))
+    h._redirect(penangan, _alamat_kotak_masuk(kode))
 
 
 def tangani_post(penangan, jalur) -> bool:

@@ -16,7 +16,7 @@ atau sha256). Waktu tetap UTC naif seperti ledger; renderer menampilkannya dalam
 """
 from __future__ import annotations
 
-from typing import Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_pembayaran_semua as semua
 import database
@@ -28,6 +28,7 @@ import kelas_putusan
 import kelas_store
 import lomba_paket_dasar as ld
 import lomba_paket_putusan
+import pembayaran_lanjutan as pl
 import pengembalian_kelas
 import pesanan
 import pesanan_admin_order
@@ -53,12 +54,15 @@ LABEL_KEDALUWARSA = "Kedaluwarsa"
 LABEL_REFUND = "Pengembalian dana dicatat"
 LABEL_MENUNGGU_KEPUTUSAN = "Menunggu keputusan admin"
 LABEL_MENUNGGU_BAYAR = "Menunggu pembayaran"
-KETERANGAN_DIBUAT = "batas bayar %d jam" % d.KEDALUWARSA_JAM
+KETERANGAN_DIBUAT = "batas bayar %d jam"
 KETERANGAN_SETUJU = "paket aktif"
-KETERANGAN_KEDALUWARSA = "lewat %d jam tanpa bukti" % d.KEDALUWARSA_JAM
+KETERANGAN_KEDALUWARSA = "lewat %d jam tanpa bukti"
+KETERANGAN_KEDALUWARSA_DITOLAK = "lewat %d jam, bukti ditolak"  # bukti yang menunggu tidak pernah kedaluwarsa
 KETERANGAN_MENUNGGU_BAYAR = "batas bayar"
 NADA_MERAH = "merah"
 NADA_ABU = "abu"
+# (jam bayar saat tagihan dibuat, jam bayar tenggat yang berlaku sekarang)
+JAM_BAWAAN = (d.KEDALUWARSA_JAM, d.KEDALUWARSA_JAM)
 
 
 def jenis_dari_kode(kode) -> Optional[str]:
@@ -145,9 +149,15 @@ def _menunggu(status: str, kedaluwarsa) -> Optional[dict]:
     return None
 
 
-def _keterangan_dibuat(nominal) -> str:
+def _keterangan_dibuat(nominal, jam: int) -> str:
     """"Rp… · batas bayar 72 jam" (mockup); nominal belum tercatat = hanya batas bayar."""
-    return "%s · %s" % (rupiah(nominal), KETERANGAN_DIBUAT) if nominal else KETERANGAN_DIBUAT
+    batas = KETERANGAN_DIBUAT % jam
+    return "%s · %s" % (rupiah(nominal), batas) if nominal else batas
+
+
+def _jam_order(kon, ledger: str, kode: str) -> int:
+    """Jam bayar satu order: order lanjutan sesudah penolakan hanya `JAM_LANJUTAN`."""
+    return d.KEDALUWARSA_JAM if pl.alasan_warisan(kon, ledger, kode) is None else pl.JAM_LANJUTAN
 
 
 def _langkah_satu_putusan(keputusan: Mapping, nomor: Optional[int]) -> dict:
@@ -164,15 +174,17 @@ def _langkah_putusan(bukti: Sequence[Mapping], keputusan: Sequence[Mapping]) -> 
     return [_langkah_satu_putusan(k, nomor) for k, nomor in zip(keputusan or (), bernomor)]
 
 
-def _langkah(dibuat, bukti, keputusan, kedaluwarsa, status: str, refund: bool = False, nominal=None) -> tuple:
+def _langkah(dibuat, bukti, keputusan, kedaluwarsa, status: str, refund: bool = False, nominal=None,
+             jam: Tuple[int, int] = JAM_BAWAAN) -> tuple:
     """Garis waktu "Perjalanan": hanya langkah yang datanya ada, terurut waktu; langkah tanpa waktu di ujung."""
-    langkah = [_baris(LABEL_JUDUL, dibuat, _keterangan_dibuat(nominal))]
+    langkah = [_baris(LABEL_JUDUL, dibuat, _keterangan_dibuat(nominal, jam[0]))]
     langkah.extend(_baris(LABEL_BUKTI % b["nomor"], b["waktu"], LABEL_MIME.get(b.get("mime") or "", "")) for b in bukti)
     langkah.extend(_langkah_putusan(bukti, keputusan or ()))
     if refund:
         langkah.append(_baris(LABEL_REFUND, None, nada=NADA_MERAH))
     if status == semua.S_KEDALUWARSA:
-        langkah.append(_baris(LABEL_KEDALUWARSA, kedaluwarsa, KETERANGAN_KEDALUWARSA, NADA_MERAH))
+        keterangan = KETERANGAN_KEDALUWARSA_DITOLAK if bukti else KETERANGAN_KEDALUWARSA
+        langkah.append(_baris(LABEL_KEDALUWARSA, kedaluwarsa, keterangan % jam[1], NADA_MERAH))
     menunggu = _menunggu(status, kedaluwarsa)
     if menunggu is not None:
         langkah.append(menunggu)
@@ -186,6 +198,7 @@ def _peta(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
         if detail is None:
             return None
         transfer = pat.detail(kon, kode, sekarang_iso) or {}
+        jam_akhir = pl.JAM_LANJUTAN if pl.jendela_peta_lanjutan(kon, kode) else d.KEDALUWARSA_JAM
         baris = kon.execute("SELECT siswa_id FROM pesanan_order WHERE order_id=?", (kode,)).fetchone()
     status = semua.status_seragam(semua.JENIS_PETA, detail["status"])
     bukti = _bukti(transfer.get("bukti"), semua.JENIS_PETA, kode, transfer.get("keputusan"))
@@ -196,8 +209,9 @@ def _peta(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "dibuat": detail["dibuat"], "kedaluwarsa": detail["kedaluwarsa"], "bukti": bukti,
             "keputusan": keputusan, "purna": detail["purna"],
             "langkah": _langkah(detail["dibuat"], bukti, keputusan, detail["kedaluwarsa"], status,
-                                refund=detail["status"] == d.STATUS_DIREFUND, nominal=detail["nominal"]),
-            "bisa_refund": detail["status"] in d.STATUS_BISA_REFUND}
+                                refund=detail["status"] == d.STATUS_DIREFUND, nominal=detail["nominal"],
+                                jam=(d.KEDALUWARSA_JAM, jam_akhir)),
+            "jam_bayar": jam_akhir, "bisa_refund": detail["status"] in d.STATUS_BISA_REFUND}
 
 
 def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
@@ -207,6 +221,7 @@ def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
             return None
         order = kon.execute("SELECT dibuat,kedaluwarsa,rupiah FROM harian_order WHERE id=?", (kode,)).fetchone()
         refund = harian_refund.baca(kon, kode)
+        jam = _jam_order(kon, pl.LEDGER_HARIAN, kode)
     status = semua.status_seragam(semua.JENIS_HARIAN, detail["status"])
     bukti = _bukti(detail["bukti"], semua.JENIS_HARIAN, kode, detail["keputusan"])
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
@@ -217,7 +232,9 @@ def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
             "refund_nominal": (refund or {}).get("nominal"),
             "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, nominal=detail["nominal"]),
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, nominal=detail["nominal"],
+                                jam=(jam, jam)),
+            "jam_bayar": jam,
             # Refund hanya untuk order lunas yang belum direfund (status mentah = aktif).
             "bisa_refund": detail["status"] == hd.STATUS_AKTIF}
 
@@ -230,6 +247,7 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
         order = kon.execute("SELECT dibuat,kedaluwarsa FROM kelas_order WHERE id=?", (kode,)).fetchone()
         tagihan = pengembalian_kelas.tagihan_refund_kelas(kon, kode) or {}
         refund = pengembalian_kelas.baca_refund_kelas(kon, kode)
+        jam = _jam_order(kon, pl.LEDGER_KELAS, kode)
     # Refund kelas hanya catatan uang: paket tetap aktif, tetapi tampilan tagihan memakai label refund (sama dengan
     # daftar Pembayaran) supaya baris "Uang kembali" tampil dan tagihan tidak terbaca lunas biasa.
     mentah = d.STATUS_DIREFUND if refund is not None else detail["status"]
@@ -241,8 +259,8 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "nominal": detail["total"], "status": status, "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
             "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, refund=refund is not None,
-                                nominal=detail["total"]),
-            "status_mentah": mentah, "rupiah": tagihan.get("tagihan"),
+                                nominal=detail["total"], jam=(jam, jam)),
+            "jam_bayar": jam, "status_mentah": mentah, "rupiah": tagihan.get("tagihan"),
             "refund_nominal": (refund or {}).get("nominal"),
             # Refund hanya catatan uang: paket tetap aktif sesudahnya, jadi gerbangnya juga "belum ada catatan refund".
             "bisa_refund": detail["status"] == kd.STATUS_AKTIF and refund is None}
@@ -254,6 +272,7 @@ def _lomba(kode: str, sekarang_iso: str) -> Optional[dict]:
         if detail is None:
             return None
         direfund = detail["status"] == ld.STATUS_DIREFUND
+        jam = _jam_order(kon, pl.LEDGER_LOMBA, kode)
     status = semua.status_seragam(semua.JENIS_LOMBA, detail["status"])
     bukti = _bukti(detail["bukti"], semua.JENIS_LOMBA, kode, detail["keputusan"])
     return {"jenis": semua.JENIS_LOMBA, "order_id": kode, "siswa_id": detail["siswa_id"],
@@ -263,7 +282,8 @@ def _lomba(kode: str, sekarang_iso: str) -> Optional[dict]:
             "dibuat": detail["dibuat"], "kedaluwarsa": detail["kedaluwarsa"],
             "bukti": bukti, "keputusan": detail["keputusan"],
             "langkah": _langkah(detail["dibuat"], bukti, detail["keputusan"], detail["kedaluwarsa"], status,
-                                refund=direfund, nominal=detail["nominal"]),
+                                refund=direfund, nominal=detail["nominal"], jam=(jam, jam)),
+            "jam_bayar": jam,
             "bisa_refund": detail["status"] == ld.STATUS_LUNAS}
 
 

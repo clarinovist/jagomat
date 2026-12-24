@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import pesanan_dasar as d
+from pembayaran_lanjutan import AWALAN_OPERASI_PETA
 import pesanan_jendela as jd
 import pesanan_status as st
 import pesanan_transfer as tf
@@ -46,8 +47,9 @@ def _jumlah_bukti(kon, order_id) -> int:
 
 def _alasan_tolak(kon, order_id, urutan) -> Optional[str]:
     baris = kon.execute(
-        "SELECT alasan FROM transfer_verifikasi WHERE order_id=? AND urutan=? AND keputusan='tolak' "
-        "ORDER BY id DESC LIMIT 1", (order_id, urutan)).fetchone()
+        "SELECT v.alasan FROM transfer_verifikasi v JOIN pesanan_jendela j ON j.order_id=v.order_id "
+        "WHERE v.order_id=? AND j.urutan=? AND v.keputusan='tolak' AND (v.urutan=j.urutan OR j.operasi_id=?||v.id) "
+        "ORDER BY v.id DESC LIMIT 1", (order_id, urutan, AWALAN_OPERASI_PETA)).fetchone()
     return None if baris is None else baris["alasan"]
 
 

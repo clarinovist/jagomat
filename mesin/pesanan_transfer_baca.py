@@ -15,6 +15,8 @@ Fakta (semuanya diturunkan, tidak disimpan):
 """
 from __future__ import annotations
 
+from pembayaran_lanjutan import AWALAN_OPERASI_PETA
+
 BUKTI_MENUNGGU = "menunggu"
 BUKTI_DITOLAK = "ditolak"
 
@@ -26,10 +28,12 @@ _SQL_ADA = {
         "EXISTS(SELECT 1 FROM transfer_bukti tb WHERE tb.order_id=o.order_id AND tb.id>"
         "COALESCE((SELECT MAX(tv.bukti_hingga_id) FROM transfer_verifikasi tv "
         "WHERE tv.order_id=o.order_id),0))"),
+    # Tolak di jendela terbaru, atau jendela terbaru adalah lanjutan yang dibuka oleh penolakan itu.
     "ditolak": (
-        "EXISTS(SELECT 1 FROM transfer_verifikasi tv WHERE tv.order_id=o.order_id "
-        "AND tv.keputusan='tolak' AND tv.urutan="
-        "(SELECT MAX(tj.urutan) FROM pesanan_jendela tj WHERE tj.order_id=o.order_id))"),
+        "EXISTS(SELECT 1 FROM transfer_verifikasi tv JOIN pesanan_jendela tj ON tj.order_id=tv.order_id "
+        "WHERE tv.order_id=o.order_id AND tv.keputusan='tolak' AND tj.urutan="
+        "(SELECT MAX(tm.urutan) FROM pesanan_jendela tm WHERE tm.order_id=o.order_id) "
+        "AND (tv.urutan=tj.urutan OR tj.operasi_id='%s'||tv.id))" % AWALAN_OPERASI_PETA),
 }
 _SQL_DIUNGGAH = "(SELECT MAX(tu.diunggah) FROM transfer_bukti tu WHERE tu.order_id=o.order_id)"
 _SQL_NETRAL = {"lunas": "0", "direfund": "0", "menunggu": "0", "bukti": "NULL", "diunggah": "NULL"}

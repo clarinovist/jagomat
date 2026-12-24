@@ -22,6 +22,7 @@ from typing import Optional
 
 import kelas_dasar as k
 import kelas_status as ks
+import pembayaran_lanjutan_buka as lanjut
 import pesanan_dasar as d
 import purna
 
@@ -185,6 +186,7 @@ def setujui(kon, order_id, admin_id, sekarang, *, bukti_dilihat) -> dict:
 def tolak(kon, order_id, admin_id, alasan, sekarang, *, bukti_dilihat) -> dict:
     """Tolak bukti dengan `alasan` wajib; status jadi `ditolak` (unggah ulang boleh selama jendela terbuka).
 
+    Jendela sudah lewat: order ini kedaluwarsa dan, bila bisa, dibuka order lanjutan 24 jam (`lanjutan` True).
     Deposit TIDAK disentuh (belum dipakai); tagihan yang ditolak dan kedaluwarsa melepas deposit untuk tagihan baru.
     """
     _validasi_keputusan(kon, order_id, admin_id, bukti_dilihat)
@@ -194,4 +196,5 @@ def tolak(kon, order_id, admin_id, alasan, sekarang, *, bukti_dilihat) -> dict:
         order, fakta = _masuk_keputusan(kon, order_id, bukti_dilihat, kini)
         verifikasi_id = _tulis_verifikasi(kon, order, fakta, admin_id, k.KEPUTUSAN_TOLAK, bersih, kini)
         status = ks.status_dari(order, ks.fakta_order(kon, order_id), kini)
-        return {"status": status, "verifikasi_id": verifikasi_id, "baru": True}
+        dibuka = lanjut.buka_kelas(kon, order_id, verifikasi_id, kini)
+        return {"status": status, "verifikasi_id": verifikasi_id, "baru": True, "lanjutan": dibuka}

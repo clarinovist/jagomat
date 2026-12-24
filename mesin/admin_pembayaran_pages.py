@@ -19,6 +19,7 @@ import admin_labels as L
 import admin_pembayaran_semua as S
 import admin_pola
 import admin_tagihan_pages as tagihan_pages
+import pembayaran_lanjutan as pl
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
 
@@ -79,6 +80,8 @@ COPY_HASIL = {
     "verifikasi_tolak": "Bukti transfer ditolak. Orang tua dapat mengunggah ulang.",
     "kelas_setuju": "Bukti transfer disetujui. Keputusan sudah dicatat.",
     "kelas_tolak": "Bukti transfer ditolak. Orang tua dapat mengunggah ulang.",
+    "verifikasi_tolak" + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS,
+    "kelas_tolak" + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS,
 }
 KODE_HASIL = frozenset(COPY_HASIL)
 

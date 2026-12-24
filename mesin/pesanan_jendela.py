@@ -57,9 +57,9 @@ def kunci_ulang(order_id, urutan):
     return PREFIX_KUNCI_ULANG + hashlib.sha256(bahan).hexdigest()[:32]
 
 
-def sisipkan_jendela(kon, *, order_id, urutan, idempotency_key, operasi_id, dibuat):
-    """Tulis satu jendela (kedaluwarsa = dibuat + KEDALUWARSA_JAM); hanya dalam transaksi tulis."""
-    kedaluwarsa = d.tambah_jam(dibuat, d.KEDALUWARSA_JAM)
+def sisipkan_jendela(kon, *, order_id, urutan, idempotency_key, operasi_id, dibuat, jam=d.KEDALUWARSA_JAM):
+    """Tulis satu jendela (kedaluwarsa = dibuat + `jam`); hanya dalam transaksi tulis."""
+    kedaluwarsa = d.tambah_jam(dibuat, jam)
     kon.execute(
         "INSERT INTO pesanan_jendela(order_id,urutan,idempotency_key,operasi_id,dibuat,kedaluwarsa) "
         "VALUES(?,?,?,?,?,?)", (order_id, urutan, idempotency_key, operasi_id, dibuat, kedaluwarsa))

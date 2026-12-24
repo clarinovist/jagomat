@@ -27,7 +27,8 @@ COPY_JUDUL = "Tagihan · %s"
 COPY_ANAK_KOSONG = "Anak tidak tercatat"
 COPY_BUKTI_KOSONG = "Belum ada bukti diunggah."
 COPY_KEDALUWARSA = ("Lewat batas bayar %d jam tanpa bukti. Tagihan ini tidak bisa diaktifkan lagi; "
-                   "orang tua membuat tagihan baru dari halaman orang tua." % dasar.KEDALUWARSA_JAM)
+                   "orang tua membuat tagihan baru dari halaman orang tua.")
+COPY_KEDALUWARSA_DITOLAK = "Lewat batas bayar %d jam dan buktinya ditolak. Tagihan ini tidak bisa diaktifkan lagi."
 KELAS_AKSI_BUKTI = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
 COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
@@ -236,29 +237,31 @@ def tab_bagian(kode: str, aktif: str, jumlah_bukti: int) -> str:
     return admin_pola.tab_baris(LABEL_TAB, butir)
 
 
-def catatan_kedaluwarsa(status: str) -> str:
+def catatan_kedaluwarsa(status: str, jam_bayar: int = dasar.KEDALUWARSA_JAM, *, ada_bukti: bool = False) -> str:
     """Paragraf catatan untuk tagihan yang sudah kedaluwarsa (mockup); status lain tidak punya catatan ini."""
     if status != dasar.STATUS_KEDALUWARSA:
         return ""
-    return '<p class="admin-catatan">%s</p>' % e(COPY_KEDALUWARSA)
+    copy = COPY_KEDALUWARSA_DITOLAK if ada_bukti else COPY_KEDALUWARSA
+    return '<p class="admin-catatan">%s</p>' % e(copy % jam_bayar)
 
 
 def _isi_tab(aktif: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
-             bahaya_html: str, status: str) -> str:
+             bahaya_html: str, status: str, jam_bayar: int) -> str:
     """Isi satu tab. Catatan kedaluwarsa dan zona bahaya (pengembalian dana) hanya menempel di tab Ringkasan."""
     if aktif == TAB_BUKTI:
         return bukti(daftar_bukti)
     if aktif == TAB_PERJALANAN:
         return perjalanan(langkah)
-    return ringkasan(pasangan_ringkasan) + catatan_kedaluwarsa(status) + (bahaya_html or "")
+    return (ringkasan(pasangan_ringkasan) + catatan_kedaluwarsa(status, jam_bayar, ada_bukti=bool(daftar_bukti))
+            + (bahaya_html or ""))
 
 
 def halaman(*, kode: str, status: str, label_status: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping],
             langkah: Sequence[Mapping], tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "",
-            umpan_html: str = "") -> str:
+            umpan_html: str = "", jam_bayar: int = dasar.KEDALUWARSA_JAM) -> str:
     """Isi satu halaman detail tagihan: chip dan aksi, banner hasil aksi, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan).
 
     Jejak, judul, dan subjudul ditulis frame admin oleh pemanggil (satu h1 per halaman)."""
     aktif = tab_dari(tab)
     return (kepala_aksi(status, label_status, aksi_html) + umpan_html + tab_bagian(kode, aktif, len(daftar_bukti))
-            + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html, status))
+            + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html, status, jam_bayar))

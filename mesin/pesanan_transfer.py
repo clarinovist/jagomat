@@ -30,6 +30,7 @@ import secrets
 import sqlite3
 import unicodedata
 
+import pembayaran_lanjutan_buka as lanjut
 import pesanan_dasar as d
 import pesanan_refund_aturan as ra
 import pesanan_status as st
@@ -313,7 +314,10 @@ def _putuskan(kon, order_id, admin_id, keputusan, alasan, sekarang, bukti_terakh
         if st.status_dari_db(kon, order, kini) != d.STATUS_MENUNGGU_VERIFIKASI:
             raise d.PesananKonflik("pesanan tidak menunggu verifikasi")
         putusan_id = _tulis_putusan(kon, order, admin_id, keputusan, alasan, kini, bukti_terakhir_id)
-        return {"status": st.status_dari_db(kon, order, kini), "verifikasi_id": putusan_id}
+        dibuka = {}
+        if keputusan == KEPUTUSAN_TOLAK:
+            dibuka = {"lanjutan": lanjut.buka_peta(kon, order_id, putusan_id, kini)}
+        return {"status": st.status_dari_db(kon, order, kini), "verifikasi_id": putusan_id, **dibuka}
 
 
 def setujui(kon, order_id, admin_id, sekarang, *, bukti_terakhir_id=None):
@@ -333,8 +337,9 @@ def setujui(kon, order_id, admin_id, sekarang, *, bukti_terakhir_id=None):
 def tolak(kon, order_id, admin_id, alasan, sekarang, *, bukti_terakhir_id=None):
     """Admin menolak bukti dengan `alasan` wajib (1..BATAS_ALASAN, tanpa karakter kontrol).
 
-    Status menjadi `ditolak` (boleh unggah ulang selama jendela terbuka). Syarat status
-    sama dengan :func:`setujui` (termasuk `bukti_terakhir_id`). Mengembalikan {status, verifikasi_id}.
+    Status menjadi `ditolak` (boleh unggah ulang selama jendela terbuka). Jendela sudah lewat: dibuka jendela
+    lanjutan 24 jam bertagihan sama bila bisa (`lanjutan` True). Syarat status sama dengan :func:`setujui`
+    (termasuk `bukti_terakhir_id`). Mengembalikan {status, verifikasi_id, lanjutan}.
     """
     return _putuskan(kon, order_id, admin_id, KEPUTUSAN_TOLAK, _alasan_sah(alasan), sekarang,
                      bukti_terakhir_id)

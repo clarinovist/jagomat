@@ -17,6 +17,7 @@ from typing import Optional
 import harian_langganan_akses
 import harian_langganan_dasar as h
 import harian_langganan_store as store
+import pembayaran_lanjutan_buka as lanjut
 import pesanan_dasar as d
 import schema_harian_langganan as sk
 
@@ -157,8 +158,11 @@ def _putuskan(kon, order_id, admin_id, keputusan, alasan, sekarang, bukti_diliha
         if store.status_dari(order, fakta, kini) != h.STATUS_MENUNGGU:
             raise h.LanggananKonflik("order tidak menunggu verifikasi")
         putusan_id = _tulis_putusan(kon, order, fakta, admin_id, keputusan, alasan, kini, bukti_dilihat)
-        return {"status": store.status_dari(order, store.fakta_order(kon, order_id), kini),
-                "verifikasi_id": putusan_id}
+        hasil = {"status": store.status_dari(order, store.fakta_order(kon, order_id), kini),
+                 "verifikasi_id": putusan_id}
+        if keputusan != h.KEPUTUSAN_TOLAK:
+            return hasil
+        return {**hasil, "lanjutan": lanjut.buka_harian(kon, order_id, putusan_id, kini)}
 
 
 def setujui(kon, order_id, admin_id, sekarang, *, bukti_dilihat) -> dict:

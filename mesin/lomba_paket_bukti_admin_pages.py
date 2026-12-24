@@ -27,7 +27,7 @@ HASIL_TOLAK = "verifikasi_tolak"
 COPY_KONFIRMASI_SETUJUI = "Setujui transfer ini? Mode Lomba anak langsung aktif dan keputusan tidak dapat dibatalkan."
 COPY_KONFIRMASI_SETUJUI_TUTUP = ("Setujui transfer ini? Lombanya sudah lewat atau tidak aktif, jadi Mode Lomba TIDAK menyala. "
                                  "Keputusan tidak dapat dibatalkan.")
-COPY_KONFIRMASI_TOLAK = "Tolak bukti ini? Orang tua melihat alasannya dan dapat mengunggah ulang selama waktu bayar terbuka."
+COPY_KONFIRMASI_TOLAK = vp.COPY_KONFIRMASI_TOLAK
 COPY_GALAT_KONFLIK = ("Tagihan ini sudah diputuskan, tidak menunggu verifikasi, atau ada bukti baru. "
                       "Buka ulang halamannya; tidak ada yang diubah.")
 COPY_AKTIF = "Jika disetujui, Mode Lomba aktif sampai %s."

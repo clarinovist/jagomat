@@ -16,6 +16,7 @@ from typing import Mapping, Optional, Tuple
 from urllib.parse import urlencode
 
 import admin_labels as L
+import pembayaran_lanjutan as pl
 import pesanan_dasar as d
 import purna
 from admin_daftar_pages import kartu_tabel
@@ -103,6 +104,7 @@ COPY_HASIL = {
     "verifikasi_setuju": "Transfer disetujui. Pesanan ini sekarang tercatat lunas.",
     "verifikasi_tolak": ("Bukti ditolak beserta alasannya. Guru dapat mengunggah ulang selama waktu "
                          "pembayaran masih terbuka."),
+    "verifikasi_tolak" + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS,
 }
 KODE_HASIL = frozenset(COPY_HASIL)
 # Hasil yang boleh tampil di halaman Detail order (hasil aksi periksa/refund/voucher; keputusan verifikasi tidak).

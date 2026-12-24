@@ -24,6 +24,7 @@ from typing import Iterator, Optional, Tuple
 import kelas_catatan as cat
 import kelas_dasar as k
 import paket_belajar_katalog as katalog
+import pembayaran_lanjutan as pl
 import schema_kelas as sk
 
 KOLOM_ORDER = "id,akun_id,siswa_id,paket,dibuat,kedaluwarsa"
@@ -50,9 +51,9 @@ def fakta_order(kon, order_id: str) -> Fakta:
     bukti = kon.execute("SELECT MAX(id),COUNT(*) FROM kelas_bukti WHERE order_id=?", (order_id,)).fetchone()
     terakhir, jumlah = bukti[0], bukti[1]
     menunggu = terakhir is not None and (putusan is None or terakhir > putusan["bukti_hingga_id"])
-    return Fakta(lunas, None if putusan is None else putusan["keputusan"],
-                 None if putusan is None else putusan["alasan"], terakhir, jumlah, menunggu,
-                 cat.dibatalkan(kon, order_id))
+    return pl.warisi(kon, pl.LEDGER_KELAS, order_id, Fakta(
+        lunas, None if putusan is None else putusan["keputusan"],
+        None if putusan is None else putusan["alasan"], terakhir, jumlah, menunggu, cat.dibatalkan(kon, order_id)))
 
 
 def status_dari(order, fakta: Fakta, kini: str) -> str:

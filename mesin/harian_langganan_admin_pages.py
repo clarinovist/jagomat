@@ -15,6 +15,7 @@ from admin_komponen import e
 import admin_verifikasi_pages as vp  # tabel, sorot nominal, kolom sandi, label bersama
 import alasan_tolak
 import harian_langganan_dasar as h
+import pembayaran_lanjutan as pl
 
 RUTE = "/admin/langganan"
 RUTE_VERIFIKASI = RUTE + "/verifikasi"
@@ -29,13 +30,13 @@ AKSI_TOLAK = "tolak_langganan"
 HASIL_SETUJU = "verifikasi_setuju"
 HASIL_TOLAK = "verifikasi_tolak"
 COPY_HASIL = {HASIL_SETUJU: "Langganan disetujui dan masa aktif sudah dicatat.",
-              HASIL_TOLAK: "Bukti ditolak; orang tua melihat alasannya dan dapat mengunggah ulang."}
+              HASIL_TOLAK: "Bukti ditolak; orang tua melihat alasannya dan dapat mengunggah ulang.",
+              HASIL_TOLAK + pl.AKHIRAN_HABIS: pl.COPY_HASIL_HABIS}
 COPY_BUKTI_DIHAPUS = "Sudah dihapus (retensi 30 hari)"
 COPY_ANTREAN_KOSONG = "Tidak ada bukti langganan yang menunggu verifikasi."
 COPY_KONFIRMASI_SETUJUI = (
     "Setujui transfer ini? Langganan langsung aktif dan keputusan tidak dapat dibatalkan.")
-COPY_KONFIRMASI_TOLAK = (
-    "Tolak bukti ini? Orang tua akan melihat alasannya dan dapat mengunggah ulang selama waktu pembayaran terbuka.")
+COPY_KONFIRMASI_TOLAK = vp.COPY_KONFIRMASI_TOLAK
 COPY_CATATAN_NOMINAL = (
     "Cocokkan nominal di mutasi rekening dengan angka di atas sampai tiga digit terakhir. Hanya bukti yang Anda lihat "
     "di halaman ini yang akan diputuskan; bila ada bukti baru, buka ulang halaman ini.")

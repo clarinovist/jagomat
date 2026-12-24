@@ -18,6 +18,17 @@ mengubah fungsi turunan **dan** dokumen ini. Versi diagram ada juga di artifact 
 | Pengajuan jadwal Private / pola | kolom status | `jadwal_private`, `jadwal_private_pola` |
 | Cetakan kurikulum | kolom status + audit | `cetakan_store` |
 
+## Bukti ditolak sesudah waktu bayar lewat (Peta, Paket Belajar, Latihan Harian, Paket Lomba)
+
+Batas bayar tetap 72 jam. Bila admin menolak bukti sesudah batas itu lewat, penolakan yang sama membuka **lanjutan 24 jam**
+untuk unggah ulang (keputusan Pemilik 24 Des 2026; `pembayaran_lanjutan`, `pembayaran_lanjutan_buka`; tanpa skema baru):
+
+- Paket Belajar, Latihan Harian, Paket Lomba: order lama `kedaluwarsa`, order baru bernominal dan berkode unik sama. Peta: jendela bayar berikutnya.
+- Lanjutan berstatus `ditolak` dengan alasan pendahulunya sampai ada bukti baru, lalu `kedaluwarsa` sesudah 24 jam. Asal-usulnya
+  dibuktikan lewat id turunan (order + keputusan), bukan waktu yang kebetulan sama.
+- Tidak dibuka (penolakan tetap tercatat, admin diberi tahu): jatah jendela atau bukti Peta habis, deposit tidak lagi tersedia,
+  paket lomba berubah, atau tanggal lombanya lewat.
+
 ## 1. Pesanan Peta Kemampuan
 
 Konstanta di `pesanan_dasar.py`. Jendela bayar 72 jam, paling banyak 5 jendela per order. Refund hanya dari

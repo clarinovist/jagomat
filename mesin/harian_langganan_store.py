@@ -22,6 +22,7 @@ import sqlite3
 from typing import Optional
 
 import harian_langganan_dasar as h
+import pembayaran_lanjutan as pl
 import pesanan_dasar as d
 import schema_harian_langganan as sk
 
@@ -53,6 +54,11 @@ class Tampilan:
 
 
 def fakta_order(kon, order_id: str) -> Fakta:
+    """Fakta satu order; lanjutan sesudah penolakan terlambat mewarisi status tolak pendahulunya."""
+    return pl.warisi(kon, pl.LEDGER_HARIAN, order_id, _fakta_tersimpan(kon, order_id))
+
+
+def _fakta_tersimpan(kon, order_id: str) -> Fakta:
     lunas = kon.execute("SELECT 1 FROM harian_verifikasi WHERE order_id=? AND keputusan='setuju'",
                         (order_id,)).fetchone() is not None
     putusan = kon.execute("SELECT keputusan,alasan,bukti_hingga_id FROM harian_verifikasi WHERE order_id=? "

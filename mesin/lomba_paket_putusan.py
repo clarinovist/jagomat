@@ -13,6 +13,7 @@ import harian_langganan_dasar as h
 import harian_refund
 import lomba_paket_akses as akses
 import lomba_paket_dasar as dasar
+import pembayaran_lanjutan_buka as lanjut
 import pesanan_dasar as d
 import pesanan_refund_alasan as refund_alasan
 import schema_lomba_paket as sk
@@ -77,7 +78,7 @@ def bukti_meta(kon, bukti_id) -> Optional[dict]:
     return None if baris is None else dict(baris)
 
 
-def _putuskan(kon, order_id, admin_id, keputusan, alasan, sekarang, bukti_dilihat) -> None:
+def _putuskan(kon, order_id, admin_id, keputusan, alasan, sekarang, bukti_dilihat) -> Optional[dict]:
     d.periksa_koneksi(kon)
     dasar.periksa_order_id(order_id)
     d.periksa_pelaku(admin_id)
@@ -91,12 +92,16 @@ def _putuskan(kon, order_id, admin_id, keputusan, alasan, sekarang, bukti_diliha
         if dasar.status_dari(order, fakta, kini) != dasar.STATUS_MENUNGGU or bukti_dilihat != fakta.bukti_terakhir_id:
             raise dasar.BeliKonflik("order tidak menunggu verifikasi atau bukti berubah sejak dilihat")
         try:
-            kon.execute("INSERT INTO lombapaket_verifikasi(order_id,keputusan,admin_id,alasan,bukti_hingga_id,dibuat) "
-                        "VALUES(?,?,?,?,?,?)", (order_id, keputusan, admin_id, alasan, bukti_dilihat, kini))
+            verifikasi_id = kon.execute(
+                "INSERT INTO lombapaket_verifikasi(order_id,keputusan,admin_id,alasan,bukti_hingga_id,dibuat) "
+                "VALUES(?,?,?,?,?,?)", (order_id, keputusan, admin_id, alasan, bukti_dilihat, kini)).lastrowid
         except sqlite3.IntegrityError:
             raise dasar.BeliKonflik("keputusan bentrok dengan catatan yang ada") from None
         if keputusan == h.KEPUTUSAN_SETUJU:
             akses.selaraskan(kon, order["siswa_id"], kini)
+            return None
+        status = dasar.status_dari(order, dasar.fakta_order(kon, order_id), kini)
+        return {"status": status, "lanjutan": lanjut.buka_lomba(kon, order_id, verifikasi_id, kini)}
 
 
 def setujui(kon, order_id, admin_id, sekarang, *, bukti_dilihat) -> None:
@@ -104,8 +109,9 @@ def setujui(kon, order_id, admin_id, sekarang, *, bukti_dilihat) -> None:
     _putuskan(kon, order_id, admin_id, h.KEPUTUSAN_SETUJU, None, sekarang, bukti_dilihat)
 
 
-def tolak(kon, order_id, admin_id, alasan, sekarang, *, bukti_dilihat) -> None:
-    _putuskan(kon, order_id, admin_id, h.KEPUTUSAN_TOLAK, h.alasan_sah(alasan), sekarang, bukti_dilihat)
+def tolak(kon, order_id, admin_id, alasan, sekarang, *, bukti_dilihat) -> dict:
+    """Tolak bukti. Jendela sudah lewat: dibuka order lanjutan 24 jam bila bisa. Mengembalikan {status, lanjutan}."""
+    return _putuskan(kon, order_id, admin_id, h.KEPUTUSAN_TOLAK, h.alasan_sah(alasan), sekarang, bukti_dilihat)
 
 
 # --- uang kembali -------------------------------------------------------------------------------

@@ -57,6 +57,7 @@ import jadwal_store
 import jadwal_tunggu_mini as jadwal_tunggu
 import nominal_kembar
 import paket_belajar_katalog as katalog
+import pembayaran_lanjutan
 import pesanan
 import admin_antrean_private
 import pesanan_alur as alur
@@ -384,14 +385,15 @@ def _putuskan(penangan, principal, jalur: str) -> None:
     aksi.wajib_field(data, wajib, opsional=opsional)
     alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = _order_dari_tinjauan(tinjauan), _bukti_dilihat(tinjauan)
+    kode = HASIL_SETUJU
     with _buka(tulis=True) as kon:
         if setuju:
             putusan.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(), bukti_dilihat=dilihat)
         else:
-            putusan.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
-                          bukti_dilihat=dilihat)
+            kode = pembayaran_lanjutan.kode_tolak(HASIL_TOLAK, putusan.tolak(
+                kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(), bukti_dilihat=dilihat))
         paket = ks.baris_order(kon, order_id)["paket"]
-    h._redirect(penangan, _tujuan_hasil(paket, HASIL_SETUJU if setuju else HASIL_TOLAK))
+    h._redirect(penangan, _tujuan_hasil(paket, kode))
 
 
 def _putuskan_dengan_deposit(penangan, principal, jalur: str) -> None:

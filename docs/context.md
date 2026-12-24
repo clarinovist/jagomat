@@ -74,6 +74,8 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   Isi baru tidak boleh memuat apa pun per permintaan (alamat, nama, id).
 - Tabel baru aditif lewat `schema_*.py`; bukti, pembayaran, dan jurnal append-only, status
   diturunkan dari baris terakhir ([alur status](alur-status.md)).
+- Bukti transfer yang ditolak sesudah jendela bayar lewat membuka lanjutan 24 jam sebagai order/jendela baru di ledger yang sama
+  (`pembayaran_lanjutan` baca, `pembayaran_lanjutan_buka` tulis), supaya trigger append-only tidak perlu diubah.
 - Video "Tonton caranya" (17 Des 2026): tabel aditif `lomba_video` di latihan.db, tambah-saja (baris terbaru per jenis menang, `video_id=''`
   = dicabut), dibuat hanya oleh `lomba_video.simpan` dan tidak ada di `schema*.py` (pola `pengaturan_les`: jalur baca tidak pernah menulis atau membuat tabel,
   galat baca = tanpa tombol). Hanya ID 11 karakter disimpan; `lomba_video_pemutar` membangun tombol, gaya, dan skrip, dan
