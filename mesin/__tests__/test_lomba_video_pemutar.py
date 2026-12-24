@@ -117,3 +117,100 @@ def test_batas_lebar_di_wadah_supaya_bingkai_tetap_9_16_di_kartu_lebar():
 
 def test_tautan_youtube_mengikuti_warna_teks_kartu_supaya_terbaca_di_mode_gelap():
     assert "color: inherit" in _aturan(".lv-yt")
+
+
+# --- video sendiri --------------------------------------------------------------------------------
+
+import lomba_video as LV  # noqa: E402
+
+ID_S = "jgm.041.v01"
+ARAB_041 = "".join(map(chr, (0x660, 0x664, 0x661)))     # angka Arab-Indic "041": bukan [0-9]
+
+
+def _bagian(awal, akhir):
+    return P.ISI_SKRIP_VIDEO.split(awal)[1].split(akhir)[0]
+
+
+def test_tombol_video_sendiri_markup_sama_tanpa_url_media():
+    markup = P.tombol(ID_S)
+
+    assert markup == P.tombol(ID_A).replace(ID_A, ID_S)
+    for terlarang in ("http", "video.jagomat", ".mp4", "<video", "src="):
+        assert terlarang not in markup
+
+
+def test_jenis_tombol_dikenali_dari_markup_sungguhan():
+    yt, sendiri = P.tombol(ID_A), P.tombol(ID_S)
+
+    assert P.ada_tombol_youtube(yt) and not P.ada_tombol_sendiri(yt)
+    assert P.ada_tombol_sendiri(sendiri.encode()) and not P.ada_tombol_youtube(sendiri.encode())
+    assert P.ada_tombol_youtube(yt + sendiri) and P.ada_tombol_sendiri(yt + sendiri)
+    import html
+    for isi in ("", "<p>" + ID_S + "</p>", html.escape(sendiri + yt)):
+        assert not P.ada_tombol_youtube(isi) and not P.ada_tombol_sendiri(isi)
+
+
+@pytest.mark.parametrize("nilai", [
+    ID_S, "jgm.001.v01", "jgm.999.v99", "jgm.000.v01", "jgm.041.v00", "jgm.41.v001", "JGM.041.v01",
+    "jgm." + ARAB_041 + ".v01", "jgm-041-v01", ID_A,
+])
+def test_pola_video_sendiri_di_skrip_setara_dengan_python(nilai):
+    literal = re.search(r"POLA_SENDIRI = /\^(.+?)\$/;", P.ISI_SKRIP_VIDEO).group(1)
+
+    assert literal == LV.SUMBER_ID_SENDIRI
+    assert "\\d" not in literal
+    assert (re.fullmatch(literal, nilai) is not None) == LV.id_sendiri_sah(nilai)
+
+
+def test_skrip_memvalidasi_id_video_sendiri_saat_memasang_dan_membuka():
+    isi = P.ISI_SKRIP_VIDEO
+
+    assert isi.count("POLA_SENDIRI.test(") == 1 and isi.count("POLA_SENDIRI.exec(") == 1
+
+
+def test_skrip_membuat_video_dengan_atribut_yang_ditetapkan_dan_alamat_dari_satu_format():
+    isi = P.ISI_SKRIP_VIDEO
+    bangun = _bagian("function bangunBerkas(", "function bangunTautan(")
+
+    assert isi.count("createElement('video')") == 1 and "createElement('video')" in bangun
+    for atribut in ("'controls', ''", "'playsinline', ''", "'preload', 'metadata'", "'title', JUDUL"):
+        assert "setAttribute(%s)" % atribut in bangun
+    assert "lv-bingkai" in bangun and "autoplay" not in isi
+    assert LV.FORMAT_BERKAS in isi and "replace('{nomor}', cocok[1]).replace('{versi}', cocok[2])" in bangun
+    assert LV.FORMAT_BERKAS.format(nomor="041", versi="01") == LV.tautan(ID_S)
+
+
+def test_skrip_memutar_dengan_penolakan_promise_ditangkap():
+    putar = _bagian("function putar(", "function buka(")
+
+    assert ".play()" in putar and ".catch(" in putar
+    assert "putar(" in _bagian("function buka(", "Array.prototype.forEach")
+
+
+def test_skrip_menghentikan_suara_sebelum_elemen_dibuang():
+    hentikan = _bagian("function hentikan(", "function tutup(")
+    tutup = _bagian("function tutup(", "function bangunPemutar")
+
+    assert (hentikan.index(".pause()") < hentikan.index(".removeAttribute('src')")
+            < hentikan.index(".load()"))
+    assert tutup.index("hentikan(sekarang.wadah);") < tutup.index("textContent = ''")
+    assert "tutup(false);" in _bagian("function buka(", "Array.prototype.forEach")
+
+
+def test_skrip_menampilkan_pesan_galat_media_berperan_status():
+    isi = P.ISI_SKRIP_VIDEO
+
+    assert P.COPY_GALAT == "Video belum bisa diputar. Coba lagi nanti."
+    assert P.COPY_GALAT in isi and "'role', 'status'" in isi
+    assert "addEventListener('error'" in _bagian("function bangunBerkas(", "function bangunTautan(")
+
+
+def test_skrip_tautan_youtube_hanya_untuk_pemutar_youtube():
+    aksi = _bagian("function bangunAksi(", "function putar(")
+
+    assert "if (youtube) aksi.appendChild(bangunTautan(id));" in aksi
+    assert "bangunAksi(id, !sendiri)" in _bagian("function buka(", "Array.prototype.forEach")
+
+
+def test_gaya_video_mengisi_bingkai_yang_sama_dengan_iframe():
+    assert ".lv-bingkai iframe, .lv-bingkai video {" in P.GAYA_VIDEO

@@ -119,7 +119,7 @@ def test_kebijakan_sebut_laporan_pihak_ketiga():
     """Keterbukaan jujur: variasi cerita mengirim teks soal ke layanan AI."""
     h = _html(halaman_kebijakan)
     assert "layanan AI" in h
-    assert "Diperbarui 17 Desember 2026" in h
+    assert "Diperbarui 25 Desember 2026" in h
     assert "<b>Bantu jelaskan dengan AI</b> di halaman orang tua hanya menyalin" in h
     assert "tidak mengirim apa pun ke layanan AI" in h
     assert "nama dan jawaban anak tidak ikut" in h
@@ -140,6 +140,15 @@ def test_kebijakan_sebut_laporan_pihak_ketiga():
     assert "sandi sesama pengelola" in h
     assert "tidak bisa mengubah data anak" not in h
     assert "Tidak ada pihak lain" not in h
+
+
+def test_kebijakan_video_menyebut_dua_penyedia_dan_tanggal_baru_di_kedua_keadaan_akun():
+    for halaman in (halaman_kebijakan().decode(), halaman_kebijakan(akun_ortu=True).decode()):
+        bagian = " ".join(halaman.split("<h2>Video cara mengerjakan</h2>")[1].split("<h2>")[0].split())
+        assert "dimuat dari YouTube atau penyimpanan video Jagomat di Cloudflare setelah tombol itu ditekan" in bagian
+        assert "penyedia yang dipakai" in bagian and "alamat IP" in bagian
+        assert "tidak mengirim nama, jawaban, atau data belajar anak" in bagian
+        assert "Diperbarui 25 Desember 2026" in halaman
 
 
 def test_kebijakan_penghapusan_menunjuk_kontak():

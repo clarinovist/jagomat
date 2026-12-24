@@ -302,9 +302,10 @@ sendiri di halaman murid; tidak ada obrolan atau kontak antar-anak.</p>
 
 <h2>Video cara mengerjakan</h2>
 <p>Di beberapa jenis soal Latihan Lomba ada tombol <b>Tonton caranya</b>. Video baru dimuat dari
-YouTube setelah tombol itu ditekan; sebelum itu halaman tidak menghubungi YouTube atau Google.
-Setelah ditekan, YouTube (Google) menerima data teknis perangkat, seperti alamat IP, sesuai kebijakannya sendiri.
-Jagomat tidak mengirim nama, jawaban, atau data belajar anak ke YouTube. Pemutar memakai alamat
+YouTube atau penyimpanan video Jagomat di Cloudflare setelah tombol itu ditekan; sebelum itu halaman tidak menghubungi YouTube,
+Google, atau penyimpanan video itu. Setelah ditekan, penyedia yang dipakai video tersebut (YouTube/Google atau Cloudflare)
+menerima data teknis perangkat, seperti alamat IP, sesuai kebijakannya sendiri.
+Jagomat tidak mengirim nama, jawaban, atau data belajar anak ke sana. Video YouTube diputar lewat alamat
 youtube-nocookie.com, dan tombolnya hanya tampil bila admin sudah menempelkan video untuk jenis soal itu.</p>
 
 <h2>Layanan AI pihak ketiga</h2>

@@ -192,7 +192,8 @@ def test_form_memuat_link_pakai_di_dan_tiga_tombol_dengan_csp(server):
 
     isi, kepala = _form(server, _cookie_admin(server), jenis.template_id)
 
-    assert 'placeholder="https://youtu.be/..."' in isi and "Pakai di" in isi and "Simpan" in isi
+    assert 'placeholder="https://youtu.be/... atau https://video.jagomat.id/..."' in isi
+    assert "Pakai di" in isi and "Simpan" in isi
     assert "Coba putar dulu" in isi and "Hapus video" not in isi
     for k in kerabat:
         assert 'name="pakai" value="%s"' % k.template_id in isi
@@ -560,3 +561,49 @@ def test_halaman_form_meloloskan_html_dari_link_dan_nama():
     isi = pages.halaman_form(semua[0], semua, {}, {"simpan": "t1", "hapus": "t2"}, link='"><script>x</script>')
 
     assert "<script>x</script>" not in isi and "&lt;script&gt;x&lt;/script&gt;" in isi
+
+
+# --- video sendiri ------------------------------------------------------------------------------
+
+ID_S = "jgm.041.v01"
+LINK_S = "https://video.jagomat.id/041-v01.mp4"
+MEDIA = "media-src https://video.jagomat.id;"
+
+
+def test_coba_dan_simpan_video_sendiri_lalu_form_menampilkan_alamat_berkas(server):
+    cookie, (jenis, _) = _cookie_admin(server), _pasangan()
+
+    kode, isi, kepala = _simpan(server, cookie, jenis.template_id, LINK_S, aksi="coba")
+
+    csp = kepala["Content-Security-Policy"]
+    assert kode == 200 and f'data-video-id="{ID_S}"' in isi and _jumlah_baris(server) == 0
+    assert csp.count(MEDIA) == 1 and "frame-src" not in csp
+    assert_skrip_inline_berhash({"Content-Security-Policy": csp}, isi.encode())
+
+    assert _simpan(server, cookie, jenis.template_id, LINK_S)[0] == 303 and _peta(server) == {jenis.template_id: ID_S}
+
+    isi, kepala = _form(server, cookie, jenis.template_id)
+    csp = kepala["Content-Security-Policy"]
+    assert 'name="link" value="%s"' % LINK_S in isi and f'data-video-id="{ID_S}"' in isi
+    assert "youtu.be/jgm" not in isi
+    assert csp.count(MEDIA) == 1 and "frame-src" not in csp
+
+
+def test_link_video_sendiri_tak_sah_ditolak_dengan_pesan_video_tanpa_tulis(server):
+    cookie, (jenis, _) = _cookie_admin(server), _pasangan()
+
+    kode, isi, kepala = _simpan(server, cookie, jenis.template_id, LINK_S.replace("https", "http"))
+
+    assert kode == 400 and lomba_video.COPY_LINK_VIDEO in html.unescape(isi) and _jumlah_baris(server) == 0
+    assert "media-src" not in kepala["Content-Security-Policy"]
+
+
+def test_teks_admin_menyebut_youtube_dan_video_jagomat(server):
+    cookie, (jenis, _) = _cookie_admin(server), _pasangan()
+    daftar = html.unescape(_get(server, RUTE, cookie)[1])
+    form = html.unescape(_form(server, cookie, jenis.template_id)[0])
+
+    for teks in (pages.COPY_KETERANGAN, pages.COPY_PLACEHOLDER, pages.COPY_LINK_KET, pages.teks_konfirmasi_hapus(1)):
+        assert "YouTube" in teks or "youtu.be" in teks
+        assert "video.jagomat.id" in teks
+    assert pages.COPY_KETERANGAN in daftar and pages.COPY_LINK == "Link video" and pages.COPY_LINK in form

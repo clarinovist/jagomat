@@ -83,9 +83,12 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   (`pembayaran_lanjutan` baca, `pembayaran_lanjutan_buka` tulis), supaya trigger append-only tidak perlu diubah.
 - Video "Tonton caranya" (17 Des 2026): tabel aditif `lomba_video` di latihan.db, tambah-saja (baris terbaru per jenis menang, `video_id=''`
   = dicabut), dibuat hanya oleh `lomba_video.simpan` dan tidak ada di `schema*.py` (pola `pengaturan_les`: jalur baca tidak pernah menulis atau membuat tabel,
-  galat baca = tanpa tombol). Hanya ID 11 karakter disimpan; `lomba_video_pemutar` membangun tombol, gaya, dan skrip, dan
-  `web.csp_tautan`, `web._kirim_privat`, `admin_security.header_privat` menambah `frame-src youtube-nocookie` HANYA bila markup tombol ada
-  (tanpa tombol, header byte-identik). Admin: `admin_lomba_video_pages/_http` di rute `/admin/lomba/video-soal` (segmen berhubung agar tak
+  galat baca = tanpa tombol). Hanya ID 11 karakter disimpan: ID YouTube, atau `jgm.NNN.vVV` untuk berkas
+  `video.jagomat.id/NNN-vVV.mp4` (25 Des 2026; titik tidak ada di alfabet YouTube, CHECK tabel tetap, image lama mengabaikannya).
+  Host, pola, dan pembangun tautan satu sumber di `lomba_video`; `lomba_video_pemutar` membangun tombol, gaya, dan skrip
+  (iframe YouTube atau `<video>`), dan `web.csp_tautan`, `web._kirim_privat`, `admin_security.header_privat` menambah
+  `frame-src youtube-nocookie` dan/atau `media-src video.jagomat.id` HANYA menurut jenis tombol di markup (tanpa tombol,
+  header byte-identik). Admin: `admin_lomba_video_pages/_http` di rute `/admin/lomba/video-soal` (segmen berhubung agar tak
   bentrok id event); skrip pemutar digabung ke skrip admin berhash.
   Kotak cari di daftarnya lintas bank (`admin_lomba_video_cari`, murni) dan mengenali nomor serta judul video dari data statis
   `lomba_video_daftar`, karena judul video sering beda dari nama jenis di aplikasi.

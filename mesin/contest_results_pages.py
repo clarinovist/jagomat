@@ -316,7 +316,7 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
     `bantu_ai` = sakelar `ortu_bantu_ai_aktif` hidup (dibaca pemanggil): soal salah/kosong ber-pembahasan mendapat tombol
     salin pertanyaan untuk AI; `kelas` (1-6 atau None) hanya untuk kalimat jenjang. Tanpa tombol sungguhan, halaman
     byte-identik dengan `bantu_ai=False` (tanpa skrip, tanpa gaya tambahan).
-    `video` = peta template_id -> id video YouTube (`lomba_video.peta`, dibaca pemanggil): soal salah/kosong dengan jenis
+    `video` = peta template_id -> id video (`lomba_video.peta`, dibaca pemanggil): soal salah/kosong dengan jenis
     ber-video mendapat tombol "Tonton caranya"; skrip dan gaya video ditambahkan hanya bila ada tombol sungguhan.
     """
     habis = hasil.sesi.status == K.WAKTU_HABIS

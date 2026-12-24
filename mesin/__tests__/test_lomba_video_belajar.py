@@ -139,3 +139,20 @@ def test_http_video_tidak_mengubah_isi_selain_blok_tombol(hidup):
     sisa = isi.replace(blok, "").replace(LVP.SKRIP_VIDEO, "").replace(LVP.GAYA_VIDEO, "")
     assert re.sub(r"\s+", "", sisa) == re.sub(r"\s+", "", dasar)
     assert C.JENIS_PG
+
+
+# --- HTTP: video sendiri --------------------------------------------------------------------------
+
+ID_S = "jgm.041.v01"
+MEDIA = "media-src https://video.jagomat.id; "
+
+
+def test_http_contoh_dengan_video_sendiri_hanya_media_src(hidup):
+    _pasang(hidup, PG_T, video=ID_S)
+
+    isi, csp = _contoh(hidup, PG_T)
+
+    assert f'data-video-id="{ID_S}"' in isi and isi.count(LVP.SKRIP_VIDEO) == 1
+    assert MEDIA in csp and csp.count("media-src") == 1 and "frame-src" not in csp
+    assert_skrip_inline_berhash({"Content-Security-Policy": csp}, isi.encode())
+    assert "<video" not in isi.split("<script>")[0]

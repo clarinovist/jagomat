@@ -202,7 +202,8 @@ def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_t
     for nama, nilai in admin_security.header_privat(
         skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan,
         connect_self=connect_self,
-        frame_video=lomba_video_pemutar.ada_tombol(isi),
+        frame_video=lomba_video_pemutar.ada_tombol_youtube(isi),
+        media_video=lomba_video_pemutar.ada_tombol_sendiri(isi),
     ).items():
         penangan.send_header(nama, nilai)
     penangan.send_header("Vary", "Cookie")

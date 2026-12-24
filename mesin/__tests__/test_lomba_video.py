@@ -217,3 +217,100 @@ def test_template_dikenal_mengikuti_bank_yang_bisa_dipilih_admin(monkeypatch):
     monkeypatch.setenv("OSN_LOMBA_SASMO", "0")
     assert not any(t.startswith("sasmo_p2_") for t in LV.template_dikenal())
     assert any(t.startswith("osn_") for t in LV.template_dikenal())
+
+
+# --- video sendiri (video.jagomat.id) -------------------------------------------------------------
+
+ID_S = "jgm.041.v01"
+LINK_S = "https://video.jagomat.id/041-v01.mp4"
+ARAB_041 = "".join(map(chr, (0x660, 0x664, 0x661)))     # angka Arab-Indic "041": bukan [0-9]
+ARAB_01 = "".join(map(chr, (0x660, 0x661)))
+
+
+@pytest.mark.parametrize("link,video_id", [
+    (LINK_S, ID_S),
+    ("video.jagomat.id/041-v01.mp4", ID_S),
+    ("  " + LINK_S + "  ", ID_S),
+    ("HTTPS://VIDEO.JAGOMAT.ID/041-v01.mp4", ID_S),
+    ("https://video.jagomat.id/001-v01.mp4", "jgm.001.v01"),
+    ("https://video.jagomat.id/999-v99.mp4", "jgm.999.v99"),
+])
+def test_urai_id_menerima_link_video_sendiri(link, video_id):
+    assert LV.urai_id(link) == video_id
+    assert len(video_id) == LV.PANJANG_ID
+
+
+@pytest.mark.parametrize("link", [
+    "http://video.jagomat.id/041-v01.mp4",
+    "ftp://video.jagomat.id/041-v01.mp4",
+    "//video.jagomat.id/041-v01.mp4",
+    "https://video.jagomat.id.evil.com/041-v01.mp4",
+    "https://evil.com/video.jagomat.id/041-v01.mp4",
+    "https://evil.com\\@video.jagomat.id/041-v01.mp4",
+    "https://video.jagomat.id\\@evil.com/041-v01.mp4",
+    "https://video.jagomat.id@evil.com/041-v01.mp4",
+    "https://a@video.jagomat.id/041-v01.mp4",
+    "https://@video.jagomat.id/041-v01.mp4",
+    "https://video.jagomat.id:443/041-v01.mp4",
+    "https://video.jagomat.id:/041-v01.mp4",
+    "https://video.jagomat.id./041-v01.mp4",
+    "https://jagomat.id/041-v01.mp4",
+    "https://cdn.video.jagomat.id/041-v01.mp4",
+    "https://xvideo.jagomat.id/041-v01.mp4",
+])
+def test_urai_id_menolak_skema_dan_host_selain_video_jagomat_persis(link):
+    with pytest.raises(LV.LinkTidakSah):
+        LV.urai_id(link)
+
+
+@pytest.mark.parametrize("jalur", [
+    "000-v01.mp4", "041-v00.mp4", "41-v01.mp4", "0041-v01.mp4", "041-v1.mp4", "041-v001.mp4", "041-v01.MP4",
+    "041-v01.webm", "041-v01", "041-v01.mp4/", "/041-v01.mp4", "x/041-v01.mp4", "041-v01.mp4?a=1", "041-v01.mp4?",
+    "041-v01.mp4#t=1", "041-v01.mp4#", "041-v01.mp4;x", "%3041-v01.mp4",
+    ARAB_041 + "-v01.mp4", "041-v" + ARAB_01 + ".mp4", "",
+])
+def test_urai_id_menolak_jalur_video_sendiri_yang_tidak_persis(jalur):
+    with pytest.raises(LV.LinkTidakSah) as galat:
+        LV.urai_id("https://video.jagomat.id/" + jalur)
+    assert str(galat.value) == LV.COPY_LINK_VIDEO
+
+
+def test_link_youtube_tidak_bisa_menghasilkan_id_video_sendiri():
+    for link in ("https://youtu.be/" + ID_S, "https://www.youtube.com/watch?v=" + ID_S,
+                 "https://www.youtube.com/shorts/" + ID_S):
+        with pytest.raises(LV.LinkTidakSah) as galat:
+            LV.urai_id(link)
+        assert str(galat.value) == LV.COPY_LINK_ID
+
+
+@pytest.mark.parametrize("nilai", [
+    "jgm.000.v01", "jgm.041.v00", "jgm.41.v001", "JGM.041.v01", "jgm.041.v01\n", "xjgm.041.v0",
+    "jgm." + ARAB_041 + ".v01", "jgm.041.v" + ARAB_01, None, 41, b"jgm.041.v01",
+])
+def test_id_video_sendiri_yang_tidak_sah_ditolak(nilai):
+    assert not LV.id_sah(nilai)
+    assert LV.tautan(nilai) == ""
+
+
+def test_id_sah_menerima_dua_jenis_yang_tidak_saling_tertukar():
+    assert LV.id_sah(ID_S) and LV.id_sendiri_sah(ID_S) and not LV.id_youtube_sah(ID_S)
+    assert LV.id_sah(ID_A) and LV.id_youtube_sah(ID_A) and not LV.id_sendiri_sah(ID_A)
+
+
+@pytest.mark.parametrize("video_id,tautan", [(ID_A, "https://youtu.be/" + ID_A), (ID_S, LINK_S)])
+def test_tautan_dibangun_dari_id_dan_bisa_diurai_kembali(video_id, tautan):
+    assert LV.tautan(video_id) == tautan
+    assert LV.urai_id(tautan) == video_id
+
+
+def test_simpan_dan_peta_menerima_id_video_sendiri_dengan_ddl_yang_sama(db, monkeypatch):
+    t1 = _template(monkeypatch)
+    with sqlite3.connect(db) as kon:
+        assert LV.simpan(kon, {t1: ID_S}, "admin", "2026-12-25 10:00:00") == 1
+    assert LV.peta() == {t1: ID_S}
+
+
+@pytest.mark.parametrize("pesan", ["COPY_LINK_KOSONG", "COPY_LINK_HOST", "COPY_LINK_BENTUK"])
+def test_pesan_galat_umum_menyebut_youtube_dan_video_jagomat(pesan):
+    teks = getattr(LV, pesan)
+    assert ("YouTube" in teks or "youtu.be" in teks) and "video.jagomat.id" in teks

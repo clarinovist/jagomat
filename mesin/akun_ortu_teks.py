@@ -5,9 +5,8 @@ Tiap pasangan berisi teks lama dan penggantinya. Halaman memakai teks lama persi
 """
 
 TANGGAL_KEBIJAKAN = {
-    False: "Diperbarui 17 Desember 2026 (tombol salin pertanyaan untuk AI dan tombol Tonton caranya di halaman orang "
-           "tua, hasil Latihan Lomba, dan Belajar jenis soal).",
-    True: "Diperbarui 24 Desember 2026 (akun Ayah/Bunda dan mode anak).",
+    False: "Diperbarui 25 Desember 2026 (video Tonton caranya bisa dari YouTube atau penyimpanan video Jagomat).",
+    True: "Diperbarui 25 Desember 2026 (video Tonton caranya bisa dari YouTube atau penyimpanan video Jagomat).",
 }
 NOMOR = {
     False: """<li>Nomor WhatsApp orang tua pada pendaftaran akun anak dan jalur cek kemampuan.

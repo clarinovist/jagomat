@@ -86,13 +86,14 @@ Catatan:
   orang tua (hash CSP otomatis di jalur tautan), tanpa JavaScript tombol tidak tampil. Halaman guru tidak pernah memuat
   tombol ini. Sakelar mati atau galat baca = halaman persis seperti sebelumnya.
 - **Video "Tonton caranya"** (keputusan Pemilik 17 Des 2026, Tahap 2; tanpa sakelar baru: tombol hanya muncul bila admin
-  menempelkan video untuk jenisnya). Admin menempel link YouTube per jenis soal di Admin > Lomba > Video
-  (`/admin/lomba/video-soal`; non-admin 404 identik; tulis berkuki dan bertoken, tambah-saja). Tombol tampil di hasil anak
+  menempelkan video untuk jenisnya). Admin menempel link YouTube atau `https://video.jagomat.id/NNN-vVV.mp4` per jenis soal
+  di Admin > Lomba > Video (`/admin/lomba/video-soal`; non-admin 404 identik; tulis berkuki dan bertoken, tambah-saja). Tombol tampil di hasil anak
   (hanya soal salah/kosong, sesudah pembahasan), di contoh Belajar jenis soal, dan di contoh "Sering salah" halaman orang tua
   (akun anak dan `/ortu/<token>`, tetap baca-saja; PIN tirai tetap menutup). Tidak pernah di halaman guru atau soal benar.
-  Yang disimpan hanya ID 11 karakter; pemutar `youtube-nocookie.com` dibuat server dan baru dimuat setelah tombol ditekan
-  (tanpa permintaan ke Google sebelumnya); CSP `frame-src` hanya ada pada respons yang memuat tombol. Tanpa nama, id, atau
-  jawaban anak yang dikirim ke YouTube; kebijakan privasi diperbarui bersamaan.
+  Yang disimpan hanya ID 11 karakter; pemutar (`youtube-nocookie.com` atau `<video>` dari `video.jagomat.id`, penyimpanan
+  Jagomat di Cloudflare) dirakit dari ID dan baru dimuat setelah tombol ditekan (tanpa permintaan ke Google atau penyimpanan
+  video sebelumnya); CSP `frame-src`/`media-src` hanya ada pada respons yang memuat tombol jenis itu. Tanpa nama, id, atau
+  jawaban anak yang dikirim ke YouTube atau penyimpanan video; kebijakan privasi diperbarui bersamaan.
 - "*sendiri*" untuk guru = anak miliknya (pemilik keluarga) atau penugasan aktif. Guru pengganti hanya memegang sesi
   yang ditetapkan, tanpa profil murid.
 - Admin membaca/menulis data murid semua keluarga lewat permukaan pengelola dan bisa menghapus PIN tirai, tetapi

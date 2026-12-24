@@ -243,3 +243,36 @@ def test_kartu_akun_dan_tautan_membawa_tombol_yang_sama(ortu, tautan):
         return re.findall(re.escape(LVP.AWAL_TOMBOL_VIDEO) + r"([^\"]+)", _bagian_kartu(halaman))
 
     assert tombol(isi) == tombol(teks) and tombol(isi)
+
+
+# --- HTTP: video sendiri di akun anak dan tautan ----------------------------------------------------
+
+ID_S = "jgm.041.v01"
+MEDIA = "media-src https://video.jagomat.id; "
+
+
+def test_akun_dan_tautan_video_sendiri_hanya_media_src(ortu, tautan):
+    _tugaskan_dan_isi(ortu)
+    _pasang_video(ortu, ID_S)
+
+    isi, header = _halaman_akun(ortu)
+    penangan = _get(tautan.a)
+
+    for teks, csp in ((isi, header["Content-Security-Policy"]), (penangan.teks(), _csp(penangan))):
+        assert f'data-video-id="{ID_S}"' in _bagian_kartu(teks)
+        assert MEDIA in csp and csp.count("media-src") == 1 and "frame-src" not in csp
+        assert_skrip_inline_berhash({"Content-Security-Policy": csp}, teks.encode())
+
+
+def test_akun_dan_tautan_dua_jenis_video_memuat_kedua_arahan(ortu, tautan):
+    _tugaskan_dan_isi(ortu)
+    jenis = _pasang_video(ortu)
+    assert len(jenis) > 1
+    with ortu.server.buka() as kon:
+        lomba_video.simpan(kon, {jenis[0].template_id: ID_S}, "admin-uji", "2026-12-25 10:00:00")
+
+    _, header = _halaman_akun(ortu)
+    penangan = _get(tautan.a)
+
+    for csp in (header["Content-Security-Policy"], _csp(penangan)):
+        assert FRAME + MEDIA in csp and csp.count("frame-src") == 1 and csp.count("media-src") == 1

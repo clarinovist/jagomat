@@ -315,14 +315,17 @@ def izin_gaya_font(isi: bytes) -> str:
     return _GAYA_FONT_GOOGLE if b"fonts.googleapis.com" in isi else _GAYA_FONT_LOKAL
 
 
-def izin_frame_video(isi: bytes) -> str:
-    """`frame-src` untuk pemutar video "Tonton caranya": hanya bila markup tombol sungguhan ada di respons.
+def izin_video(isi: bytes) -> str:
+    """Arahan CSP pemutar video "Tonton caranya", menurut markup tombol sungguhan di respons.
 
-    Tanpa penanda, CSP byte-identik dengan sebelum fitur ini (tanpa `frame-src`; `default-src 'none'` memblokir semua frame).
-    Hanya satu host, `youtube-nocookie.com` (lihat `lomba_video_pemutar`).
+    Tombol YouTube menambah `frame-src` (hanya `youtube-nocookie.com`), tombol video sendiri menambah `media-src` (hanya
+    `video.jagomat.id`), tanpa tombol kosong: CSP byte-identik dengan sebelum fitur ini (`default-src 'none'` memblokir).
     """
-    from lomba_video_pemutar import AWAL_TOMBOL_VIDEO, HOST_PEMUTAR
-    return f"frame-src {HOST_PEMUTAR}; " if AWAL_TOMBOL_VIDEO.encode() in isi else ""
+    from lomba_video import ASAL_VIDEO
+    from lomba_video_pemutar import HOST_PEMUTAR, ada_tombol_sendiri, ada_tombol_youtube
+    frame = f"frame-src {HOST_PEMUTAR}; " if ada_tombol_youtube(isi) else ""
+    media = f"media-src {ASAL_VIDEO}; " if ada_tombol_sendiri(isi) else ""
+    return frame + media
 
 
 def _hash_skrip(teks: str) -> str:
@@ -370,7 +373,7 @@ def csp_tautan(isi: bytes) -> str:
     return (
         "default-src 'none'; img-src 'self' data:; manifest-src 'self'; "
         + izin_gaya_font(isi) + izin_skrip + "; "
-        + izin_frame_video(isi) + "connect-src 'self'; form-action 'self'; base-uri 'none'; "
+        + izin_video(isi) + "connect-src 'self'; form-action 'self'; base-uri 'none'; "
         "frame-ancestors 'none'"
     )
 
@@ -459,8 +462,8 @@ class Penangan(BaseHTTPRequestHandler):
         `SKRIP_BERKAS` (formulir unggah bukti Pembayaran, sudah inline di HTML) diizinkan otomatis, tetapi
         hanya bila markup persisnya ada di respons; tanpa itu hash tidak ditambahkan.
         `SKRIP_BANTU_AI` (tombol salin pertanyaan di halaman orang tua, sudah inline di HTML) diizinkan otomatis
-        hanya bila markup persisnya ada di respons. `SKRIP_VIDEO` (tombol "Tonton caranya") sama, dan `frame-src`
-        youtube-nocookie ditambahkan hanya bila markup tombolnya ada (`izin_frame_video`).
+        hanya bila markup persisnya ada di respons. `SKRIP_VIDEO` (tombol "Tonton caranya") sama, dan
+        `frame-src`/`media-src` ditambahkan hanya menurut markup tombolnya (`izin_video`).
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
@@ -541,7 +544,7 @@ class Penangan(BaseHTTPRequestHandler):
         self.send_header(
             "Content-Security-Policy",
             "default-src 'none'; img-src 'self'; " + izin_gaya
-            + izin_skrip + izin_frame_video(isi) + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+            + izin_skrip + izin_video(isi) + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
         )
         self.end_headers()
         self.wfile.write(isi)

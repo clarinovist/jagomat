@@ -1,4 +1,5 @@
-"""Video "Tonton caranya" per jenis soal Lomba (keputusan Pemilik 17 Des 2026, Tahap 2): satu ID video YouTube per template.
+"""Video "Tonton caranya" per jenis soal Lomba (keputusan Pemilik 17 Des 2026, Tahap 2): satu ID video per template, dari
+YouTube atau berkas sendiri di `video.jagomat.id` (25 Des 2026).
 
 Tabel aditif append-only `lomba_video` di latihan.db, pola `pengaturan_les`: satu baris per perubahan (template, ID video,
 waktu, admin); baris terbaru per template berlaku, ID kosong = video dicabut. Tabel dibuat HANYA oleh `simpan` (CREATE
@@ -6,8 +7,10 @@ TABLE IF NOT EXISTS) saat ada perubahan nyata; jalur baca (`peta`) tidak pernah 
 berkas/tabel tidak ada atau galat baca = tanpa video (halaman seperti sebelum fitur ini). Namanya sengaja tanpa kata
 schema/migrat/database/store dan modul ini tidak mengubah berkas sidik kontrak rilis, supaya rilisnya tetap rutin.
 
-Yang disimpan hanya ID 11 karakter (`[A-Za-z0-9_-]{11}`) hasil `urai_id`; URL pemutar dan tautan dirakit server
-(`lomba_video_pemutar`). Tidak ada URL bebas dari admin yang sampai ke halaman.
+Yang disimpan hanya ID 11 karakter hasil `urai_id`: ID YouTube (`[A-Za-z0-9_-]{11}`) atau `jgm.NNN.vVV` untuk berkas
+`https://video.jagomat.id/NNN-vVV.mp4` (versi baru = nama baru, jadi cache tidak basi). Titik tidak ada di alfabet YouTube,
+jadi kedua jenis tidak tertukar, dan image lama mengabaikan ID bertitik (tombol tidak tampil). URL pemutar dan tautan dirakit
+server (`tautan`, `lomba_video_pemutar`). Tidak ada URL bebas dari admin yang sampai ke halaman.
 """
 from __future__ import annotations
 
@@ -31,30 +34,58 @@ DDL = (
     ")"
 )
 PANJANG_ID = 11
-POLA_ID = re.compile(r"[A-Za-z0-9_-]{%d}" % PANJANG_ID)
+HOST_VIDEO = "video.jagomat.id"
+ASAL_VIDEO = "https://" + HOST_VIDEO
+FORMAT_BERKAS = ASAL_VIDEO + "/{nomor}-v{versi}.mp4"
+# Teks pola ID sengaja sah juga sebagai regex JavaScript (skrip pemutar memakainya ulang). Angka ditulis `[0-9]`,
+# bukan `\d`, supaya angka Unicode ditolak. Nomor 000 dan versi 00 tidak ada.
+SUMBER_ID_YOUTUBE = r"[A-Za-z0-9_-]{%d}" % PANJANG_ID
+SUMBER_ID_SENDIRI = r"jgm\.(?!000)([0-9]{3})\.v(?!00)([0-9]{2})"
+POLA_ID_YOUTUBE = re.compile(SUMBER_ID_YOUTUBE)
+POLA_ID_SENDIRI = re.compile(SUMBER_ID_SENDIRI)
+POLA_JALUR_VIDEO = re.compile(r"/(?!000)([0-9]{3})-v(?!00)([0-9]{2})\.mp4")
 MAKS_PANJANG_LINK = 200
 MAKS_PANJANG_PELAKU = 64
 HOST_PENDEK = "youtu.be"
 HOST_LENGKAP = frozenset({"youtube.com", "www.youtube.com", "m.youtube.com"})
 AWALAN_JALUR_ID = frozenset({"shorts", "embed"})
-COPY_LINK_KOSONG = "Link kosong. Tempel link YouTube, atau pakai tombol Hapus video."
-COPY_LINK_PANJANG = "Link terlalu panjang untuk link YouTube."
-COPY_LINK_HOST = "Link harus dari YouTube (youtu.be atau youtube.com)."
-COPY_LINK_BENTUK = ("Link YouTube tidak dikenali. Pakai bentuk https://youtu.be/ID, https://www.youtube.com/watch?v=ID, "
-                    "atau https://www.youtube.com/shorts/ID.")
-COPY_LINK_ID = "ID video di link harus 11 karakter huruf, angka, strip, atau garis bawah."
+COPY_LINK_KOSONG = "Link kosong. Tempel link YouTube atau video.jagomat.id, atau pakai tombol Hapus video."
+COPY_LINK_PANJANG = "Link terlalu panjang untuk link video."
+COPY_LINK_HOST = "Link harus dari YouTube (youtu.be atau youtube.com) atau video.jagomat.id."
+COPY_LINK_BENTUK = ("Link tidak dikenali. Pakai bentuk https://youtu.be/ID, https://www.youtube.com/watch?v=ID, "
+                    "https://www.youtube.com/shorts/ID, atau https://video.jagomat.id/041-v01.mp4.")
+COPY_LINK_ID = "ID video di link YouTube harus 11 karakter huruf, angka, strip, atau garis bawah."
+COPY_LINK_VIDEO = "Link video Jagomat harus persis seperti https://video.jagomat.id/041-v01.mp4."
 
 
 class LinkTidakSah(ValueError):
-    """Link YouTube ditolak; pesannya menyebut sebab dan tidak memuat isian."""
+    """Link video ditolak; pesannya menyebut sebab dan tidak memuat isian."""
 
 
 class VideoTidakSah(ValueError):
     """Isian penyimpanan ditolak (template asing, ID salah, pelaku salah); pesan tanpa gema isian."""
 
 
+def id_youtube_sah(teks) -> bool:
+    return type(teks) is str and POLA_ID_YOUTUBE.fullmatch(teks) is not None
+
+
+def id_sendiri_sah(teks) -> bool:
+    return type(teks) is str and POLA_ID_SENDIRI.fullmatch(teks) is not None
+
+
 def id_sah(teks) -> bool:
-    return type(teks) is str and POLA_ID.fullmatch(teks) is not None
+    return id_youtube_sah(teks) or id_sendiri_sah(teks)
+
+
+def tautan(video_id) -> str:
+    """Tautan tonton dari ID tersimpan (youtu.be atau berkas video.jagomat.id); "" bila ID tidak sah."""
+    if id_youtube_sah(video_id):
+        return "https://%s/%s" % (HOST_PENDEK, video_id)
+    if not id_sendiri_sah(video_id):
+        return ""
+    nomor, versi = POLA_ID_SENDIRI.fullmatch(video_id).groups()
+    return FORMAT_BERKAS.format(nomor=nomor, versi=versi)
 
 
 def _id_dari_jalur(parts, host: str) -> Optional[str]:
@@ -86,8 +117,17 @@ def _pecah(teks: str):
     return parts, host
 
 
+def _id_video_sendiri(teks: str, parts) -> str:
+    """ID `jgm.NNN.vVV` dari link berkas sendiri: https (atau tanpa skema), host dan jalur persis, tanpa tambahan apa pun."""
+    cocok = POLA_JALUR_VIDEO.fullmatch(parts.path)
+    if parts.scheme != "https" or parts.netloc.lower() != HOST_VIDEO or "?" in teks or "#" in teks or cocok is None:
+        raise LinkTidakSah(COPY_LINK_VIDEO)
+    return "jgm.%s.v%s" % cocok.groups()
+
+
 def urai_id(teks) -> str:
-    """ID video dari link YouTube resmi (youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID); selain itu LinkTidakSah."""
+    """ID video dari link YouTube resmi (youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID) atau berkas
+    video.jagomat.id/NNN-vVV.mp4; selain itu LinkTidakSah."""
     if type(teks) is not str:
         raise LinkTidakSah(COPY_LINK_BENTUK)
     bersih = teks.strip()
@@ -98,12 +138,14 @@ def urai_id(teks) -> str:
     if not bersih.isprintable() or any(c.isspace() for c in bersih):
         raise LinkTidakSah(COPY_LINK_BENTUK)
     parts, host = _pecah(bersih)
+    if host == HOST_VIDEO:
+        return _id_video_sendiri(bersih, parts)
     if host != HOST_PENDEK and host not in HOST_LENGKAP:
         raise LinkTidakSah(COPY_LINK_HOST)
     calon = _id_dari_jalur(parts, host)
     if calon is None:
         raise LinkTidakSah(COPY_LINK_BENTUK)
-    if not id_sah(calon):
+    if not id_youtube_sah(calon):
         raise LinkTidakSah(COPY_LINK_ID)
     return calon
 

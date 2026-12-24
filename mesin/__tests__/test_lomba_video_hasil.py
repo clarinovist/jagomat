@@ -257,3 +257,49 @@ def test_http_halaman_hasil_hanya_membaca_tabel_video_tidak_berubah(server):
 
     with server.buka() as kon:
         assert [tuple(b) for b in kon.execute("SELECT * FROM lomba_video ORDER BY id")] == sebelum
+
+
+# --- HTTP: video sendiri (CSP asli, respons privat) -------------------------------------------------
+
+ID_S = "jgm.041.v01"
+MEDIA = "media-src https://video.jagomat.id; "
+
+
+def _pasang_campur(uji, sesi_id):
+    """Jenis soal nomor 2 (salah) memakai video sendiri, jenis lain YouTube: dua macam tombol di satu halaman."""
+    with uji.buka() as kon:
+        soal = dict(tuple(b) for b in kon.execute(
+            "SELECT nomor, template_id FROM lomba_soal WHERE sesi_id = ?", (sesi_id,)))
+    assert len(set(soal.values())) > 1
+    with uji.buka() as kon:
+        lomba_video.simpan(kon, {t: (ID_S if t == soal[2] else ID_A) for t in set(soal.values())},
+                           "admin-uji", "2026-12-25 10:00:00")
+
+
+def test_http_hasil_video_sendiri_hanya_media_src(server):
+    sesi_id = _selesai_campur(server)
+    _pasang_video(server, sesi_id, ID_S)
+
+    _, isi, csp = _hasil_http(server, sesi_id)
+
+    assert f'data-video-id="{ID_S}"' in isi and isi.count(LVP.SKRIP_VIDEO) == 1
+    assert MEDIA in csp and csp.count("media-src") == 1 and "frame-src" not in csp
+    assert_skrip_inline_berhash({"Content-Security-Policy": csp}, isi.encode())
+    assert "<video" not in isi.split("<script>")[0] and ".mp4" not in isi.split("<script>")[0]
+
+
+def test_http_hasil_csp_hanya_berbeda_di_arahan_video_antar_keadaan(server):
+    sesi_id = _selesai_campur(server)
+
+    csp = {}
+    for nama, pasang in (("youtube", lambda: _pasang_video(server, sesi_id, ID_A)),
+                         ("sendiri", lambda: _pasang_video(server, sesi_id, ID_S)),
+                         ("keduanya", lambda: _pasang_campur(server, sesi_id))):
+        pasang()
+        _, isi, csp[nama] = _hasil_http(server, sesi_id)
+
+    assert f'data-video-id="{ID_S}"' in isi and f'data-video-id="{ID_A}"' in isi
+    assert FRAME + MEDIA in csp["keduanya"]
+    dasar = csp["keduanya"].replace(FRAME + MEDIA, "")
+    assert csp["youtube"].replace(FRAME, "") == dasar and csp["sendiri"].replace(MEDIA, "") == dasar
+    assert "media-src" not in csp["youtube"] and "frame-src" not in csp["sendiri"]

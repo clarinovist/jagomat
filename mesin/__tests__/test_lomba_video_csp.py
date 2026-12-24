@@ -150,3 +150,71 @@ def test_admin_kirim_privat_menyalakan_frame_src_hanya_untuk_markup_tombol():
     assert "frame-src" not in csp(b"<html>polos</html>")
     assert "frame-src" not in csp(_isi(f"<p>{html.escape(P.tombol(ID_A))}</p>"))
     assert FRAME in csp(_isi(P.tombol(ID_A)))
+
+
+# --- video sendiri: media-src, dan empat keadaan --------------------------------------------------
+
+ID_S = "jgm.041.v01"
+MEDIA = "media-src https://video.jagomat.id; "
+KEADAAN = {
+    "tanpa": ((), ""),
+    "youtube": ((ID_A,), FRAME),
+    "sendiri": ((ID_S,), MEDIA),
+    "keduanya": ((ID_S, ID_A), FRAME + MEDIA),
+}
+
+
+def _isi_keadaan(ids) -> bytes:
+    return _isi("".join(P.tombol(i) for i in ids), P.SKRIP_VIDEO if ids else "")
+
+
+def _csp_admin(isi: bytes) -> str:
+    import admin_http
+
+    palsu = _Palsu()
+    admin_http._kirim_privat(palsu, isi)
+    return dict(palsu.header)["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("keadaan", list(KEADAAN))
+def test_csp_tautan_persis_per_keadaan(keadaan):
+    ids, arahan = KEADAAN[keadaan]
+    skrip = _hash(P.ISI_SKRIP_VIDEO) if ids else "'none'"
+
+    assert web.csp_tautan(_isi_keadaan(ids)) == (
+        "default-src 'none'; img-src 'self' data:; manifest-src 'self'; " + GAYA
+        + "script-src " + skrip + "; " + arahan + "connect-src 'self'; " + TUTUP)
+
+
+@pytest.mark.parametrize("keadaan", list(KEADAAN))
+def test_kirim_privat_persis_per_keadaan(keadaan):
+    ids, arahan = KEADAAN[keadaan]
+    skrip = (_hash(P.ISI_SKRIP_VIDEO) + " " if ids else "") + HASH_OFFLINE
+
+    assert _csp_privat(_isi_keadaan(ids)) == (
+        "default-src 'none'; img-src 'self'; " + GAYA + "script-src " + skrip + "; " + arahan + TUTUP)
+
+
+@pytest.mark.parametrize("keadaan", list(KEADAAN))
+def test_admin_kirim_privat_persis_per_keadaan(keadaan):
+    ids, arahan = KEADAAN[keadaan]
+
+    assert _csp_admin(_isi_keadaan(ids)) == (
+        "default-src 'none'; img-src 'self'; " + GAYA + "script-src 'none'; " + arahan + TUTUP)
+
+
+def test_header_privat_media_video_menambah_media_src_saja():
+    dasar = admin_security.header_privat(skrip_sandi="abc")["Content-Security-Policy"]
+    csp = admin_security.header_privat(skrip_sandi="abc", media_video=True)["Content-Security-Policy"]
+    dua = admin_security.header_privat(skrip_sandi="abc", frame_video=True, media_video=True)["Content-Security-Policy"]
+
+    assert MEDIA in csp and "frame-src" not in csp and csp.replace(MEDIA, "") == dasar
+    assert FRAME + MEDIA in dua and dua.replace(FRAME + MEDIA, "") == dasar
+    assert admin_security.header_privat(media_video=False)["Content-Security-Policy"] == DASAR_ADMIN_POLOS
+
+
+@pytest.mark.parametrize("fungsi", [web.csp_tautan, _csp_privat, _csp_admin], ids=["tautan", "privat", "admin"])
+def test_teks_mirip_penanda_video_sendiri_tidak_memicu_media_src(fungsi):
+    csp = fungsi(_isi(f"<p>{html.escape(P.tombol(ID_S))} https://video.jagomat.id/041-v01.mp4</p>"))
+
+    assert "media-src" not in csp and "frame-src" not in csp

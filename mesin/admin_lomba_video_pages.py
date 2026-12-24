@@ -1,8 +1,8 @@
 """Halaman admin "Video cara mengerjakan" (Admin > Lomba > Video, keputusan Pemilik 17 Des 2026, Tahap 2): murni, tanpa I/O.
 
 Daftar: satu tab per bank soal (`contest_bank.daftar_bank()`), ringkasan "N dari M ada", tabel Jenis soal | Video | Dipakai
-juga di | aksi. Form satu jenis: link YouTube, "Pakai di" (kotak centang: jenis ini, selalu ikut, dan jenis serumpun di bank
-lain), Simpan, "Coba putar dulu" (pemutar yang sama dengan anak, tanpa simpan), dan "Hapus video" (form terpisah ber-konfirmasi).
+juga di | aksi. Form satu jenis: link video (YouTube atau video.jagomat.id), "Pakai di" (kotak centang: jenis ini, selalu
+ikut, dan jenis serumpun di bank lain), Simpan, "Coba putar dulu" (pemutar yang sama dengan anak, tanpa simpan), dan "Hapus video" (form terpisah ber-konfirmasi).
 Semua nilai dinamis di-escape; tidak ada warna hex di sini (kelas admin saja); pemutar memakai `lomba_video_pemutar`.
 Daftar juga punya kotak cari lintas bank (pencocokan di `admin_lomba_video_cari`); tiap baris menyebut nomor dan judul video
 dari `lomba_video_daftar` bila jenisnya terdaftar.
@@ -22,6 +22,7 @@ import admin_lomba_pages as halaman
 import contest_bank as BANK
 import contest_belajar as B
 import contest_core as C
+import lomba_video
 import lomba_video_daftar
 import lomba_video_pemutar as LVP
 from admin_komponen import e
@@ -38,11 +39,11 @@ COPY_HASIL = {
 }
 KODE_HASIL = frozenset(COPY_HASIL)
 JUDUL = "Video cara mengerjakan"
-COPY_KETERANGAN = ("Tempel link YouTube per jenis soal. Anak dan orang tua melihat tombol Tonton caranya hanya di jenis yang "
-                   "punya video. Video baru dimuat dari YouTube setelah tombol ditekan.")
-COPY_LINK = "Link YouTube"
-COPY_PLACEHOLDER = "https://youtu.be/..."
-COPY_LINK_KET = "Video biasa atau Shorts. Yang disimpan hanya ID videonya."
+COPY_KETERANGAN = ("Tempel link YouTube atau video.jagomat.id per jenis soal. Anak dan orang tua melihat tombol Tonton caranya "
+                   "hanya di jenis yang punya video. Video baru dimuat setelah tombol ditekan.")
+COPY_LINK = "Link video"
+COPY_PLACEHOLDER = "https://youtu.be/... atau https://video.jagomat.id/..."
+COPY_LINK_KET = "YouTube (video biasa atau Shorts) atau video.jagomat.id/041-v01.mp4. Yang disimpan hanya ID videonya."
 COPY_PAKAI_DI = "Pakai di"
 COPY_PAKAI_KET = "Jenis ini selalu ikut. Jenis lain yang tidak dicentang tidak diubah."
 COPY_JENIS_INI = "jenis soal ini"
@@ -253,7 +254,7 @@ def _form_simpan(jenis: Jenis, kerabat_jenis: Sequence[Jenis], token: str, link:
 def teks_konfirmasi_hapus(jumlah: int) -> str:
     """Kalimat confirm() yang menyebut akibatnya persis; `jumlah` = banyak jenis soal yang kehilangan video."""
     return ("Hapus video dari %d jenis soal (jenis ini dan yang memakai video yang sama)? Tombol Tonton caranya hilang "
-            "untuk anak dan orang tua. Video di YouTube tidak terhapus." % jumlah)
+            "untuk anak dan orang tua. Video aslinya di YouTube atau video.jagomat.id tidak terhapus." % jumlah)
 
 
 def _form_hapus(jenis: Jenis, token: str, jumlah: int) -> str:
@@ -272,7 +273,7 @@ def halaman_form(jenis: Jenis, semua: Sequence[Jenis], peta: Mapping[str, str], 
     sekarang = peta.get(jenis.template_id, "")
     if terpilih is None:
         terpilih = frozenset(j.template_id for j in kerabat_jenis if sekarang and peta.get(j.template_id) == sekarang)
-    nilai_link = link or (("https://youtu.be/" + sekarang) if sekarang else "")
+    nilai_link = link or lomba_video.tautan(sekarang)
     meta = [nama_bank_pendek(jenis.bank_id), jenis.topik]
     video = label_video(jenis.template_id)
     bagian = [halaman.galat_isian(pesan) if pesan else "", _umpan_balik(hasil),
