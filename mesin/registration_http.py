@@ -20,6 +20,11 @@ def tangani_get(penangan, jalur: str) -> bool:
         return True
     import daftar_anak_gate
     keadaan = daftar_anak_gate.keadaan()
+    import akun_ortu_gate
+    if akun_ortu_gate.pendaftaran_aktif(keadaan):
+        import registration_ortu_http
+        registration_ortu_http.tangani_get(penangan, keadaan)
+        return True
     if keadaan.mode != daftar_anak_gate.LAMA:
         import registration_anak_http
         registration_anak_http.tangani_get(penangan, keadaan)
@@ -69,6 +74,11 @@ def tangani_post(penangan, jalur: str) -> bool:
         return True
     import daftar_anak_gate
     keadaan = daftar_anak_gate.keadaan()
+    import akun_ortu_gate
+    if akun_ortu_gate.pendaftaran_aktif(keadaan):
+        import registration_ortu_http
+        registration_ortu_http.tangani_post(penangan, keadaan)
+        return True
     if keadaan.mode != daftar_anak_gate.LAMA:
         import registration_anak_http
         registration_anak_http.tangani_post(penangan, keadaan)

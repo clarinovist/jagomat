@@ -246,7 +246,7 @@ def test_asal_mode_anak_none_untuk_token_kosong_asing_atau_kedaluwarsa(berkas):
     (ADMIN, SANDI_ADMIN, "/admin"),
     ("guru", SANDI_GURU, "/guru"),
     ("feby", SANDI_MURID, "/murid"),
-    (ORTU, SANDI_ORTU, "/"),
+    (ORTU, SANDI_ORTU, "/orang-tua"),
 ])
 def test_login_dialihkan_menurut_peran(server, nama, sandi, tujuan):
     kode, lokasi, _ = _masuk(server, nama, sandi)
@@ -259,7 +259,7 @@ def test_orang_tua_tidak_mengikuti_tujuan_lanjut_dan_beranda_terbuka(server, mon
 
     kode, lokasi, _ = _masuk(server, ORTU, SANDI_ORTU, lanjut=auth_http.RUTE_LANJUT_MULAI)
 
-    assert (kode, lokasi) == (303, "/")
+    assert (kode, lokasi) == (303, "/orang-tua")
     assert _minta(server, "/", kuki=_kuki(ORTU, SANDI_ORTU))[0] == 200
 
 
@@ -274,7 +274,7 @@ def test_peran_tanpa_pemetaan_tidak_jatuh_ke_guru(server, monkeypatch):
 
 
 def test_beranda_peran_tak_dikenal_ke_landing():
-    assert auth_http.beranda_peran("orang_tua") == "/"
+    assert auth_http.beranda_peran("orang_tua") == "/orang-tua"
     assert auth_http.beranda_peran(None) == "/"
     assert auth_http.beranda_peran("asing") == "/"
 

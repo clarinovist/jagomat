@@ -30,8 +30,7 @@ RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
 TUJUAN_LANJUT_CEK = frozenset({RUTE_LANJUT_MULAI, RUTE_LANJUT_HASIL})
 
 # Beranda tiap peran, dipakai pengalihan login dan tombol "Kembali ke beranda".
-# Orang tua sementara ke "/" (halamannya belum ada di Rilis A).
-BERANDA_PER_PERAN = {"admin": "/admin", "guru": "/guru", "murid": "/murid", "orang_tua": "/"}
+BERANDA_PER_PERAN = {"admin": "/admin", "guru": "/guru", "murid": "/murid", "orang_tua": "/orang-tua"}
 
 
 def beranda_peran(peran: str | None) -> str:
@@ -44,6 +43,12 @@ RUTE_SESUDAH_KELUAR = "/masuk?keluar=1"
 COPY_KELUAR_JUDUL = "Kamu sudah keluar"
 COPY_KELUAR_ISI = "Sampai jumpa lagi. Masuk lagi kapan saja dengan nama dan sandimu."
 COPY_PETUNJUK_NAMA = "Nama login anak, atau nama pengguna guru dan admin."
+COPY_LABEL_NAMA = "Nama pengguna"
+# Dipakai hanya saat sakelar akun orang tua hidup.
+COPY_LABEL_NOMOR = "Nomor WhatsApp atau nama login"
+COPY_PETUNJUK_NOMOR = (
+    "Ayah/Bunda memakai nomor WhatsApp. Anak yang punya login sendiri memakai nama loginnya."
+)
 # Netral untuk anak, guru, dan admin; tautan "Lupa sandi?" sudah ada di bawah form.
 COPY_SANDI_SALAH = "Nama atau sandi belum cocok. Coba lagi."
 COPY_BELUM_PUNYA = "Belum punya akun?"
@@ -74,8 +79,19 @@ def _sapaan_masuk() -> str:
       </div>"""
 
 
-def _pintu_daftar() -> str:
-    """Tautan daftar akun anak + catatan orang tua; hanya saat sakelar DAFTAR_AKUN_ANAK hidup."""
+def _akun_ortu_hidup() -> bool:
+    """Sakelar akun orang tua; tak terbaca = mati. Hanya mengatur copy, bukan boleh tidaknya masuk."""
+    import akun_ortu_gate
+    import pengaturan_les
+    try:
+        return pengaturan_les.nilai(akun_ortu_gate.KUNCI) is True
+    except Exception:
+        _log.warning("sakelar akun orang tua tidak terbaca; halaman masuk memakai copy lama")
+        return False
+
+
+def _pintu_daftar(akun_ortu: bool) -> str:
+    """Tautan daftar, hanya saat sakelar DAFTAR_AKUN_ANAK hidup; catatan orang tua hanya tanpa akun orang tua."""
     import daftar_anak_gate
     try:
         hidup = daftar_anak_gate.aktif()
@@ -84,12 +100,13 @@ def _pintu_daftar() -> str:
         hidup = False
     if not hidup:
         return ""
+    catatan = "" if akun_ortu else f'<p class="masuk-petunjuk-st">{html.escape(COPY_CATATAN_ORTU)}</p>'
     return (
         '<div class="masuk-daftar-st">'
         f'<p>{html.escape(COPY_BELUM_PUNYA)}</p>'
         f'<a class="masuk-daftar-tautan-st" href="/daftar">{html.escape(COPY_TAUTAN_DAFTAR)} '
         '<span aria-hidden="true">→</span></a>'
-        f'<p class="masuk-petunjuk-st">{html.escape(COPY_CATATAN_ORTU)}</p></div>'
+        f'{catatan}</div>'
     )
 
 
@@ -103,7 +120,9 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
     lanjut = tujuan_lanjut(lanjut)
     tujuan = f"/{panel}/masuk" if panel else "/masuk"
     sapaan = _sapaan_masuk()
-    petunjuk = COPY_PETUNJUK_NAMA
+    akun_ortu = not panel and _akun_ortu_hidup()
+    label = COPY_LABEL_NOMOR if akun_ortu else COPY_LABEL_NAMA
+    petunjuk = COPY_PETUNJUK_NOMOR if akun_ortu else COPY_PETUNJUK_NAMA
     if panel:
         petunjuk = f"Gunakan nama pengguna akun {panel}."
         sapaan = sapaan.replace("AKUN BELAJARMU", "PANEL " + panel.upper())
@@ -152,7 +171,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
       <form class="masuk-form-st" method="post" action="{tujuan}"{deskripsi_galat}>
         {isian_lanjut}
         <div class="masuk-field-st">
-          <label for="nama">Nama pengguna</label>
+          <label for="nama">{html.escape(label)}</label>
           <input type="text" id="nama" name="nama" autocomplete="username"
                  aria-describedby="petunjuk-nama" required>
           <p class="masuk-petunjuk-st" id="petunjuk-nama">{html.escape(petunjuk)}</p>
@@ -165,7 +184,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
           Masuk <span aria-hidden="true">→</span>
         </button>
       </form>
-      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{"" if panel else _pintu_daftar()}
+      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{"" if panel else _pintu_daftar(akun_ortu)}
     </section>
   </div>
 </main>
@@ -223,7 +242,10 @@ def _catat_aktivitas_masuk(principal) -> None:
 
 
 def proses_masuk(penangan, data: dict) -> None:
-    """Autentikasi dan buat sesi, dengan rate limit serta redirect per peran."""
+    """Autentikasi dan buat sesi, dengan rate limit serta redirect per peran.
+
+    Di pintu umum isian boleh nomor WhatsApp orang tua (`identitas_masuk`); panel admin/guru memakai isian apa adanya.
+    """
     nama = (data.get("nama") or "").strip()
     sandi = data.get("sandi") or ""
     lanjut = tujuan_lanjut(data.get("lanjut", ""))
@@ -235,7 +257,10 @@ def proses_masuk(penangan, data: dict) -> None:
             )
         )
         return
-    if laju_masuk.sedang_diblokir(nama, ip):
+    import akun_ortu_layanan
+    panel = getattr(penangan, "panel", "")
+    nama_akun, kunci = (nama, nama) if panel else akun_ortu_layanan.identitas_masuk(nama)
+    if laju_masuk.sedang_diblokir(kunci, ip):
         penangan._kirim(
             penangan._halaman_masuk_stitch(
                 "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
@@ -244,10 +269,9 @@ def proses_masuk(penangan, data: dict) -> None:
             429,
         )
         return
-    principal = auth.autentikasi(nama, sandi)
-    panel = getattr(penangan, "panel", "")
+    principal = auth.autentikasi(nama_akun, sandi)
     if principal is None or (panel and principal.peran != panel):
-        laju_masuk.catat_gagal(nama, ip)
+        laju_masuk.catat_gagal(kunci, ip)
         penangan._kirim(
             penangan._halaman_masuk_stitch(
                 COPY_SANDI_SALAH,
@@ -257,7 +281,7 @@ def proses_masuk(penangan, data: dict) -> None:
         return
     token = sessions.buat_dari_principal(principal)
     if token is None:
-        laju_masuk.catat_gagal(nama, ip)
+        laju_masuk.catat_gagal(kunci, ip)
         penangan._kirim(
             penangan._halaman_masuk_stitch(
                 "Akun berubah saat masuk. Coba lagi.", lanjut=lanjut
@@ -265,6 +289,7 @@ def proses_masuk(penangan, data: dict) -> None:
             409,
         )
         return
+    laju_masuk.catat_berhasil(kunci, ip)
     laju_masuk.catat_berhasil(principal.pengguna, ip)
     _catat_aktivitas_masuk(principal)
     tujuan = beranda_peran(principal.peran)

@@ -27,7 +27,6 @@ import kontak_akun
 import laju_masuk
 import sessions
 import students
-import subscription_registration
 import tirai_orang_tua
 
 _log = logging.getLogger(__name__)
@@ -133,14 +132,14 @@ def _batalkan_akun(id_ortu: str) -> None:
 
 def _daftarkan_anak(id_ortu: str, minta: PermintaanDaftar, kini: int) -> int:
     """Anak + akun murid internal (nama acak, sandi turunan yang tidak ditampilkan) langsung tersambung ke akun ini."""
-    return subscription_registration.daftar_web(
+    return admin_registration.daftar_dengan_profil(
         admin_store.BAWAAN, auth.BERKAS_SANDI, database.BAWAAN,
         operasi_id=minta.operasi_id, alias="anak_" + _turunan(minta.token_domain, "nama-anak")[:24],
         sandi=_turunan(minta.sandi, "sandi-anak:" + minta.token_domain),
         nama_anak=minta.nama_anak, kelas_sekolah=minta.kelas_sekolah, profil_parameter=None,
         token_form=minta.token_domain, sekarang=kini, wa=minta.wa,
         mode_anak=admin_registration.ModeAnak(lembaga_id=minta.lembaga_id, setuju=True, wali=id_ortu),
-    ).akun.siswa_id
+    ).siswa_id
 
 
 def daftar(minta: PermintaanDaftar, kini: int) -> HasilDaftar:

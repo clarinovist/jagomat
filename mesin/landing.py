@@ -72,6 +72,7 @@ def halaman_daftar(
     analitik: str = "", kesepakatan: str = "", nama_anak: str = "", kelas_sekolah=None,
     profil_parameter: str = "", jalur_cek: bool = False, wa: str = "",
     mode_anak: bool = False, nama_lengkap: str = "", mode_guru: bool = False,
+    mode_ortu: bool = False, nomor_terdaftar: bool = False,
 ) -> bytes:
     """Form pendaftaran mandiri pendamping (orang tua / guru / les).
 
@@ -82,6 +83,8 @@ def halaman_daftar(
     mode_anak = form akun anak (`daftar_anak_pages`; sakelar DAFTAR_AKUN_ANAK + lembaga antrean siap): nama
     login anak, sandi, nama lengkap, kelas, WA orang tua, persetujuan, PIN tirai. Tidak memakai analitik atau
     kesepakatan lama.
+    mode_ortu = form akun orang tua (`daftar_ortu_pages`; sakelar akun orang tua): nomor WhatsApp, sandi, nama
+    lengkap anak, kelas, persetujuan. `nomor_terdaftar` menampilkan penolakan dengan tautan masuk.
     """
     import learning_profile_ui
     from templates import tingkat_valid
@@ -121,6 +124,13 @@ def halaman_daftar(
 
         return _halaman_publik_stitch(f"Daftar guru — {T.NAMA_PRODUK}", guru_daftar_pages.isi_daftar_guru(
             kotak=kotak, deskripsi=deskripsi, token=token, nama=nama,
+        ))
+    if mode_ortu:
+        import daftar_ortu_pages
+
+        return _halaman_publik_stitch(f"Daftar — {T.NAMA_PRODUK}", daftar_ortu_pages.isi_daftar_ortu(
+            kotak=kotak, deskripsi=deskripsi, token=token, nama_lengkap=nama_lengkap,
+            kelas_sekolah=kelas_sekolah, wa=wa, jalur_cek=jalur_cek, nomor_terdaftar=nomor_terdaftar,
         ))
     if mode_anak:
         import daftar_anak_pages
