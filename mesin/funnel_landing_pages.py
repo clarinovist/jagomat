@@ -12,6 +12,7 @@ Semua contoh bersifat ilustrasi dan berlabel contoh (nama sintetis).
 """
 from __future__ import annotations
 
+import akun_ortu_teks
 import funnel_pages as P
 import paket_belajar_katalog as katalog
 from funnel_landing_browser import SKRIP_LANDING_CEK
@@ -132,6 +133,7 @@ COPY_FAQ_BAYAR = (
     "Bunda terbit. Tidak ada uang kembali otomatis."
 )
 # (ikon, warna, pertanyaan, jawaban teks, atau None bila jawabannya daftar batas hasil)
+TANYA_DATA_ANAK = "Bagaimana dengan data anak?"
 COPY_FAQ = (
     ("hp", "teal", "Berapa lama, dan perlu ditemani?",
      "20 soal untuk kelas 1, 2, 3, 4, 5, dan 6, sekitar 25–30 menit tanpa batas waktu. "
@@ -139,7 +141,7 @@ COPY_FAQ = (
      "Jawaban tersimpan tiap soal, jadi kalau sinyal putus, cek bisa dilanjutkan."),
     ("kalender", "amber", "Untuk kelas berapa?",
      "Kelas 1–6 SD. Soal mengikuti kelas yang Bunda pilih saat daftar."),
-    ("kunci", "navy", "Bagaimana dengan data anak?",
+    ("kunci", "navy", TANYA_DATA_ANAK,
      "Kami hanya menyimpan data yang Bunda isi sendiri saat daftar, ditambah jawaban "
      "cek anak. Hasil anak tampil di halaman Ayah/Bunda dan hanya dilihat tim Jagomat. "
      "Pasang PIN bila Bunda tidak ingin anak membukanya."),
@@ -380,12 +382,13 @@ def _demo() -> str:
 </div></section>"""
 
 
-def _cara() -> str:
+def _cara(akun_ortu: bool = False) -> str:
+    langkah_daftar = (akun_ortu_teks.LANGKAH_DAFTAR,) if akun_ortu else P.COPY_LANGKAH[:1]
     batu = ("wa", "hp", "grafik")
     langkah = "".join(
         f'\n    <li><span class="cek-batu-st">{_ikon(i, 36, "2.2")}<span class="cek-no-batu-st">{n}</span></span>'
         f"<h3>{P._e(j)}</h3><p>{P._e(t)}</p></li>"
-        for n, (i, (j, t)) in enumerate(zip(batu, P.COPY_LANGKAH), start=1)
+        for n, (i, (j, t)) in enumerate(zip(batu, langkah_daftar + P.COPY_LANGKAH[1:]), start=1)
     )
     return f"""<section class="cek-blok-st cek-rapat-st" id="cara" aria-labelledby="judul-langkah"><div class="cek-w-st">
   {_kepala(COPY_CARA_ALIS, COPY_CARA_JUDUL, "judul-langkah", tengah=True)}
@@ -456,11 +459,12 @@ def _faq_isi(jawaban) -> str:
     return P._e(jawaban)
 
 
-def _faq() -> str:
+def _faq(akun_ortu: bool = False) -> str:
+    data_anak = {TANYA_DATA_ANAK: akun_ortu_teks.FAQ_DATA_ANAK} if akun_ortu else {}
     butir = "".join(
         f'\n    <details><summary>{_ubin(i, w, 36)}<span>{P._e(tanya)}</span>'
         f'<span class="cek-tanda-st">{_ikon("plus", 20)}</span></summary>'
-        f'<div class="cek-isi-f-st">{_faq_isi(jawab)}</div></details>'
+        f'<div class="cek-isi-f-st">{_faq_isi(data_anak.get(tanya, jawab))}</div></details>'
         for i, w, tanya, jawab in COPY_FAQ
     )
     return f"""<section class="cek-blok-st cek-rapat-st" id="tanya" aria-labelledby="judul-faq"><div class="cek-w-st">
@@ -483,7 +487,7 @@ def _penutup() -> str:
 </section>"""
 
 
-def isi_cek_kemampuan(dukungan=None, harga_kelas=None) -> str:
+def isi_cek_kemampuan(dukungan=None, harga_kelas=None, akun_ortu: bool = False) -> str:
     """Isi halaman (topbar, `<main>`, footer, skrip) yang dibungkus `funnel_pages._bungkus`.
 
     `harga_kelas` = {kode paket: harga bulanan aktif admin}; dibaca pemanggil, modul ini tetap tanpa DB.
@@ -493,9 +497,9 @@ def isi_cek_kemampuan(dukungan=None, harga_kelas=None) -> str:
 {_hero()}
 {_cerita()}
 {_demo()}
-{_cara()}
+{_cara(akun_ortu)}
 {_peta(harga_kelas)}
-{_faq()}
+{_faq(akun_ortu)}
 {_penutup()}
 </main>
 {P._footer(dukungan)}

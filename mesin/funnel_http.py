@@ -126,7 +126,11 @@ def _halaman(jalur: str, dukungan) -> bytes:
     import funnel_pages
 
     if jalur == "/cek-kemampuan":
-        return funnel_pages.halaman_cek_kemampuan(dukungan, harga_kelas=_harga_kelas_aktif())
+        import akun_ortu_gate
+        import daftar_anak_gate
+        return funnel_pages.halaman_cek_kemampuan(
+            dukungan, harga_kelas=_harga_kelas_aktif(),
+            akun_ortu=akun_ortu_gate.pendaftaran_aktif(daftar_anak_gate.keadaan()))
     if jalur == "/contoh-peta-kemampuan":
         return funnel_contoh.halaman_contoh_peta(dukungan, _profil_guru(), harga_mini=_harga_mini_aktif())
     if jalur == JALUR_LEMBAR_CONTOH:

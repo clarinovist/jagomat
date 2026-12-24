@@ -1,13 +1,14 @@
 """Syarat penggunaan publik untuk cakupan layanan Jagomat yang nyata."""
 
-def halaman():
+def halaman(*, akun_ortu: bool = False):
+    import akun_ortu_teks as teks
     from landing import _halaman_publik_stitch,_topbar_publik_st
     isi=('<main class="dukungan-editorial-st"><div class="publik-bungkus-st">'+_topbar_publik_st()+
          '<section class="publik-kartu-st lebar"><h1>Syarat Penggunaan</h1>'
          '<p>Versi jagomat-2026-10-18-v2 · Berlaku untuk kesepakatan baru yang diterima pengguna.</p>'
          '<h2>Siapa yang menggunakan</h2><p>Akun pendamping digunakan orang tua/wali atau pendidik '
          'yang memiliki izin orang tua/wali untuk data anak. Anak tidak mendaftar sendiri. '
-         'Gunakan nama panggilan; jaga sandi dan akses akun.</p>'
+         'Gunakan nama panggilan; jaga sandi dan akses akun.'+teks.SYARAT[akun_ortu]+'</p>'
          '<h2>Layanan dan batasnya</h2><p>Jagomat menyediakan latihan, tinjauan dan langkah belajar '
          'berbasis bukti. Akses awal nonkomersial tidak mengaktifkan pembayaran atau langganan. '
          'Kami tidak menjamin nilai ujian, kemenangan lomba atau penguasaan seluruh kurikulum. '

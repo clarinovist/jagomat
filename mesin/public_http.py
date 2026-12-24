@@ -65,25 +65,28 @@ def tangani_get(penangan, jalur: str) -> bool:
         return True
 
     if jalur == '/syarat-penggunaan':
+        import akun_ortu_gate
         import policy_terms
-        penangan._kirim(policy_terms.halaman())
+        penangan._kirim(policy_terms.halaman(akun_ortu=akun_ortu_gate.dikenal()))
         return True
 
     if jalur == "/kebijakan-privasi":
         import admin_store
+        import akun_ortu_gate
         import support_settings
 
         penangan._kirim(landing.halaman_kebijakan(
-            dukungan=support_settings.baca_publik(admin_store.BAWAAN)
+            dukungan=support_settings.baca_publik(admin_store.BAWAAN), akun_ortu=akun_ortu_gate.dikenal()
         ))
         return True
 
     if jalur == "/lupa-sandi":
         import admin_store
+        import akun_ortu_gate
         import support_settings
 
         penangan._kirim(landing.halaman_lupa_sandi(
-            dukungan=support_settings.baca_publik(admin_store.BAWAAN)
+            dukungan=support_settings.baca_publik(admin_store.BAWAAN), akun_ortu=akun_ortu_gate.dikenal()
         ))
         return True
 

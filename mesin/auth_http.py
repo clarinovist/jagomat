@@ -44,7 +44,7 @@ COPY_KELUAR_JUDUL = "Kamu sudah keluar"
 COPY_KELUAR_ISI = "Sampai jumpa lagi. Masuk lagi kapan saja dengan nama dan sandimu."
 COPY_PETUNJUK_NAMA = "Nama login anak, atau nama pengguna guru dan admin."
 COPY_LABEL_NAMA = "Nama pengguna"
-# Dipakai hanya saat sakelar akun orang tua hidup.
+# Dipakai saat akun orang tua dikenal (`akun_ortu_gate.dikenal`).
 COPY_LABEL_NOMOR = "Nomor WhatsApp atau nama login"
 COPY_PETUNJUK_NOMOR = (
     "Ayah/Bunda memakai nomor WhatsApp. Anak yang punya login sendiri memakai nama loginnya."
@@ -79,17 +79,6 @@ def _sapaan_masuk() -> str:
       </div>"""
 
 
-def _akun_ortu_hidup() -> bool:
-    """Sakelar akun orang tua; tak terbaca = mati. Hanya mengatur copy, bukan boleh tidaknya masuk."""
-    import akun_ortu_gate
-    import pengaturan_les
-    try:
-        return pengaturan_les.nilai(akun_ortu_gate.KUNCI) is True
-    except Exception:
-        _log.warning("sakelar akun orang tua tidak terbaca; halaman masuk memakai copy lama")
-        return False
-
-
 def _pintu_daftar(akun_ortu: bool) -> str:
     """Tautan daftar, hanya saat sakelar DAFTAR_AKUN_ANAK hidup; catatan orang tua hanya tanpa akun orang tua."""
     import daftar_anak_gate
@@ -120,7 +109,8 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False, pa
     lanjut = tujuan_lanjut(lanjut)
     tujuan = f"/{panel}/masuk" if panel else "/masuk"
     sapaan = _sapaan_masuk()
-    akun_ortu = not panel and _akun_ortu_hidup()
+    import akun_ortu_gate
+    akun_ortu = not panel and akun_ortu_gate.dikenal()
     label = COPY_LABEL_NOMOR if akun_ortu else COPY_LABEL_NAMA
     petunjuk = COPY_PETUNJUK_NOMOR if akun_ortu else COPY_PETUNJUK_NAMA
     if panel:

@@ -260,15 +260,16 @@ def _kontak_dukungan(dukungan, *, konteks: str) -> str:
             )
 
 
-def halaman_kebijakan(dukungan=None) -> bytes:
+def halaman_kebijakan(dukungan=None, *, akun_ortu: bool = False) -> bytes:
     """Kebijakan privasi publik — tujuan tiga tautan persetujuan
     (footer landing, checkbox /daftar, checkbox anak-baru di web.py).
 
     Renderer tidak membaca basis data dan identik untuk semua pengunjung yang
     menerima proyeksi dukungan sama. Isinya mengikuti perilaku aplikasi SEBENARNYA —
     termasuk pengiriman foto lembar ke layanan AI — bukan janji yang
-    belum diimplementasi.
+    belum diimplementasi. `akun_ortu` = akun orang tua sudah dikenal (`akun_ortu_gate.dikenal`).
     """
+    import akun_ortu_teks as teks
     isi = f"""
 <main class="dukungan-editorial-st privasi-editorial-st" aria-labelledby="judul-privasi">
 {_topbar_publik_st()}
@@ -277,7 +278,7 @@ def halaman_kebijakan(dukungan=None) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · Diperbarui 17 Desember 2026 (tombol salin pertanyaan untuk AI dan tombol Tonton caranya di halaman orang tua, hasil Latihan Lomba, dan Belajar jenis soal).</p>
+Versi jagomat-2026-10-18-v2 · {teks.TANGGAL_KEBIJAKAN[akun_ortu]}</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
@@ -285,9 +286,7 @@ Versi jagomat-2026-10-18-v2 · Diperbarui 17 Desember 2026 (tombol salin pertany
 <li>Nama akun orang tua/guru dan kata sandinya (disimpan sebagai hash).</li>
 <li>Nama panggilan anak dan kelas sekolah opsional (kelas 1–6; akses awal
 berfokus pada pendampingan kelas 3–6).</li>
-<li>Nomor WhatsApp orang tua pada pendaftaran akun anak dan jalur cek kemampuan.
-Nomor WhatsApp orang tua disimpan untuk penagihan dan dukungan, tidak tampil
-ke anak, dan tidak dipakai untuk iklan.</li>
+{teks.NOMOR[akun_ortu]}
 <li>Hasil latihan: jawaban/cara anak, catatan tinjauan, diagnosis kerja
 (K/B/H/E/T/N), laporan, dan bukti belajar yang dikonfirmasi.</li>
 <li>Foto lembar jawaban — hanya jika pengguna sengaja mengunggahnya sebagai
@@ -298,8 +297,7 @@ memang merupakan bagian data belajar di penyimpanan belajar.</li>
 </ul>
 
 <h2>Data anak</h2>
-<p>Akun anak hanya bisa dibuat oleh orang tua/guru atau pengelola dari dalam
-aplikasi — anak tidak pernah mendaftar sendiri. Anak hanya melihat sesi latihannya
+{teks.DATA_ANAK[akun_ortu]} sesi latihannya
 sendiri di halaman murid; tidak ada obrolan atau kontak antar-anak.</p>
 
 <h2>Video cara mengerjakan</h2>
@@ -400,7 +398,7 @@ di atas; penyedia font menerima permintaan aset tampilan, bukan data latihan.</p
 terlindungi, akun login anak, chat, memori, dan persetujuan sesuai permukaannya.
 Analitik opsional dapat dicabut dari pengaturan akun. Penghapusan aktif tidak
 langsung menghapus salinan cadangan; backup privat dapat bertahan maksimal 30 hari.</p>
-<p>Untuk Cek Kemampuan gratis, bahan mentah (soal dan jawaban anak) dihapus otomatis
+{teks.SIMPAN[akun_ortu]}<p>Untuk Cek Kemampuan gratis, bahan mentah (soal dan jawaban anak) dihapus otomatis
 30 hari setelah cek selesai. Ringkasan hasil cek dan laporan Peta Kemampuan yang
 sudah diterbitkan Guru tetap tersimpan selama akun aktif, dan ikut terhapus saat
 keluarga dihapus.</p>
@@ -422,7 +420,7 @@ akan ditinjau setelah konfirmasi profesional.</p>
     return _halaman_publik_stitch(f"Kebijakan Privasi — {T.NAMA_PRODUK}", isi)
 
 
-def halaman_lupa_sandi(dukungan=None) -> bytes:
+def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False) -> bytes:
     """Panduan publik "Lupa sandi?" — murni teks, tanpa form apa pun.
 
     Aplikasi ini SENGAJA tidak menyimpan email (nomor WhatsApp orang tua hanya untuk
@@ -433,6 +431,7 @@ def halaman_lupa_sandi(dukungan=None) -> bytes:
     Halaman ini menunjukkan jalurnya supaya yang terkunci tidak buntu di
     halaman masuk.
     """
+    import akun_ortu_teks as teks
     n = html.escape(T.NAMA_PRODUK)
     isi = f"""
 <main class="dukungan-editorial-st lupa-editorial-st" aria-labelledby="judul-lupa">
@@ -449,7 +448,7 @@ tidak lewat email.</p>
 <div class="publik-isi-st">
 <p>Aplikasi ini tidak menyimpan email, jadi sandi tidak dikirim otomatis. Yang menyetel ulang
 selalu manusia, setelah mencocokkan dulu.</p>
-<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
+{teks.LUPA_SANDI[akun_ortu]}<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
 <h2 id="lupa-anak">Untuk akun anak</h2>
 <ol>
 <li><b>Bunda/Ayah chat admin</b> Kirim dari nomor WhatsApp yang diisi waktu mendaftar, lalu sebutkan nama login anak.</li>
