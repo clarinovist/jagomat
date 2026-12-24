@@ -1,4 +1,4 @@
-"""Penjelasan delapan sakelar Pengaturan les di halaman Sakelar fitur: yang terbuka saat hidup dan tertutup saat mati.
+"""Penjelasan sembilan sakelar Pengaturan les di halaman Sakelar fitur: yang terbuka saat hidup dan tertutup saat mati.
 
 Murni data. Nama sakelarnya di `pengaturan_les.DEFINISI`; teks sembilan sakelar fitur di `sakelar_registry`. Aturannya
 sama: ditulis untuk Pemilik, singkat, tanpa istilah teknis, tanpa tanda kutip dan ampersand, dan `akibat_mati` menyebut
@@ -54,6 +54,11 @@ _TEKS: Dict[str, TeksSakelarLes] = {
         dampak="Di halaman orang tua dan hasil Latihan Lomba anak, soal yang salah bisa disalin "
                "jadi pertanyaan untuk aplikasi AI. Jagomat tidak mengirim apa pun ke AI.",
         akibat_mati="Tombolnya hilang di kedua tempat. Contoh soal, hasil, dan pembahasannya tetap tampil."),
+    "akun_orang_tua_aktif": TeksSakelarLes(
+        dampak="Pendaftaran baru membuat akun Ayah/Bunda dengan nomor WhatsApp. Anak belajar lewat tombol Mulai belajar, "
+               "dan kembali ke halaman Ayah/Bunda memakai PIN.",
+        akibat_mati="Pendaftaran baru kembali membuat akun anak seperti sebelumnya. Ayah/Bunda yang sudah punya akun tetap "
+                    "bisa masuk."),
     "lomba_belajar_aktif": TeksSakelarLes(
         dampak="Anak memilih satu jenis soal, melihat contoh dan langkahnya, lalu mengerjakan lima soal tanpa waktu. Jawaban benar langsung tampil.",
         akibat_mati="Tombol Belajar jenis soal hilang dari Latihan Lomba dan alamatnya tidak bisa dibuka. Tanda Sudah yang "

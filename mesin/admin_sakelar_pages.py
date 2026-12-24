@@ -84,7 +84,7 @@ AREA = (
     ("penjualan", "Penjualan",
      ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF", "PAKET_BELAJAR")),
     ("pendaftaran-layanan", "Pendaftaran",
-     ("DAFTAR_AKUN_ANAK", "DAFTAR_GURU")),
+     ("DAFTAR_AKUN_ANAK", "akun_orang_tua_aktif", "DAFTAR_GURU")),
     ("kelas-jadwal", "Kelas & jadwal", ("private_otomatis_aktif", "pengganti_tawar_aktif")),
     ("belajar", "Fitur belajar",
      ("OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_fokus_aktif", "ortu_bantu_ai_aktif", "lomba_belajar_aktif",
@@ -105,6 +105,7 @@ INDUK = {
     "lomba_belajar_aktif": "OSN_LOMBA",
     "OSN_LOMBA_SASMO": "OSN_LOMBA",
     "xp_level_aktif": "LATIHAN_HARIAN",
+    "akun_orang_tua_aktif": "DAFTAR_AKUN_ANAK",
 }
 
 

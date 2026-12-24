@@ -74,6 +74,7 @@ pemulihan memuat kode pensiun ini.
 | `lomba_fokus_aktif` | Latihan Fokus untuk anak | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | **hidup** (DB `pengaturan_les`, 7 Des 2026 atas izin Pemilik) |
 | `lomba_belajar_aktif` | Belajar jenis soal untuk anak | Anak memilih satu jenis soal bank event, melihat contoh berjawaban, lalu mengerjakan 5 soal tanpa waktu dengan umpan balik per soal (tanpa sesi lomba; di bawah `OSN_LOMBA`) | — | mati | mati (bawaan; belum dirilis) |
 | `ortu_bantu_ai_aktif` | Tombol Bantu jelaskan dengan AI | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah", dan (17 Des 2026) tombol "Salin pertanyaan untuk AI" pada soal salah/kosong di hasil Latihan Lomba anak; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | **hidup** (DB `pengaturan_les`, 15 Des 2026 atas izin Pemilik; rilis eca68276) |
+| `akun_orang_tua_aktif` | Akun orang tua | `/daftar` membuat akun orang tua dengan nomor WhatsApp dan anak pertamanya (butuh `DAFTAR_AKUN_ANAK` dan lembaga antrean siap) | — | mati | mati (bawaan; belum dirilis) |
 | `honor_mini_izin_dihitung` | — | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | live 7 Des 2026 (d729f292), bawaan Tidak |
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `jam_jawab_pengganti`, `jam_mendadak_pengganti`, `bintang_tiga_persen`,
@@ -106,6 +107,7 @@ oleh sakelar mana pun, tetapi **masa yang sudah dibayar tetap berjalan** (Paket 
 | `lomba_fokus_aktif` | Mulai Latihan Fokus | Sesi yang sedang berjalan dan hasil lama | `contest_http` |
 | `lomba_belajar_aktif` | Tombol Belajar jenis soal dan rute `/murid/lomba/belajar...` (404) | Tanda Sudah tetap tersimpan | `contest_belajar_http` |
 | `ortu_bantu_ai_aktif` | Tombol salin pertanyaan (halaman orang tua dan hasil anak) | Contoh soal, hasil, dan pembahasan | `orang_tua_bantu_ai`, `bantu_ai_sakelar` |
+| `akun_orang_tua_aktif` | Pendaftaran akun orang tua (nomor WhatsApp); `/daftar` kembali membuat akun anak | Orang tua yang sudah punya akun tetap masuk, memakai PIN dan mode anak | `akun_ortu_gate`, `registration_http` |
 
 **Baris yatim:** produksi masih punya baris `ganti_paket_status_aktif = 1`. Kunci itu sudah dihapus dari kode
 (ganti paket berstatus dipensiunkan 2 Des 2026) dan diabaikan.
