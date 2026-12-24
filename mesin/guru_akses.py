@@ -16,6 +16,7 @@ import sqlite3
 
 import admin_store
 import admin_store_core
+import batas_id
 import database
 
 _log = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ def boleh_siswa(kon_belajar, principal, siswa_id, *, pengguna=None, peran=None, 
     """Admin | pemilik keluarga | penugasan aktif (bukan pengganti). `principal` None = mode lokal (pakai pengguna/peran)."""
     peran = principal.peran if principal is not None else peran
     pengguna = principal.pengguna if principal is not None else pengguna
-    if not pengguna:
+    if not pengguna or batas_id.di_luar_jangkauan(siswa_id):
         return False
     if peran == PERAN_ADMIN:
         return True
@@ -77,6 +78,8 @@ def boleh_siswa(kon_belajar, principal, siswa_id, *, pengguna=None, peran=None, 
 
 def boleh_sesi(kon_belajar, principal, sesi_id, *, pengguna=None, peran=None, kini=None) -> bool:
     """Guard sesi = guard anak pemilik sesi itu."""
+    if batas_id.di_luar_jangkauan(sesi_id):
+        return False
     baris = kon_belajar.execute("SELECT siswa_id FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
     if baris is None:
         return False

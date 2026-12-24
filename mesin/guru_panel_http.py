@@ -325,7 +325,8 @@ def _parse_minggu(teks: str, fallback_tgl):
     if re.fullmatch(r"[0-9]{4}-W[0-9]{2}", teks):
         try:
             tahun, minggu = int(teks[:4]), int(teks[6:])
-            return date.fromisocalendar(tahun, minggu, 1)
+            if 1970 <= tahun <= 2100:  # rentang sama dengan `_parse_bulan`; di ujung kalender +-7 hari meluap
+                return date.fromisocalendar(tahun, minggu, 1)
         except ValueError:
             pass
     return fallback_tgl - __import__("datetime").timedelta(days=fallback_tgl.weekday())
@@ -463,7 +464,8 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
     import guru_v2_pages
     hari_param = (params.get("hari") or [""])[0]
     hari_bawaan = tgl.weekday() if tgl is not None else 0
-    hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else hari_bawaan
+    hari_pilih = (int(hari_param) if hari_param.isascii() and hari_param.isdigit() and int(hari_param) in range(7)
+                  else hari_bawaan)
     dasar = dict(minggu=minggu_str) if tampil == "minggu" else dict(bulan=bulan_str)
     gerbang_kal = _gerbang(principal)
     gerbang_kal["lembaga"] = _pemilik_lembaga(principal)

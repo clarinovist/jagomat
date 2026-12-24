@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 import math
 from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
+import batas_id
 from templates import LEVEL_TINGKAT
 
 
@@ -832,6 +833,8 @@ def detail_siswa(
         raise InputQueryTidakSah("siswa_id tidak sah")
     if type(batas_sesi) is not int or not 1 <= batas_sesi <= 25:
         raise InputQueryTidakSah("batas sesi harus 1..25")
+    if batas_id.di_luar_jangkauan(siswa_id):
+        return None
     baris = kon.execute(
         """SELECT w.id,w.nama,w.tingkat,w.pemilik,
                   COUNT(s.id) AS jumlah_sesi,

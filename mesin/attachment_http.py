@@ -10,6 +10,7 @@ import urllib.parse
 from pathlib import Path
 
 import attachments as lampiran_mod
+import batas_id
 import database
 from support_pages import halaman_pesan as _halaman
 from teacher_pages import halaman_sesi_lampiran
@@ -80,7 +81,8 @@ def tangani_get(penangan, jalur: str) -> bool:
 
 def _kirim_berkas(penangan, kon, lampiran_id: int) -> None:
     """Kirim isi foto hanya bila lampiran dan sesi berada dalam scope akun."""
-    lampiran = database.ambil_lampiran(kon, lampiran_id)
+    lampiran = (None if batas_id.di_luar_jangkauan(lampiran_id)
+                else database.ambil_lampiran(kon, lampiran_id))
     if not lampiran or not penangan._bisa_lihat_sesi(
         kon, int(lampiran["sesi_id"])
     ):
@@ -268,9 +270,9 @@ def _unggah(penangan, sesi_id: int) -> None:
         )
         return
     with database.buka() as kon:
-        if not kon.execute(
+        if not penangan._bisa_lihat_sesi(kon, sesi_id) or not kon.execute(
             "SELECT 1 FROM sesi WHERE id = ?", (sesi_id,)
-        ).fetchone() or not penangan._bisa_lihat_sesi(kon, sesi_id):
+        ).fetchone():
             penangan._kirim(
                 _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
             )

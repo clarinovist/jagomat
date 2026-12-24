@@ -226,7 +226,9 @@ def tangani_profil_get(
                 return True
 
             siswa_id = int(jalur.split("/")[2])
-            if not penangan._bisa_lihat_siswa(kon, siswa_id):
+            # Admin lolos guard untuk id apa pun: anak yang tidak ada dijawab 404 yang sama, seperti `/anak/<id>`.
+            if (not penangan._bisa_lihat_siswa(kon, siswa_id)
+                    or kon.execute("SELECT 1 FROM siswa WHERE id = ?", (siswa_id,)).fetchone() is None):
                 penangan._kirim(
                     halaman_galat("404", "<h1>Halaman tidak ada</h1>"), 404
                 )

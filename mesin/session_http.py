@@ -91,7 +91,7 @@ def tangani_pembuatan_biasa(
             "SELECT nama, tingkat FROM siswa WHERE id = ?", (siswa_id,)
         ).fetchone()
         if not siswa:
-            penangan._kirim(_halaman("404", "<h1>Tidak ada</h1>"), 404)
+            penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
             return True
 
         from question_context import profil_otomatis, topik_dasar, validasi_pilihan
@@ -246,7 +246,10 @@ def tangani_pembuatan_diagnostik(
         baris = kon.execute(
             "SELECT nama, tingkat FROM siswa WHERE id = ?", (siswa_id,)
         ).fetchone()
-        nama_siswa = baris["nama"] if baris else ""
+        if baris is None:  # admin lolos guard untuk id apa pun; tanpa ini sisipan sesi gagal FOREIGN KEY
+            penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+            return True
+        nama_siswa = baris["nama"]
         try:
             sesi_id = database.buat_sesi_diagnostik(
                 kon,
@@ -467,7 +470,10 @@ def tangani_review_post(
         and not kunci.startswith(("hadir_dilewati_", "hadir_belum_"))
     }
 
-    sesi_id = int(jalur.split("/")[2])
+    try:
+        sesi_id = int(jalur.split("/")[2])
+    except (ValueError, IndexError):
+        sesi_id = 0  # bukan angka = id yang tidak ada: dijawab 404 yang sama di bawah
     with database.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
         if not penangan._bisa_lihat_sesi(kon, sesi_id):

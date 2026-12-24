@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler
 
 import attachments as lampiran_mod
 import auth
+import batas_id
 import brand
 import database
 import metrik_runtime
@@ -844,6 +845,8 @@ class Penangan(BaseHTTPRequestHandler):
         return guru_akses.boleh_siswa(kon, self._principal(), siswa_id, pengguna=ident[0], peran=ident[1])
 
     def _bisa_lihat_lampiran(self, kon, lampiran_id: int) -> bool:
+        if batas_id.di_luar_jangkauan(lampiran_id):
+            return False
         lamp = database.ambil_lampiran(kon, lampiran_id)
         if not lamp:
             return False
