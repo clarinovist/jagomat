@@ -305,6 +305,38 @@ def test_isian_pada_mulai_ditolak_tanpa_efek(server, keluarga):
     assert keadaan(server) == awal
 
 
+@pytest.mark.parametrize("kode_ke,tujuan", [
+    ("cek", "/murid#judul-cek-murid"), ("fokus", "/murid/lomba/fokus"), ("cek-ulang", "/murid/cek-ulang")])
+def test_mulai_dengan_tujuan_tetap(server, keluarga, kode_ke, tujuan):
+    kode, _, tajuk = minta(server, RUTE_MULAI.format(keluarga.siswa_id), token=token_ortu(keluarga),
+                           data={"ke": kode_ke})
+    assert (kode, tajuk["Location"]) == (303, tujuan)
+    assert sessions.asal_mode_anak(kuki_baru(tajuk)) == keluarga.principal.id_akun
+
+
+@pytest.mark.parametrize("data", [
+    {"ke": "lain"}, {"ke": ""}, {"ke": "//jahat.test"}, {"ke": "https://jahat.test/"}, {"ke": "/murid/pesanan"},
+    {"ke": "/murid/cek-ulang"}, {"ke": "cek", "x": "1"}, {"x": "cek"}, [("ke", "cek"), ("ke", "fokus")],
+], ids=["asing", "kosong", "skema_relatif", "url", "rute_beli", "alamat_mentah", "tambahan", "kolom_lain", "ganda"])
+def test_tujuan_mulai_di_luar_daftar_ditolak_tanpa_sesi_baru(server, keluarga, data):
+    token = token_ortu(keluarga)
+    awal = keadaan(server)
+    kode, _, tajuk = minta(server, RUTE_MULAI.format(keluarga.siswa_id), token=token, data=data)
+    assert kode == 400 and "Set-Cookie" not in tajuk and "Location" not in tajuk
+    assert keadaan(server) == awal
+
+
+def test_tujuan_sah_tetap_menjaga_kepemilikan_dan_pin(server, keluarga):
+    lain = daftarkan(server.lembaga, 2, wa=WA_LAIN, nama_anak="Nadia Sintetis")
+    token = token_ortu(keluarga)
+    awal = keadaan(server)
+    kode, _, tajuk = minta(server, RUTE_MULAI.format(lain.siswa_id), token=token, data={"ke": "cek"})
+    assert kode == 404 and "Set-Cookie" not in tajuk
+    assert keadaan(server) == awal
+    kode, _, tajuk = minta(server, RUTE_MULAI.format(lain.siswa_id), token=token_ortu(lain), data={"ke": "cek"})
+    assert (kode, tajuk["Location"]) == (303, "/orang-tua/pin") and "Set-Cookie" not in tajuk
+
+
 def test_ganti_pin_wajib_sandi(server, keluarga):
     token = token_ortu(keluarga)
     _, isi, _ = minta(server, "/orang-tua/pin", token=token)
@@ -452,6 +484,8 @@ M = "akun_ortu_http.py"
     ([("    if token is None:\n        return tidak_ada_post(penangan)\n", "")], "test_anak_keluarga_lain"),
     ([("if sudah_ada and laju_masuk.sedang_diblokir(*_kunci_laju(penangan, principal)):", "if False:")],
      "test_tebakan_sandi_ganti_pin"),
-], ids=["peran", "kuki", "anak_bukan_milik", "laju_ganti"])
+    ([("return akun_ortu_ruang.TUJUAN_ANAK.get(data[\"ke\"])",
+       "return akun_ortu_ruang.TUJUAN_ANAK.get(data[\"ke\"], data[\"ke\"])")], "test_tujuan_mulai_di_luar_daftar"),
+], ids=["peran", "kuki", "anak_bukan_milik", "laju_ganti", "daftar_tujuan"])
 def test_guard_merah_saat_dimatikan(tmp_path, ganti, tes):
     uji_mutasi(tmp_path, M, ganti, TES, tes, SALIN)

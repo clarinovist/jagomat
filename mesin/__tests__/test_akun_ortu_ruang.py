@@ -1,4 +1,5 @@
 """Ruang anak: halaman orang tua dan pembelian lama lewat akun orang tua, kepemilikan tiap rute, dan penutupan sisi murid."""
+import json
 import re
 from pathlib import Path
 
@@ -9,16 +10,28 @@ import akses_harian
 import akun_ortu_ruang as ruang
 import akun_ortu_store as ortu
 import auth
+import cek_ulang_aturan
+import contest_gate
 import daftar_anak_gate
 import database
+import funnel_flag
+import guru_tugas_aturan
+import guru_tugas_dasar
+import orang_tua_http
+import orang_tua_kartu_les as kartu_les
+import orang_tua_kartu_lomba as kartu_lomba
+import orang_tua_pages
 import paket_belajar_gate
+import perjalanan_les_kartu
+import pesanan_alur
 import pin_orang_tua_store
 import sessions
 from akun_ortu_kit import KINI, SANDI, WA_LAIN, daftarkan, mulai
 from harian_kit import jam, pasang_rekening  # noqa: F401  (jam = fixture)
 from harian_mutasi_kit import uji_mutasi
 from kelas_http_kit import pasang_skema
-from test_akun_ortu_http import (SANDI_ADMIN, akun_anak, keadaan, keluarga, minta, server, token_ortu)  # noqa: F401
+from test_akun_ortu_http import (SANDI_ADMIN, akun_anak, keadaan, keluarga, kuki_baru, minta, server,  # noqa: F401
+                                 token_ortu)
 
 SANDI_MURID = "sandi-murid-sintetis-123"
 KUNCI = (303, "/orang-tua/kunci")
@@ -244,6 +257,116 @@ def test_murid_tanpa_wali_memakai_alur_lama(les, keluarga):  # noqa: F811
 def test_alamat(url, harap):
     assert ruang.alamat(ruang.RuangAnak(7), url) == harap
     assert ruang.alamat(None, url) == url
+
+
+# --- tombol menuju sisi anak -------------------------------------------------------------------------------
+
+TEKS_TOMBOL = (orang_tua_pages.COPY_CEK_MULAI, orang_tua_pages.COPY_CEK_LANJUT, kartu_lomba.COPY_MULAI_FOKUS,
+               kartu_les.LABEL_CEK_ULANG)
+
+
+def tombol_mulai(isi: str, teks: str) -> tuple:
+    """(aksi, kode `ke`, kelas) form tombol berteks `teks`."""
+    cocok = re.search(
+        r'<form method="post" action="([^"]+)" class="ortu-mulai-form"><input type="hidden" name="ke" value="([^"]+)">'
+        r'<button type="submit" class="([^"]*)">%s</button></form>' % re.escape(teks), isi)
+    assert cocok, teks
+    return cocok.groups()
+
+
+def tanpa_tautan_buntu(isi: str) -> None:
+    for alamat_tautan, teks in re.findall(r'(?s)<a\b[^>]*\shref="([^"]*)"[^>]*>(.*?)</a>', isi):
+        assert not (teks in TEKS_TOMBOL and alamat_tautan.startswith("/orang-tua")), (alamat_tautan, teks)
+    assert not re.search(r"(?s)<p\b[^>]*>(?:(?!</p>).)*<form", isi)
+
+
+def tekan(les, token: str, isi: str, teks: str, keluarga, kode_ke: str, tujuan: str) -> str:  # noqa: F811
+    """Tekan tombol di halaman anak: 303 ke tujuan dalam mode anak, dan tujuan itu terbuka 200. Mengembalikan isinya."""
+    tanpa_tautan_buntu(isi)
+    aksi, ke, _ = tombol_mulai(isi, teks)
+    assert (aksi, ke) == (induk(keluarga) + "/mulai", kode_ke)
+    kode, _, tajuk = minta(les, aksi, token=token, data={"ke": ke})
+    assert (kode, tajuk["Location"]) == (303, tujuan)
+    baru = kuki_baru(tajuk)
+    assert sessions.asal_mode_anak(baru) == keluarga.principal.id_akun
+    kode, halaman_tujuan, _ = minta(les, tujuan, token=baru)
+    assert kode == 200
+    return halaman_tujuan
+
+
+def test_tombol_mulai_cek_membuka_beranda_anak(les, keluarga, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(funnel_flag, "funnel_aktif", lambda: True)   # kartu cek di beranda anak
+    token = token_ortu(keluarga)
+    isi = minta(les, induk(keluarga), token=token)[1]
+    tujuan = tekan(les, token, isi, orang_tua_pages.COPY_CEK_MULAI, keluarga, "cek", "/murid#judul-cek-murid")
+    assert 'id="judul-cek-murid"' in tujuan
+
+
+def test_tombol_fokus_membuka_latihan_fokus(les, keluarga, monkeypatch):  # noqa: F811
+    from test_orang_tua_kartu_lomba import SEKARANG, _nyalakan_fokus, _skenario, _tugaskan
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    monkeypatch.setattr(contest_gate, "aktif", lambda: True)
+    monkeypatch.setattr(contest_gate, "_sekarang", lambda: SEKARANG)
+    monkeypatch.setattr(kartu_lomba, "waktu_kini", lambda: SEKARANG)
+    with database.buka() as kon:
+        _tugaskan(kon, keluarga.siswa_id)
+        _skenario(kon, keluarga.siswa_id)
+        _nyalakan_fokus(kon)
+    token = token_ortu(keluarga)
+    isi = minta(les, induk(keluarga), token=token)[1]
+    tekan(les, token, isi, kartu_lomba.COPY_MULAI_FOKUS, keluarga, "fokus", "/murid/lomba/fokus")
+    assert tombol_mulai(isi, kartu_lomba.COPY_MULAI_FOKUS)[2] == "ortu-tombol-st ortu-fokus-mulai"
+    assert ".ortu-mulai-form .ortu-fokus-mulai" in isi
+
+
+def test_tombol_cek_ulang_membuka_cek_ulang(les, keluarga, monkeypatch, tmp_path):  # noqa: F811
+    from test_cek_ulang import KINI as KINI_CEK, ORDER as ORDER_CEK, _titik
+    from test_orang_tua_kartu_les import _les_privat
+    monkeypatch.setenv(guru_tugas_dasar.ENV_DB, str(tmp_path / "guru-tugas.db"))
+    monkeypatch.setattr(cek_ulang_aturan, "CEK_ULANG_AKTIF", True)
+    monkeypatch.setattr(funnel_flag, "funnel_aktif", lambda: True)
+    monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", True)
+    monkeypatch.setattr(pesanan_alur, "waktu_sekarang", lambda: KINI_CEK)
+    monkeypatch.setattr(perjalanan_les_kartu, "paket_anak",
+                        lambda a, s, k: {"order_id": ORDER_CEK, "id_awal": ORDER_CEK, "titik": _titik()})
+    monkeypatch.setattr(orang_tua_http, "_les_anak", lambda ctx: _les_privat(sesi_selesai=8, berikutnya=None))
+    with database.buka() as kon:
+        kon.execute("INSERT OR REPLACE INTO cek_gratis (siswa_id, id_akun, sesi_id, setuju_pada, versi_notice, dibuat, "
+                    "selesai_pada, skor, kategori, ringkasan, jumlah_soal) VALUES (?, ?, NULL, ?, 'v', ?, ?, 50, "
+                    "'Perlu penguatan', ?, 15)",
+                    (keluarga.siswa_id, akun_anak(keluarga).id_akun, KINI_CEK, KINI_CEK, KINI_CEK,
+                     json.dumps({"kuat": ["Penjumlahan"], "perlu": ["Pecahan"]})))
+    token = token_ortu(keluarga)
+    isi = minta(les, induk(keluarga), token=token)[1]
+    tujuan = tekan(les, token, isi, kartu_les.LABEL_CEK_ULANG, keluarga, "cek-ulang", "/murid/cek-ulang")
+    assert "Mulai cek ulang" in tujuan
+
+
+@pytest.mark.parametrize("markup,kode_ke,kelas", [
+    (orang_tua_pages._tautan_lanjut_cek(), "cek", "ortu-tombol-st ortu-tombol-pinggir-st ortu-tombol-garis-st"),
+    (orang_tua_pages._kartu_sambutan_cek(), "cek", "ortu-tombol-st"),
+    (kartu_lomba._tombol_fokus(True), "fokus", "ortu-tombol-st ortu-fokus-mulai"),
+    (kartu_les._cek_ulang("/murid/cek-ulang"), "cek-ulang", "ortu-tombol-st"),
+], ids=["lanjut_cek", "mulai_cek", "fokus", "cek_ulang"])
+def test_tautan_anak_menjadi_form_hanya_di_ruang(markup, kode_ke, kelas):
+    class Penangan:
+        ruang_anak = ruang.RuangAnak(7)
+
+    isi = ruang.tautan(Penangan(), ("<head></head>" + markup).encode()).decode()
+    assert 'action="/orang-tua/anak/7/mulai"' in isi and 'value="%s"' % kode_ke in isi
+    assert '<button type="submit" class="%s">' % kelas in isi and "<a " not in isi
+    assert isi.count("<style>") == 1 and isi.index("<style>") < isi.index("</head>")
+    Penangan.ruang_anak = None
+    assert ruang.tautan(Penangan(), markup.encode()) == markup.encode()
+
+
+def test_halaman_murid_tanpa_wali_tetap_memakai_tautan(les, keluarga):  # noqa: F811
+    token = sessions.buat_dari_principal(akun_anak(keluarga))
+    with database.buka() as kon:
+        ortu.cabut(kon, keluarga.principal.id_akun, keluarga.siswa_id, "admin", "uji", KINI)
+    isi = minta(les, "/murid/orang-tua", token=token)[1]
+    assert 'href="/murid#judul-cek-murid">%s</a>' % orang_tua_pages.COPY_CEK_MULAI in isi
+    assert "ortu-mulai-form" not in isi and "/mulai" not in isi
 
 
 # --- mutation ----------------------------------------------------------------------------------------------

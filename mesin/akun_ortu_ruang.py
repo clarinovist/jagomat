@@ -9,6 +9,7 @@ modul; token form lama otomatis terikat ke anak karena dihitung dari akun muridn
   menjawab 303/404.
 - Hanya keluarga rute di `_KELUARGA` yang bisa dicapai. Latihan, soal, dan jawaban anak tidak termasuk.
 - Keluarga yang sama ditutup dari sesi murid untuk anak yang punya wali (`tertutup_untuk_murid`).
+- Tombol menuju sisi anak (`TOMBOL_ANAK`) menjadi form "mulai mode anak" dengan kode tujuan tetap, bukan tautan.
 """
 from __future__ import annotations
 
@@ -21,7 +22,11 @@ from typing import Optional
 import akun_ortu_layanan as layanan
 import akun_ortu_store as ortu
 import auth
+import cek_ulang_http
+import contest_pages
 import database
+import design_tokens as T
+import orang_tua_pages
 import sessions
 import students
 import tirai_orang_tua
@@ -33,6 +38,21 @@ _ATRIBUT = re.compile(rb'(\s(?:href|action|formaction|src)=")(/[^"]*)"')
 # Rute exact atau berawalan "<rute>/". PIN tirai lama sengaja tidak ada: orang tua punya PIN akun sendiri.
 _KELUARGA = ("/pembayaran", "/murid/pesanan", "/murid/langganan", "/murid/paket", "/murid/paket-lomba",
              "/murid/orang-tua/peta", "/murid/orang-tua/kode", "/murid/orang-tua/tautan")
+# Tombol di halaman orang tua yang tujuannya milik sisi anak: alamat lama -> kode `ke` pada form mulai, dan sebaliknya.
+TOMBOL_ANAK = {orang_tua_pages.RUTE_BERANDA_ANAK: "cek", contest_pages.ALAMAT_FOKUS: "fokus",
+               cek_ulang_http.RUTE: "cek-ulang"}
+TUJUAN_ANAK = {kode: alamat_anak for alamat_anak, kode in TOMBOL_ANAK.items()}
+_TAUTAN_ANAK = re.compile(
+    rb'<a\b([^<>]*?)\shref="(' + b"|".join(re.escape(a.encode("ascii")) for a in TOMBOL_ANAK)
+    + rb')"([^<>]*)>(.*?)</a>', re.DOTALL)
+_KELAS = re.compile(rb'\sclass="([^"]*)"')
+# Gaya `a.ortu-...` tidak berlaku untuk tombol: pinggir memakai padanan garisnya, sisanya disisipkan hanya di ruang ini
+# supaya halaman murid dan halaman tautan tidak berubah.
+_KELAS_PINGGIR, _KELAS_GARIS = b"ortu-tombol-pinggir-st", b"ortu-tombol-garis-st"
+_GAYA_TOMBOL = (
+    "<style>.ortu-mulai-form {{ justify-self: stretch; }} "
+    ".ortu-mulai-form .ortu-fokus-mulai {{ margin-top: {jarak}; }}</style></head>"
+).format(jarak=T.SP_3).encode("utf-8")
 
 
 @dataclass(frozen=True)
@@ -103,11 +123,30 @@ def alamat(ruang: Optional[RuangAnak], url: str) -> str:
     return BERANDA if jalur == "/murid" or jalur.startswith("/murid/") else url
 
 
+def _form_mulai(ruang: RuangAnak, cocok) -> bytes:
+    """Tautan menuju sisi anak menjadi form POST "mulai" dengan teks dan kelas yang sama."""
+    atribut = _KELAS.search(cocok[1] + cocok[3])
+    kelas = atribut[1].split() if atribut else []
+    if _KELAS_PINGGIR in kelas:
+        kelas = [*kelas, _KELAS_GARIS]
+    kode = TOMBOL_ANAK[cocok[2].decode("ascii")].encode("ascii")
+    return (b'<form method="post" action="%s/mulai" class="ortu-mulai-form">'
+            b'<input type="hidden" name="ke" value="%s"><button type="submit" class="%s">%s</button></form>'
+            % (ruang.awalan.encode("ascii"), kode, b" ".join(kelas), cocok[4]))
+
+
+def _tombol_anak(ruang: RuangAnak, isi: bytes) -> bytes:
+    """Ganti semua tautan sisi anak; gaya tombolnya disisipkan hanya bila ada yang diganti."""
+    isi, banyak = _TAUTAN_ANAK.subn(lambda m: _form_mulai(ruang, m), isi)
+    return isi.replace(b"</head>", _GAYA_TOMBOL, 1) if banyak else isi
+
+
 def tautan(penangan, isi: bytes) -> bytes:
     """Tulis ulang tautan dan form di halaman lama supaya tetap di ruang anak ini."""
     ruang = getattr(penangan, "ruang_anak", None)
     if ruang is None:
         return isi
+    isi = _tombol_anak(ruang, isi)   # harus sebelum penulisan ulang alamat, yang membuang tujuan sisi anak
     return _ATRIBUT.sub(lambda m: m[1] + alamat(ruang, m[2].decode("utf-8")).encode("utf-8") + b'"', isi)
 
 

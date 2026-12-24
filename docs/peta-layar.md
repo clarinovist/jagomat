@@ -72,7 +72,7 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
 | Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages` |
-| Mulai mode anak, kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
+| Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
 | Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |
 | Tambah anak, login anak, ganti sandi | `/orang-tua/anak/tambah`, `/orang-tua/anak/<id>/login`, `/orang-tua/sandi` | `akun_ortu_kelola_http` → `akun_ortu_kelola_pages` |
 | Alat admin: sambung, lepas, setel ulang sandi, ganti nomor, hapus | tab Orang tua di detail anak admin, POST `/admin/siswa/ortu/…` | `admin_ortu_http` → `admin_ortu_layanan`, `admin_ortu_pages` |

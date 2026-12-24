@@ -54,10 +54,15 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Aturan akses di `akun_ortu_layanan`; rute di `akun_ortu_http` dan `akun_ortu_kelola_http`; pendaftaran di `registration_ortu_http`.
   `akun_ortu_ruang` memetakan `/orang-tua/anak/<id>/ruang/<rute lama>` ke router lama dengan identitas akun murid anak itu, setelah
   memeriksa sambungan; tautan dan `Location` ditulis ulang di `web.py`. Karena itu modul pembelian tidak punya cabang orang tua.
+  Tombol yang tujuannya milik sisi anak (cek, Latihan Fokus, cek ulang) menjadi form "mulai mode anak" dengan kode tujuan tetap
+  (`akun_ortu_ruang.TOMBOL_ANAK`), bukan tautan.
   `akun_ortu_gate.dikenal` mengatur teks publik (`akun_ortu_teks`).
   Jangan kembali ke image sebelum c18430fe (kecuali recovery ea13bc8f): image lama menolak seluruh `sandi.json` yang
   berisi `orang_tua`, jadi semua login mati.
   Sambungan hanya eksplisit, tidak pernah dari kecocokan nomor WhatsApp (nomor belum diverifikasi).
+- `jadwal_pertemuan.id` bisa terpakai ulang sesudah penempatan Private dilepas. Melepas lewat `jadwal_lepas.lepas`, bukan langsung
+  `jadwal_store.lepas_penempatan`: ia memadamkan izin ganti guru lama (`pertemuan_dilepas`). Perpanjangan menghapus penempatan lama;
+  pembaca pertemuan LAMPAU memakai arsipnya lewat `penempatan_riwayat.cte`, sedangkan daftar murid, tugas, dan profil anak tidak.
 
 Peta modul per fitur dan keputusan bertanggal ada di [konvensi dan modul rinci](arsitektur-rinci.md);
 tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta layar](peta-layar.md).

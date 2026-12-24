@@ -20,6 +20,7 @@ from typing import Optional
 
 import akun_ortu_layanan as layanan
 import akun_ortu_pages as halaman
+import akun_ortu_ruang
 import akun_ortu_store as ortu
 import akun_siap_pages
 import auth
@@ -34,6 +35,7 @@ BATAS_TUBUH = 2048
 BATAS_KOLOM = 8
 RUANG_LAJU_GANTI_PIN = "pin-ortu:"  # satu keranjang tebakan sandi akun: ganti PIN, login anak, ganti sandi
 AKSI_MULAI = "mulai"
+TUJUAN_MULAI = "/murid"  # bawaan sesudah serah terima ke mode anak
 PESAN_ULANGAN = "Ulangan PIN belum sama."
 PESAN_PERLU_SANDI = "Isi sandi akun Ayah/Bunda untuk mengganti PIN."
 PESAN_SANDI_SALAH = "Sandi belum cocok. PIN belum diganti."
@@ -235,11 +237,11 @@ def _simpan_pin(penangan, principal, data: dict) -> bool:
     return True
 
 
-def _masuk_mode_anak(penangan, principal, token: str) -> None:
+def _masuk_mode_anak(penangan, principal, token: str, tujuan: str = TUJUAN_MULAI) -> None:
     """Catat aktivitas kontak di sini juga: kembali dengan PIN membuat orang tua bisa tidak pernah login ulang."""
     import auth_http
     auth_http.catat_aktivitas(principal)
-    _alihkan(penangan, "/murid", token)
+    _alihkan(penangan, tujuan, token)
 
 
 def _mulai_satu_anak(penangan, principal) -> None:
@@ -276,10 +278,20 @@ def _post_pin(penangan, principal) -> None:
 # ── POST: mulai dan kembali ──────────────────────────────────────────────
 
 
+def _tujuan_mulai(data: Optional[dict]) -> Optional[str]:
+    """Alamat sesudah serah terima, hanya dari daftar tetap (tidak pernah dari permintaan); None = isian tidak sah."""
+    if data == {}:
+        return TUJUAN_MULAI
+    if data is None or set(data) != {"ke"}:
+        return None
+    return akun_ortu_ruang.TUJUAN_ANAK.get(data["ke"])
+
+
 def _post_mulai(penangan, principal, id_teks: str) -> None:
     if not _ortu(principal):
         return tidak_ada_post(penangan)
-    if _baca_form(penangan) != {}:
+    tujuan = _tujuan_mulai(_baca_form(penangan))
+    if tujuan is None:
         return _tolak_isian(penangan)
     if _POLA_ID.fullmatch(id_teks) is None:
         return tidak_ada_post(penangan)
@@ -290,7 +302,7 @@ def _post_mulai(penangan, principal, id_teks: str) -> None:
         return _alihkan(penangan, halaman.RUTE_PIN)
     if token is None:
         return tidak_ada_post(penangan)
-    _masuk_mode_anak(penangan, principal, token)
+    _masuk_mode_anak(penangan, principal, token, tujuan)
 
 
 def _kembali(penangan, data: dict) -> layanan.HasilKembali:
