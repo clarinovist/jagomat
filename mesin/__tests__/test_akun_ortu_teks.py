@@ -77,7 +77,7 @@ def test_kebijakan_jujur_soal_nomor_untuk_masuk():
     assert "Nomor WhatsApp orang tua tidak tampil ke anak dan tidak dipakai untuk iklan" in baru
     assert "disimpan untuk penagihan dan dukungan, tidak tampil" not in baru
     assert "anak tidak pernah mendaftar sendiri" in lama and "Anak tidak pernah mendaftar sendiri" in baru
-    assert "dihapus saat akunnya dihapus" in baru
+    assert "dihapus saat akunnya dihapus" in baru and "12 bulan sejak aktivitas terakhir" in baru
 
 
 def test_landing_menyebut_akun_orang_tua_hanya_saat_pendaftarannya_aktif():

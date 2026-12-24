@@ -210,8 +210,17 @@ _log = logging.getLogger(__name__)
 TIMEOUT_AKTIVITAS_DETIK = 0.5
 
 
-def _catat_aktivitas_masuk(principal) -> None:
-    """Majukan `aktivitas_terakhir` kontak akun yang baru login (fail-open).
+def _pemegang_kontak(kon, principal) -> tuple:
+    """Akun yang barisnya memuat nomor penagihan: akun itu sendiri, atau akun murid semua anak milik orang tua."""
+    if principal.peran != auth.PERAN_ORANG_TUA:
+        return (principal.id_akun,)
+    import akun_ortu_store
+    import students
+    return tuple(students.id_akun_murid_banyak(kon, akun_ortu_store.anak_dari(kon, principal.id_akun)).values())
+
+
+def catat_aktivitas(principal) -> None:
+    """Majukan `aktivitas_terakhir` kontak akun yang baru login atau memulai mode anak (fail-open).
 
     Hanya akun yang sudah punya baris kontak yang ditulis, maksimal sekali per
     hari. Kegagalan apa pun (DB sibuk, berkas hilang, galat lain) tidak boleh
@@ -222,8 +231,10 @@ def _catat_aktivitas_masuk(principal) -> None:
         uri = Path(database.BAWAAN).resolve().as_uri() + "?mode=rw"
         waktu = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
         kon = sqlite3.connect(uri, uri=True, timeout=TIMEOUT_AKTIVITAS_DETIK)
+        kon.row_factory = sqlite3.Row  # dipakai `students`
         try:
-            kontak_akun.sentuh_aktivitas(kon, principal.id_akun, waktu)
+            for id_akun in _pemegang_kontak(kon, principal):
+                kontak_akun.sentuh_aktivitas(kon, id_akun, waktu)
             kon.commit()
         finally:
             kon.close()
@@ -281,7 +292,7 @@ def proses_masuk(penangan, data: dict) -> None:
         return
     laju_masuk.catat_berhasil(kunci, ip)
     laju_masuk.catat_berhasil(principal.pengguna, ip)
-    _catat_aktivitas_masuk(principal)
+    catat_aktivitas(principal)
     tujuan = beranda_peran(principal.peran)
     if principal.peran == "guru" and lanjut:
         tujuan = lanjut

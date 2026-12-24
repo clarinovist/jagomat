@@ -235,13 +235,22 @@ def _simpan_pin(penangan, principal, data: dict) -> bool:
     return True
 
 
+def _masuk_mode_anak(penangan, principal, token: str) -> None:
+    """Catat aktivitas kontak di sini juga: kembali dengan PIN membuat orang tua bisa tidak pernah login ulang."""
+    import auth_http
+    auth_http.catat_aktivitas(principal)
+    _alihkan(penangan, "/murid", token)
+
+
 def _mulai_satu_anak(penangan, principal) -> None:
     """Sesudah PIN pertama: langsung mode anak bila tepat satu anak, selain itu ke beranda."""
     with database.buka() as kon:
         anak = layanan.daftar_anak(kon, principal.id_akun)
         token = (layanan.mulai_mode_anak(kon, principal, penangan._ambil_token(), anak[0].siswa_id)
                  if len(anak) == 1 else None)
-    _alihkan(penangan, halaman.RUTE_BERANDA if token is None else "/murid", token)
+    if token is None:
+        return _alihkan(penangan, halaman.RUTE_BERANDA)
+    _masuk_mode_anak(penangan, principal, token)
 
 
 def _post_pin(penangan, principal) -> None:
@@ -281,7 +290,7 @@ def _post_mulai(penangan, principal, id_teks: str) -> None:
         return _alihkan(penangan, halaman.RUTE_PIN)
     if token is None:
         return tidak_ada_post(penangan)
-    _alihkan(penangan, "/murid", token)
+    _masuk_mode_anak(penangan, principal, token)
 
 
 def _kembali(penangan, data: dict) -> layanan.HasilKembali:

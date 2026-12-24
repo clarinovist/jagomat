@@ -28,7 +28,8 @@ SIMPAN = {
     False: "",
     True: """<p>Nomor WhatsApp untuk masuk dan PIN disimpan selama akun Ayah/Bunda ada, lalu dihapus saat akunnya
 dihapus. Catatan kapan seorang anak disambungkan ke atau dilepas dari akun tetap disimpan dengan pengenal acak, tanpa
-nomor, selama data anaknya masih ada.</p>
+nomor, selama data anaknya masih ada. Nomor kontak untuk penagihan yang tercatat pada akun anak dihapus paling
+lama 12 bulan sejak aktivitas terakhir.</p>
 """,
 }
 SYARAT = {
