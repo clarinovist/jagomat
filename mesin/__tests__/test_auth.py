@@ -109,7 +109,7 @@ def test_sandi_boleh_mengandung_titik_dua():
 
 
 def test_peran_meliputi_admin():
-    assert auth.PERAN == ("admin", "guru", "murid")
+    assert auth.PERAN == ("admin", "guru", "murid", "orang_tua")
 
 
 def test_tambah_akun_murid_membawa_siswa_id(berkas):

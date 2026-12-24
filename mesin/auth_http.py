@@ -29,6 +29,16 @@ RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
 # diikuti untuk peran guru (lihat `proses_masuk`). Bukan prefiks, bukan URL bebas.
 TUJUAN_LANJUT_CEK = frozenset({RUTE_LANJUT_MULAI, RUTE_LANJUT_HASIL})
 
+# Beranda tiap peran, dipakai pengalihan login dan tombol "Kembali ke beranda".
+# Orang tua sementara ke "/" (halamannya belum ada di Rilis A).
+BERANDA_PER_PERAN = {"admin": "/admin", "guru": "/guru", "murid": "/murid", "orang_tua": "/"}
+
+
+def beranda_peran(peran: str | None) -> str:
+    """Beranda untuk peran ini; anonim atau peran tanpa pemetaan ke "/", bukan ruang guru."""
+    return BERANDA_PER_PERAN.get(peran, "/")
+
+
 # Penanda tetap (tidak memantulkan masukan apa pun) untuk pesan "Kamu sudah keluar" di /masuk.
 RUTE_SESUDAH_KELUAR = "/masuk?keluar=1"
 COPY_KELUAR_JUDUL = "Kamu sudah keluar"
@@ -257,11 +267,7 @@ def proses_masuk(penangan, data: dict) -> None:
         return
     laju_masuk.catat_berhasil(principal.pengguna, ip)
     _catat_aktivitas_masuk(principal)
-    tujuan = (
-        "/murid" if principal.peran == "murid"
-        else "/admin" if principal.peran == "admin"
-        else "/guru"
-    )
+    tujuan = beranda_peran(principal.peran)
     if principal.peran == "guru" and lanjut:
         tujuan = lanjut
     penangan.send_response(303)

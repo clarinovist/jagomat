@@ -60,7 +60,8 @@ _UMPAN_GARAM = bytes.fromhex("aa" * 16)
 _UMPAN_KUNCI = bytes.fromhex("bb" * 32)
 _AWAL_ID_AKUN = "akun_"
 _PANJANG_HEX_ID_AKUN = 32
-PERAN = ("admin", "guru", "murid")
+PERAN_ORANG_TUA = "orang_tua"
+PERAN = ("admin", "guru", "murid", PERAN_ORANG_TUA)
 
 
 @dataclass(frozen=True)
@@ -380,12 +381,14 @@ def wajib_sandi() -> bool:
 #             {"pengguna": "feby",  "peran": "murid", ...hash...,
 #              "siswa_id": 7}]}
 #
-# Tiga peran (multi-keluarga):
+# Empat peran (multi-keluarga):
 #   admin = pengelola produk, melihat semua keluarga;
-#   guru  = orang tua, hanya melihat siswa ber-`pemilik` namanya;
+#   guru  = guru les, hanya melihat siswa ber-`pemilik` namanya;
 #   murid = anak, terikat ke satu siswa lewat `siswa_id` (multi-keluarga
 #           memutus kaitan nama-akun == nama-siswa: nama tampilan boleh
-#           dobel antar keluarga, nama login tetap unik global).
+#           dobel antar keluarga, nama login tetap unik global);
+#   orang_tua = akun orang tua. Tanpa `siswa_id` (anaknya dicatat di luar
+#           berkas ini) dan belum punya halaman sendiri (Rilis A).
 #
 # Migrasi satu-arah terjadi saat muat: bentuk lama dibaca sebagai satu akun
 # ber-peran "guru". Tidak pernah ditulis balik otomatis — penulisan hanya
@@ -566,6 +569,8 @@ def tambah_akun_dan_principal(
     """Tambah akun dan kembalikan snapshot persis yang baru di-commit."""
     if peran not in PERAN:
         raise ValueError(f"peran tidak dikenal: {peran}")
+    if peran == PERAN_ORANG_TUA and siswa_id is not None:
+        raise ValueError("akun orang tua tidak boleh punya siswa_id")
     hash_baru = buat_hash(sandi_baru)
     p = path or BERKAS_SANDI
     with transaksi_json(p) as tujuan:

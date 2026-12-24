@@ -410,6 +410,9 @@ def simpan_jawaban_murid(kon, siswa_id: int, sesi_id: int, data: dict, detik: in
 def siswa_dari_akun(kon, pengguna: str) -> int | None:
     """ID siswa untuk akun murid ini, atau None kalau belum terhubung.
 
+    Hanya akun berperan murid yang dilayani: akun lain (atau nama tanpa akun) yang
+    kebetulan bernama sama dengan seorang siswa tidak boleh terhubung ke anak itu.
+
     Akun warisan tanpa ``siswa_id`` hanya punya nama sebagai dasar
     pencocokan, padahal nama anak boleh dobel antar keluarga. Lebih dari
     satu baris bernama itu berarti tidak ada dasar memilih salah satunya,
@@ -418,7 +421,9 @@ def siswa_dari_akun(kon, pengguna: str) -> int | None:
     primitif ini juga dipakai sebagai cek kepemilikan.
     """
     akun = auth.cari_akun(pengguna)
-    if akun and akun.get("siswa_id") is not None:
+    if akun is None or akun.get("peran") != "murid":
+        return None
+    if akun.get("siswa_id") is not None:
         baris = kon.execute(
             "SELECT id FROM siswa WHERE id = ?", (int(akun["siswa_id"]),)
         ).fetchone()

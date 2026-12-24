@@ -898,3 +898,8 @@ SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_HARIAN_LATIH
 from schema_peta_laporan import SKEMA_PETA_LAPORAN  # noqa: E402
 
 SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_PETA_LAPORAN + '\n-- Ringkasan per sesi supaya laporan', 1)
+
+# Akun orang tua (nomor login, PIN keluar mode anak, sambungan wali-anak): aditif, idempoten, tanpa migrasi.
+from schema_akun_ortu import SKEMA_AKUN_ORTU  # noqa: E402
+
+SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_AKUN_ORTU + '\n-- Ringkasan per sesi supaya laporan', 1)

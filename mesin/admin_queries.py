@@ -24,7 +24,7 @@ from templates import LEVEL_TINGKAT
 BATAS_BAWAAN = 25
 BATAS_MAKSIMUM = 100
 LEVEL_DIIJINKAN = frozenset(LEVEL_TINGKAT)
-PERAN_DIIJINKAN = frozenset(("admin", "guru", "murid"))
+PERAN_DIIJINKAN = frozenset(("admin", "guru", "murid", "orang_tua"))
 STATUS_SISWA = frozenset((
     "student_without_login",
     "duplicate_explicit_login",

@@ -66,6 +66,15 @@ class PrincipalPendamping:
     id_akun: str
 
 
+def _mode_anak_sah(entri: dict) -> bool:
+    """`mode_anak_oleh` opsional; bila ada: id akun kanonis dan hanya pada sesi murid."""
+    import auth
+
+    if "mode_anak_oleh" not in entri:
+        return True
+    return entri.get("peran") == "murid" and auth.id_akun_sah(entri["mode_anak_oleh"])
+
+
 def _data_sesi_sah(data) -> bool:
     import auth
 
@@ -98,6 +107,7 @@ def _data_sesi_sah(data) -> bool:
                     and revisi >= 0
                 )
             )
+            or not _mode_anak_sah(entri)
         ):
             return False
     return True
@@ -131,7 +141,9 @@ def _tulis(data: dict, path: Path | None = None) -> None:
 
 def buat(pengguna: str, peran: str, path: Path | None = None,
          sekarang: float | None = None, id_akun: str | None = None,
-         revisi_auth: int | None = None) -> str:
+         revisi_auth: int | None = None, *,
+         mode_anak_oleh: str | None = None) -> str:
+    """Terbitkan sesi. `mode_anak_oleh` = id akun orang tua yang membuka sesi murid ini."""
     import auth
 
     if peran not in auth.PERAN:
@@ -147,6 +159,10 @@ def buat(pengguna: str, peran: str, path: Path | None = None,
         "revisi_auth": revisi_auth,
         "kedaluarsa": (sekarang if sekarang is not None else time.time()) + TTL_DETIK,
     }
+    if mode_anak_oleh is not None:
+        entri = {**entri, "mode_anak_oleh": mode_anak_oleh}
+        if not _mode_anak_sah(entri):
+            raise ValueError("mode_anak_oleh sesi tidak sah")
     p = path or BERKAS_SESI
     with transaksi_json(p) as tujuan:
         data = _muat_untuk_tulis(tujuan)
@@ -226,7 +242,7 @@ def principal_basic(
 
 def buat_dari_principal(
     principal_akun, path: Path | None = None, sekarang: float | None = None,
-    path_akun: Path | None = None,
+    path_akun: Path | None = None, *, mode_anak_oleh: str | None = None,
 ) -> str | None:
     """Terbitkan sesi jika snapshot credential tetap mutakhir saat commit.
 
@@ -262,7 +278,21 @@ def buat_dari_principal(
             principal_akun.pengguna, principal_akun.peran, path=path,
             sekarang=sekarang, id_akun=principal_akun.id_akun,
             revisi_auth=principal_akun.revisi_auth,
+            mode_anak_oleh=mode_anak_oleh,
         )
+
+
+def asal_mode_anak(
+    token: str | None, path: Path | None = None,
+    sekarang: float | None = None, path_akun: Path | None = None,
+) -> str | None:
+    """Id akun orang tua yang membuka mode anak, hanya bila sesi murid itu masih sah.
+
+    Tidak memeriksa akun orang tua maupun sambungannya ke anak; itu tugas pemanggil.
+    """
+    if ambil_principal(token, path, sekarang, path_akun) is None:
+        return None
+    return muat(path).get(token, {}).get("mode_anak_oleh")
 
 
 def ambil(token: str | None, path: Path | None = None,

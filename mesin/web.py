@@ -360,10 +360,6 @@ def csp_tautan(isi: bytes) -> str:
     )
 
 
-# Tujuan "Kembali ke beranda" per peran (rute nyata di AKSES_RUTE_GET); anonim atau peran tak dikenal ke landing.
-_BERANDA_PER_PERAN = {"murid": "/murid", "guru": "/guru", "admin": "/admin"}
-
-
 def _permukaan_murid(jalur_mentah: str) -> bool:
     """Benar untuk beranda murid dan semua halaman di bawah `/murid/`; guru, admin, dan publik bukan permukaan murid."""
     jalur = urllib.parse.urlparse(jalur_mentah).path
@@ -586,11 +582,11 @@ class Penangan(BaseHTTPRequestHandler):
         import traceback
 
         try:
-            peran = self._peran_saya()
+            import auth_http
+            return auth_http.beranda_peran(self._peran_saya())
         except Exception:
             traceback.print_exc()
-            peran = None
-        return _BERANDA_PER_PERAN.get(peran, "/")
+            return "/"
 
     def _galat_500(self) -> None:
         """Respons 500 yang UTUH untuk exception tak terduga.
