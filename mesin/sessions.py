@@ -142,8 +142,8 @@ def _tulis(data: dict, path: Path | None = None) -> None:
 def buat(pengguna: str, peran: str, path: Path | None = None,
          sekarang: float | None = None, id_akun: str | None = None,
          revisi_auth: int | None = None, *,
-         mode_anak_oleh: str | None = None) -> str:
-    """Terbitkan sesi. `mode_anak_oleh` = id akun orang tua yang membuka sesi murid ini."""
+         mode_anak_oleh: str | None = None, mode_anak_revisi: int | None = None) -> str:
+    """Terbitkan sesi. `mode_anak_oleh` = id akun orang tua yang membuka sesi murid ini, `mode_anak_revisi` = revisinya."""
     import auth
 
     if peran not in auth.PERAN:
@@ -160,7 +160,7 @@ def buat(pengguna: str, peran: str, path: Path | None = None,
         "kedaluarsa": (sekarang if sekarang is not None else time.time()) + TTL_DETIK,
     }
     if mode_anak_oleh is not None:
-        entri = {**entri, "mode_anak_oleh": mode_anak_oleh}
+        entri = {**entri, "mode_anak_oleh": mode_anak_oleh, "mode_anak_revisi": mode_anak_revisi}
         if not _mode_anak_sah(entri):
             raise ValueError("mode_anak_oleh sesi tidak sah")
     p = path or BERKAS_SESI
@@ -243,6 +243,7 @@ def principal_basic(
 def buat_dari_principal(
     principal_akun, path: Path | None = None, sekarang: float | None = None,
     path_akun: Path | None = None, *, mode_anak_oleh: str | None = None,
+    mode_anak_revisi: int | None = None,
 ) -> str | None:
     """Terbitkan sesi jika snapshot credential tetap mutakhir saat commit.
 
@@ -278,7 +279,7 @@ def buat_dari_principal(
             principal_akun.pengguna, principal_akun.peran, path=path,
             sekarang=sekarang, id_akun=principal_akun.id_akun,
             revisi_auth=principal_akun.revisi_auth,
-            mode_anak_oleh=mode_anak_oleh,
+            mode_anak_oleh=mode_anak_oleh, mode_anak_revisi=mode_anak_revisi,
         )
 
 
@@ -293,6 +294,12 @@ def asal_mode_anak(
     if ambil_principal(token, path, sekarang, path_akun) is None:
         return None
     return muat(path).get(token, {}).get("mode_anak_oleh")
+
+
+def revisi_mode_anak(token: str | None, path: Path | None = None) -> int | None:
+    """Revisi akun orang tua saat mode anak dibuka; None bila tidak tercatat. Keabsahan sesi diperiksa `asal_mode_anak`."""
+    revisi = muat(path).get(token, {}).get("mode_anak_revisi")
+    return revisi if type(revisi) is int else None
 
 
 def ambil(token: str | None, path: Path | None = None,
