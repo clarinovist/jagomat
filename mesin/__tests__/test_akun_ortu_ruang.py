@@ -97,7 +97,7 @@ def test_halaman_anak_tampil_dan_semua_tautan_tetap_di_ruang(les, keluarga):  # 
 def test_halaman_anak_tanpa_blok_pin_lama(les, keluarga):  # noqa: F811
     _, isi, tajuk = minta(les, induk(keluarga), token=token_ortu(keluarga))
     assert "Raka Sintetis" in isi and 'id="ortu-pin"' not in isi and "PIN" not in isi.rsplit("</style>", 1)[-1]
-    assert "no-store" in tajuk["Cache-Control"]
+    assert "Dibuka dari akun" not in isi and "no-store" in tajuk["Cache-Control"]
 
 
 def test_pin_tirai_lama_anak_tidak_menghalangi_orang_tua(les, keluarga):  # noqa: F811

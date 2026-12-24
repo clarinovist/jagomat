@@ -151,12 +151,13 @@ def konteks_tautan(id_akun: str, siswa_id: int) -> _Konteks:
     return _Konteks(id_akun, siswa_id, None)
 
 
-def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: str = "", kartu_kode: str = "",
+def isi_halaman(kon, ctx: _Konteks, *, ada_pin: Optional[bool], kabar: str = "", galat: str = "", kartu_kode: str = "",
                 baca_saja: bool = False, token_pesan: Optional[str] = None, kartu_beli_lomba: str = "") -> bytes:
     """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
 
     `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. "Pilihan lain" di sana
     hanya tautan WhatsApp admin (tanpa rute tulis); penanda "Dibuka dari akun" hanya di akun murid.
+    `ada_pin=None` = dibuka dari akun orang tua: tanpa penanda itu dan tanpa blok PIN tirai.
     `token_pesan` hanya dari sesi akun murid (`_tampilkan`); jalur tautan tidak mengirimnya, jadi tidak ada form pesan.
     `kartu_beli_lomba` (pilih Paket Lomba atau tagihannya) juga hanya dari akun murid.
     """
@@ -178,7 +179,7 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                riwayat=_riwayat_bayar(kon, ctx, data),
                                nomor_wa=_nomor_wa() if (les is not None or baca_saja) else "",
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
-                               dibuka_dari_akun=not baca_saja,
+                               dibuka_dari_akun=not baca_saja and ada_pin is not None,
                                token_pesan=None if baca_saja else token_pesan,
                                kartu_lomba_html=kartu_beli_lomba + _kartu_lomba(kon, ctx, baca_saja,
                                                                                 kelas=getattr(data, "kelas", None)))
