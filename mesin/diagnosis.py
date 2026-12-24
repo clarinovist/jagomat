@@ -130,6 +130,27 @@ def _angka_bersatuan(teks: str, satuan: str) -> str | None:
     return cocok.group(1).replace(",", ".") if cocok else None
 
 
+def _baca_ribuan(teks: str) -> str:
+    """Rapatkan "47.000" / "47 000" menjadi "47000"; "0.125" tetap desimal."""
+    t = teks.strip()
+    return t if re.match(r"[+\-−]?0", t) else _rapatkan_ribuan(t)
+
+
+def _sama_eksak(jawaban: str, kunci: str) -> bool:
+    """Bandingkan nilai eksak; titik ribuan pada jawaban dibaca ribuan.
+
+    Kunci desimal tiga angka ("16,875") tetap menerima "16.875": anak yang
+    memakai titik desimal di situ tidak mungkin bermaksud ribuan.
+    """
+    from catalog_exact import baca_angka
+    nilai = baca_angka(kunci)
+    if nilai is None:
+        return False
+    if baca_angka(_baca_ribuan(jawaban)) == nilai:
+        return True
+    return nilai.denominator != 1 and baca_angka(jawaban) == nilai
+
+
 def setara(a: str, b: str, *, soal: Soal | None = None) -> bool:
     """Bandingkan dua jawaban dengan toleransi penulisan.
 
@@ -147,18 +168,15 @@ def setara(a: str, b: str, *, soal: Soal | None = None) -> bool:
             from satuan_jawaban import tanpa_satuan
             a = tanpa_satuan(a, soal.teks)
         from assessment_revision import kontrak
-        from catalog_exact import TEMPLATE_EKSAK, baca_angka
+        from catalog_exact import TEMPLATE_EKSAK
         if kontrak(soal) is not None:
-            pa, pb = baca_angka(a), baca_angka(b)
-            return pa is not None and pb is not None and pa == pb
+            return _sama_eksak(a, b)
         if (soal.parameter.get("versi_katalog") == 2
                 and soal.template_id in TEMPLATE_EKSAK
                 and not (soal.template_id == "skala_peta" and soal.parameter.get("varian") == "cari_skala")):
-            pa, pb = baca_angka(a), baca_angka(b)
-            return pa is not None and pb is not None and pa == pb
+            return _sama_eksak(a, b)
         if (soal.template_id == "pecahan_bagian_dasar"):
-            pa, pb = baca_angka(a), baca_angka(b)
-            return pa is not None and pb is not None and pa == pb
+            return _sama_eksak(a, b)
         if (soal.template_id == "deret_aritmetika"
                 and isinstance(soal.parameter.get("n_minta"), int)
                 and soal.parameter["n_minta"] > 1):
@@ -168,7 +186,7 @@ def setara(a: str, b: str, *, soal: Soal | None = None) -> bool:
         if soal.template_id == "satuan_konversi":
             satuan = _SATUAN_TUJUAN.get(soal.parameter.get("varian"))
             if satuan:
-                angka_a = _angka_bersatuan(a, satuan)
+                angka_a = _angka_bersatuan(_baca_ribuan(a), satuan)
                 angka_b = _angka_bersatuan(b, satuan)
                 return angka_a is not None and angka_b is not None and angka_a == angka_b
 
