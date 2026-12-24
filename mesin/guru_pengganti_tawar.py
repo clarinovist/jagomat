@@ -329,6 +329,26 @@ def batalkan_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izi
         return b2
 
 
+def batalkan_untuk_pertemuan(pertemuan_ids, oleh: str, kini: str, *, path=None) -> int:
+    """Batalkan tawaran yang masih hidup untuk pertemuan yang penempatannya sudah dilepas; mengembalikan jumlahnya.
+
+    Status saja, TANPA memulihkan guru asal (pertemuannya sudah tidak ada). Berkas belum ada = 0 tanpa membuat berkas.
+    """
+    ids = [int(p) for p in pertemuan_ids]
+    tujuan = _path_db(path)
+    if not ids or not tujuan.exists():
+        return 0
+    with closing(_buka_tulis(tujuan)) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        jumlah = kon.execute(
+            "UPDATE pengganti_tawaran SET status=?, dibatal_pada=?, oleh=? WHERE pertemuan_id IN (%s) "
+            "AND status IN ('ditawarkan','diterima','dikonfirmasi')" % ",".join("?" * len(ids)),
+            (STATUS_BATAL, kini, oleh, *ids),
+        ).rowcount
+        kon.execute("COMMIT")
+        return jumlah
+
+
 def simpan_persiapan(pertemuan_id: int, guru_id: str, catatan: str, kini: str, *, path=None) -> int:
     bersih = " ".join((catatan or "").split())
     if not 1 <= len(bersih) <= CATATAN_MAKS or any(ord(c) < 32 for c in bersih):

@@ -272,8 +272,25 @@ _DDL_TAWARAN = (
     "CREATE TRIGGER IF NOT EXISTS private_tawaran_tolak_hapus BEFORE DELETE ON private_tawaran\n"
     "BEGIN SELECT RAISE(ABORT, 'tawaran tidak boleh dihapus'); END",
 )
+# Penanda pelepasan penempatan Private (24 Des 2026): `jadwal_pertemuan.id` tanpa AUTOINCREMENT, jadi id pertemuan yang
+# dilepas terpakai ulang untuk anak lain. Baris `sesi_pengganti` pertemuan itu dengan id <= `batas_pengganti` tidak
+# berlaku lagi (dibaca `guru_izin`, ditulis `jadwal_lepas`). Append-only; tanpa data anak.
+_DDL_DILEPAS = (
+    "CREATE TABLE IF NOT EXISTS pertemuan_dilepas (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    pertemuan_id INTEGER NOT NULL CHECK(pertemuan_id >= 1),\n"
+    "    batas_pengganti INTEGER NOT NULL CHECK(batas_pengganti >= 0),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS pertemuan_dilepas_pertemuan ON pertemuan_dilepas(pertemuan_id, batas_pengganti)",
+    "CREATE TRIGGER IF NOT EXISTS pertemuan_dilepas_tolak_ubah BEFORE UPDATE ON pertemuan_dilepas "
+    "BEGIN SELECT RAISE(ABORT, 'pertemuan_dilepas hanya boleh ditambah'); END",
+    "CREATE TRIGGER IF NOT EXISTS pertemuan_dilepas_tolak_hapus BEFORE DELETE ON pertemuan_dilepas "
+    "BEGIN SELECT RAISE(ABORT, 'pertemuan_dilepas hanya boleh ditambah'); END",
+)
 DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN, _DDL_GANTI_PAKET,
-                _DDL_GURU_KELAS, _DDL_TAWARAN)
+                _DDL_GURU_KELAS, _DDL_TAWARAN, _DDL_DILEPAS)
 
 
 class GalatJadwalPrivate(Exception):

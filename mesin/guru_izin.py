@@ -9,6 +9,8 @@ lama tetap sah, validator backup cukup subset). Modul sengaja bukan berkas `*sto
 - `sesi_pengganti`: admin memilih guru pengganti per pertemuan terdampak (baris terbaru per pertemuan berlaku;
   `guru_id` NULL = dikembalikan ke guru asal). Pengganti hanya mengajar dan mencatat sesi itu; tidak memberi akses
   profil murid. Penanganan "jadwal ulang dengan orang tua" dicatat dengan `cara`='jadwal_ulang' (guru NULL).
+- `pertemuan_dilepas` (ditulis `jadwal_lepas`): penempatan Private dilepas; baris `sesi_pengganti` pertemuan itu sampai
+  `batas_pengganti` diabaikan, karena id pertemuannya bisa terpakai ulang untuk anak lain.
 Status izin: menunggu (tanpa putusan), disetujui, ditolak, dibatalkan.
 """
 from __future__ import annotations
@@ -25,6 +27,7 @@ import jadwal_private_dasar as dsr
 TABEL_IZIN = "guru_izin"
 TABEL_PUTUSAN = "guru_izin_putusan"
 TABEL_PENGGANTI = "sesi_pengganti"
+TABEL_DILEPAS = "pertemuan_dilepas"
 ALASAN_MAKS = 200
 HARI_MINIMAL_BAWAAN = 2
 MAKS_HARI_MAJU = 90
@@ -194,6 +197,18 @@ def hari_izin(tanggal_awal: str, tanggal_akhir: str, *, path=None) -> FrozenSet[
     return _baca(path, _f, frozenset())
 
 
+def _cte_berlaku(kon) -> str:
+    """CTE `pengganti_berlaku`: baris `sesi_pengganti` yang belum dipadamkan pelepasan pertemuannya.
+
+    Berkas lama tanpa tabel `pertemuan_dilepas` belum pernah melepas apa pun: semua baris berlaku.
+    """
+    saring = ""
+    if dsr.ada_tabel(kon, TABEL_DILEPAS):
+        saring = (" WHERE id > COALESCE((SELECT MAX(d.batas_pengganti) FROM pertemuan_dilepas d "
+                  "WHERE d.pertemuan_id = sesi_pengganti.pertemuan_id), 0)")
+    return "WITH pengganti_berlaku AS (SELECT * FROM sesi_pengganti%s) " % saring
+
+
 def penanganan(*, path=None) -> Dict[int, dict]:
     """{pertemuan_id: {cara, guru_id, izin_id, dibuat}} baris TERBARU per pertemuan."""
     def _f(kon):
@@ -201,8 +216,9 @@ def penanganan(*, path=None) -> Dict[int, dict]:
             return {}
         return {int(b["pertemuan_id"]): {"cara": b["cara"], "guru_id": b["guru_id"], "izin_id": b["izin_id"],
                                          "dibuat": b["dibuat"]}
-                for b in kon.execute("SELECT s.* FROM sesi_pengganti s JOIN (SELECT pertemuan_id, MAX(id) AS id FROM "
-                                     "sesi_pengganti GROUP BY pertemuan_id) t ON t.id = s.id")}
+                for b in kon.execute(_cte_berlaku(kon) +
+                                     "SELECT s.* FROM pengganti_berlaku s JOIN (SELECT pertemuan_id, MAX(id) AS id "
+                                     "FROM pengganti_berlaku GROUP BY pertemuan_id) t ON t.id = s.id")}
     return _baca(path, _f, {})
 
 
@@ -215,8 +231,9 @@ def ganti_guru_terbaru(*, path=None) -> Dict[int, Tuple[int, str]]:
         if not dsr.ada_tabel(kon, TABEL_PENGGANTI):
             return {}
         return {int(b[0]): (int(b[1]), b[2]) for b in kon.execute(
-            "SELECT s.pertemuan_id, s.id, s.guru_id FROM sesi_pengganti s JOIN (SELECT pertemuan_id, MAX(id) AS id "
-            "FROM sesi_pengganti WHERE cara=? GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL",
+            _cte_berlaku(kon) +
+            "SELECT s.pertemuan_id, s.id, s.guru_id FROM pengganti_berlaku s JOIN (SELECT pertemuan_id, MAX(id) AS id "
+            "FROM pengganti_berlaku WHERE cara=? GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL",
             (CARA_GANTI_GURU,))}
     return _baca(path, _f, {})
 
@@ -231,7 +248,8 @@ def ganti_guru_sejak(batas: str, *, path=None) -> List[Tuple[int, int, str, str]
         if not dsr.ada_tabel(kon, TABEL_PENGGANTI):
             return []
         return [(int(b[0]), int(b[1]), b[2], b[3]) for b in kon.execute(
-            "SELECT id, pertemuan_id, guru_id, dibuat FROM sesi_pengganti WHERE cara=? AND guru_id IS NOT NULL "
+            _cte_berlaku(kon) +
+            "SELECT id, pertemuan_id, guru_id, dibuat FROM pengganti_berlaku WHERE cara=? AND guru_id IS NOT NULL "
             "AND dibuat>=? ORDER BY id", (CARA_GANTI_GURU, batas))]
     return dsr.dengan_baca(path, _f, [])
 

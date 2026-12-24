@@ -25,6 +25,7 @@ import jadwal_admin_pages as ui
 import jadwal_dasar as jd
 import jadwal_admin_baca
 import jadwal_kehadiran_baca as jkb
+import jadwal_lepas
 import jadwal_mini_aksi
 import jadwal_private_dasar as dsr
 import jadwal_tunggu_mini as jtg
@@ -342,8 +343,12 @@ def _lepas(penangan, principal) -> None:
     aksi.wajib_field(data, frozenset())
     order_id = dasar.periksa_order_id(tinjauan["data"].get("order_id"))
     versi = tinjauan["data"].get("target_revisi")  # = dibuat penempatan yang dilihat admin; tanpa itu ditolak store (409)
-    with _buka(tulis=True) as kon:
-        js.lepas_penempatan(kon, principal.id_akun, order_id, versi=versi, sekarang=alur.waktu_sekarang())
+    try:
+        with _buka(tulis=True) as kon:
+            jadwal_lepas.lepas(kon, principal.id_akun, order_id, versi=versi, sekarang=alur.waktu_sekarang())
+    except dsr.GalatJadwalPrivate as galat:
+        logging.getLogger(__name__).error("lepas penempatan ditolak: jadwal private %s", type(galat).__name__)
+        return h._galat(penangan, 503, COPY_LAYANAN)
     h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
 
 

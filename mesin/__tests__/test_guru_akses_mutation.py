@@ -39,9 +39,9 @@ KASUS = (
         ("        return None\n    if not ganti:\n", "        return {}\n    if not ganti:\n"),
     ], TES, "test_riwayat_ganti_guru_tak_terbaca_menutup_semua_penugasan"),
     ("izin_menutupi_ganti_guru", "guru_izin.py", [
-        ('"FROM sesi_pengganti WHERE cara=? GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL",\n'
+        ('"FROM pengganti_berlaku WHERE cara=? GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL",\n'
          '            (CARA_GANTI_GURU,))',
-         '"FROM sesi_pengganti GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL AND s.cara=?",\n'
+         '"FROM pengganti_berlaku GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL AND s.cara=?",\n'
          '            (CARA_GANTI_GURU,))'),
     ], TES, "test_izin_sesudah_ganti_guru_tidak_mengembalikan_guru_asal"),
 )

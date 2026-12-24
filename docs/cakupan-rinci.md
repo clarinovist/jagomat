@@ -534,7 +534,7 @@ tanpa tulis). Ledger `pengembalian_kelas` append-only, namespace `pengembalian_*
 
 **Refund kelas hanya catatan uang.** Paket tetap `aktif`; akses (termasuk Latihan Harian bawaan paket), akses guru,
 pertemuan, kursi Mini, slot Private, honor, tunggakan, dan masa paket tidak membaca ledger ini. Bila paket perlu
-dihentikan, admin melepas penempatan dan membatalkan pertemuan sendiri lewat menu Jadwal (`jadwal_store.lepas_penempatan`,
+dihentikan, admin melepas penempatan dan membatalkan pertemuan sendiri lewat menu Jadwal (`jadwal_lepas.lepas`,
 `batalkan_pertemuan`); tidak ada alat "hentikan paket" tersendiri, jadi akses berjalan sampai masa paket habis.
 
 Yang membaca ledger (tampilan dan pembukuan saja):
