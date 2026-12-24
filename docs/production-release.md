@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 24 Des 2026 19:48 WIB: 46e41697** (`46e41697bbb30ffb0cd306f9ea42c968bf5c8d4e`, digest `sha256:3cab4a7e…0248`):
+perbaikan hasil audit 24 Des (9 commit): soal antrean berjawaban tunggal, tombol cek dan Latihan Fokus orang tua, pertemuan lama
+sesudah perpanjangan, izin guru lama, tugas ikut guru baru, jawaban bersatuan dan titik ribuan, serta 24 jam unggah ulang bila bukti
+ditolak sesudah 72 jam. Kontrak skema tetap `1b0ef828…`, tanpa sakelar baru; izin deploy Pemilik 24 Des. CI dispatch 51587377240
+dan push 51581952205 hijau pada SHA yang sama, recovery `sha256:4cb90ad0…a712`, backup online `20261224-194715`,
+`rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Sesudahnya container `healthy` dengan digest kandidat
+persis, restart 0. Image sebelumnya `sha256:b3507fd5…7624` (c18430fe). Belum diuji: alur unggah ulang di browser sungguhan.
+
 **Live 22 Des 2026 15:53 WIB: d3fbc82f** (`d3fbc82f144ec194a526447935250fc053a1dc45`, digest `sha256:1cae0fa0…a83d`):
 rilis rutin ke-22, bingkai pemutar video kembali 9:16 di kartu lebar (admin Lomba > Video, hasil anak, Belajar, halaman orang
 tua) dan tautan "Buka di YouTube" terbaca di mode gelap; gaya saja. Tanpa perubahan kontrak skema atau sakelar; izin push dan
