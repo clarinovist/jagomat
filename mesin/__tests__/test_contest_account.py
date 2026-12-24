@@ -3,6 +3,7 @@
 Data sintetis di tmp_path. Aksi POST `mode_lomba` sudah dihapus (test_lomba_guru_tanpa_akses_nyala).
 """
 import base64
+import calendar
 import http.client
 import sys
 import urllib.parse
@@ -13,15 +14,20 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import contest_assignment_store as AS  # noqa: E402
+import contest_gate  # noqa: E402
 import database  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
 GURU = ("guru", SANDI_GURU)
+# Event bawaan bertanggal 2026-12-12; jam gerbang dibekukan supaya hasilnya tidak bergantung hari tes dijalankan.
+SEBELUM_HARI_H = calendar.timegm((2026, 12, 1, 3, 0, 0))
+SESUDAH_HARI_H = calendar.timegm((2026, 12, 13, 3, 0, 0))
 
 
 @pytest.fixture()
 def s(tmp_path, monkeypatch):
     monkeypatch.setenv("OSN_LOMBA", "1")
+    monkeypatch.setattr(contest_gate, "_sekarang", lambda: SEBELUM_HARI_H)
     server = ServerUji(tmp_path, monkeypatch)
     with server.buka() as kon:
         server.anak = database.tambah_siswa(kon, "Anak <b>Sintetis</b>", pemilik="guru")
@@ -70,3 +76,13 @@ def test_kartu_kosong_saat_sakelar_induk_mati(s, monkeypatch):
 
     badan = isi.rsplit("</style>", 1)[-1]      # komentar CSS bersama boleh menyebut "Mode Lomba"
     assert kode == 200 and "Mode Lomba" not in badan and 'value="mode_lomba"' not in isi
+
+
+def test_kartu_sesudah_hari_h_tidak_lagi_aktif_walau_penugasan_menyala(s, monkeypatch):
+    _set_aktif(s, s.anak, True)
+    monkeypatch.setattr(contest_gate, "_sekarang", lambda: SESUDAH_HARI_H)
+
+    kode, isi = _minta(s, "/akun?section=siswa")
+
+    assert kode == 200 and "Mode Lomba: Belum aktif" in isi and "Mode Lomba: Aktif" not in isi
+    assert f'href="/anak/{s.anak}/lomba">Riwayat</a>' in isi

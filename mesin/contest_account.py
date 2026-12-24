@@ -14,7 +14,7 @@ def bagian_kartu(kon, siswa_id: int, nama: str) -> str:
     """Baris Mode Lomba di kartu anak; kosong bila sakelar induk mati."""
     if not contest_gate.aktif():
         return ""
-    aktif = contest_gate.penugasan_aktif(kon, siswa_id)
+    aktif = contest_gate.aktif_untuk(kon, siswa_id)
     status = "Aktif" if aktif else "Belum aktif"
     kelas = "akun-lomba-aktif" if aktif else "akun-lomba-mati"
     tautan = "Atur target &amp; riwayat" if aktif else "Riwayat"
