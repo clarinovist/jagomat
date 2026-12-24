@@ -734,6 +734,7 @@ def terapkan(kon, lampiran_id: int, data: dict) -> tuple[int, str]:
             if nilai and nilai not in {o.nilai for o in p.opsi}:
                 raise ValueError('Pilih jawaban foto sesuai opsi pada lembar.')
     from diagnosis import setara
+    from jam_jawaban import sama_jam
     from satuan_jawaban import tanpa_satuan
     butir_sesi = database.isi_sesi(kon, sesi_id)
     kosong = _soal_tidak_dikerjakan(butir_sesi, data)
@@ -750,7 +751,8 @@ def terapkan(kon, lampiran_id: int, data: dict) -> tuple[int, str]:
         tandai = f"benar_{ssid}" in data and ssid not in pilihan_pg
         if tandai:
             kunci = (b["kunci"] or "").strip()
-            if jawaban and not setara(tanpa_satuan(jawaban, b["teks_soal"] or ""), kunci):
+            teks_soal = b["teks_soal"] or ""
+            if jawaban and not (setara(tanpa_satuan(jawaban, teks_soal), kunci) or sama_jam(jawaban, kunci, teks_soal)):
                 raise ValueError(
                     f"Soal {b['nomor']}: dicentang benar, tetapi jawaban yang diketik berbeda "
                     "dari jawaban yang tepat. Kosongkan kolom jawaban atau hapus centangnya."

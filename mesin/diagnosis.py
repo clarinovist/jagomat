@@ -95,13 +95,16 @@ def normalisasi(teks: str) -> str:
 
     Yang disamakan: huruf besar-kecil, spasi berlebih, grup ribuan titik atau
     spasi ("8.000" / "8 000" -> "8000"), koma/titik desimal, spasi antara
-    angka dan huruf, serta tanda baca di ujung.
+    angka dan huruf, spasi di sekitar titik dua perbandingan, serta tanda
+    baca di ujung.
     """
     t = _rapikan_teks(teks)
     t = re.sub(r"\s+", " ", t).strip(" .;:")
     # Dibaca SEBELUM koma menjadi titik: "2,400" harus tetap desimal 2,4,
     # sedangkan "2.400" berarti dua ribu empat ratus.
     t = _rapatkan_ribuan(t)
+    # Perbandingan: "1 : 5000" -> "1:5000".
+    t = re.sub(r"(?<=\d) ?: ?(?=\d)", ":", t)
     # Konteks skalar: koma rapat dibaca sebagai desimal. Daftar bilangan
     # ditangani setara() SEBELUM normalisasi ini, dengan metadata soal.
     t = re.sub(r"(?<=\d),(?=\d)", ".", t)
@@ -162,11 +165,15 @@ def setara(a: str, b: str, *, soal: Soal | None = None) -> bool:
     bukan kunci yang dihitung ulang pada objek soal.
     Satuan di belakang angka jawaban a dibuang bila sama dengan satuan yang
     diminta teks soal ("220 cm" pada soal "berapa cm"); lihat satuan_jawaban.
+    Soal "pukul berapa" menerima penulisan jam yang setara; lihat jam_jawaban.
     """
     if soal is not None:
         if soal.template_id != "satuan_konversi":  # punya aturan sendiri di bawah
             from satuan_jawaban import tanpa_satuan
             a = tanpa_satuan(a, soal.teks)
+        from jam_jawaban import sama_jam
+        if sama_jam(a, b, soal.teks):
+            return True
         from assessment_revision import kontrak
         from catalog_exact import TEMPLATE_EKSAK
         if kontrak(soal) is not None:

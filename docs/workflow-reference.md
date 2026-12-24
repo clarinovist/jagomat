@@ -97,6 +97,8 @@ meminta cm (`satuan_jawaban`, keputusan 24 Des 2026). Template baru bersatuan se
 `Berapa cm ...?`, `Berapa ... (cm)?`, atau `= ... cm`. Satuan yang tidak bisa dipastikan tidak pernah ditebak.
 Titik diikuti tiga angka pada jawaban dibaca ribuan di semua jenis soal ("47.000" = 47000), kecuali kuncinya sendiri
 desimal tiga angka pada pembanding ketat ("16,875" menerima "16.875").
+Soal yang kalimatnya memuat "pukul berapa" menerima "5.33", "05:33", dan "pukul 5.33" untuk kunci "05.33"
+(`jam_jawaban`); menit wajib dua angka. Soal jam baru wajib memakai kata itu. "1 : 5000" sama dengan "1:5000".
 
 **Malrule bisa runtuh diam-diam.** `saring_malrule` membuang nilai sama dengan kunci
 atau malrule lain. Jalur diagnosis K bisa hilang walau test biasa hijau.

@@ -113,6 +113,25 @@ def test_terapkan_centang_benar_teks_beda_ditolak_tanpa_efek(db):
     assert n_jawaban == 0 and status == "baru"
 
 
+@pytest.mark.parametrize("ketikan,diterima", [("1.14", True), ("01:14", True), ("1.15", False)])
+def test_terapkan_centang_benar_menerima_penulisan_jam_setara(db, ketikan, diterima):
+    with database.buka(db) as kon:
+        siswa_id = database.tambah_siswa(kon, "AnakJam")
+        sesi_id = database.buat_sesi(kon, siswa_id, seed=2, topik="pengukuran", level="P5")
+        lid = database.simpan_lampiran(kon, sesi_id, "j.jpg", hasil_json="")
+        butir = _butir(kon, sesi_id)
+        sid = next(b["sesi_soal_id"] for b in butir if b["template_id"] == "jam_selesai" and b["kunci"] == "01.14")
+        data = _data_semua_benar_kecuali(butir, {})
+        data[f"jwb_{sid}"] = ketikan
+        if not diterima:
+            with pytest.raises(ValueError):
+                attachments.terapkan(kon, lid, data)
+            return
+        attachments.terapkan(kon, lid, data)
+        tersimpan = {b["sesi_soal_id"]: b for b in _butir(kon, sesi_id)}[sid]
+    assert tersimpan["jawaban"] == "01.14" and tersimpan["benar"] == 1
+
+
 def _centang_sebagian_lalu_anak_lanjut(kon, ubah_jawaban):
     """Guru mencentang benar sebagian (sesi belum selesai), lalu anak melanjutkan dari HP."""
     import reports
