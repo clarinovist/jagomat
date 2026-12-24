@@ -60,11 +60,17 @@ class ModeAnak:
     `lembaga_id` = lembaga antrean (pemilik lembaga = koordinator, diresolusi di dalam kunci DB);
     `setuju` = orang tua/wali sudah mencentang persetujuan (dicatat bersama siswa); `pin` = PIN tirai
     opsional 4 digit (hanya hash-nya yang disimpan; tidak ikut repr, receipt, atau sidik).
+    `wali` = id akun orang tua yang mendaftarkan; anak langsung tersambung ke akun itu di transaksi
+    yang sama dengan baris siswa (tanpa PIN tirai: orang tua punya PIN sendiri).
     """
 
     lembaga_id: int
     setuju: bool = False
     pin: Optional[str] = field(default=None, repr=False)
+    wali: Optional[str] = None
+
+
+ALASAN_WALI_DAFTAR = "didaftarkan orang tua"
 
 
 class AntreanBelumSiap(RuntimeError):
@@ -419,6 +425,16 @@ def _periksa_mode_anak(mode_anak, wa, kelas_sekolah):
         raise ValueError('Centang persetujuan Kebijakan Privasi dulu, ya.')
     if mode_anak.pin is not None and not pin_orang_tua_store.pin_sah(mode_anak.pin):
         raise ValueError(pin_orang_tua_store.PESAN_PIN_TIDAK_SAH)
+    if mode_anak.wali is not None and (not auth.id_akun_sah(mode_anak.wali) or mode_anak.pin is not None):
+        raise ValueError('wali pendaftar tidak sah')
+
+
+def _periksa_wali(akun, mode_anak):
+    """Wali harus akun orang tua yang ada; diperiksa di dalam kunci auth, sebelum menulis apa pun."""
+    if mode_anak is None or mode_anak.wali is None:
+        return
+    if not any(a.get('id_akun') == mode_anak.wali and a.get('peran') == auth.PERAN_ORANG_TUA for a in akun):
+        raise ValueError('wali pendaftar tidak sah')
 
 
 def _koordinator_antrean(kon, akun, mode_anak):
@@ -482,6 +498,9 @@ def _tulis_baris_siswa(kon, *, akun_id, nama_anak, profil_parameter, pemilik, ke
         daftar_anak_store.catat_persetujuan(kon, siswa_id, kini)
         if hash_pin is not None:
             pin_orang_tua_store.simpan_hash(kon, siswa_id, hash_pin, kini)
+        if mode_anak.wali is not None:
+            import akun_ortu_store
+            akun_ortu_store.sambungkan(kon, mode_anak.wali, siswa_id, mode_anak.wali, ALASAN_WALI_DAFTAR, kini)
     return siswa_id
 
 
@@ -550,6 +569,8 @@ def daftar_dengan_profil(path_admin, path_auth, path_db, *, operasi_id, alias,
         if mode_anak.pin is not None:
             import pin_orang_tua_store
             hash_pin = pin_orang_tua_store.buat_hash_pin(mode_anak.pin)
+        if mode_anak.wali is not None:
+            sidik = _sidik_registrasi((sidik, 'wali', mode_anak.wali))
     alias_sidik = _sidik_registrasi(alias.casefold())
     hash_baru = auth.buat_hash(sandi)
     with kunci_registrasi(path_admin):
@@ -567,6 +588,7 @@ def daftar_dengan_profil(path_admin, path_auth, path_db, *, operasi_id, alias,
                 # Pemilik siswa: mode guru = alias; mode anak = koordinator (diresolusi di dalam kunci DB+auth,
                 # fail-closed sebelum menulis). Penanda pemilik mengikat pemulihan ke koordinator yang sama.
                 pemilik = alias if mode_anak is None else _koordinator_antrean(kon, akun, mode_anak)
+                _periksa_wali(akun, mode_anak)
                 pemilik_sidik = None if mode_anak is None else _sidik_registrasi(pemilik.casefold())
                 lama = intent.get(operasi_id)
                 if lama:

@@ -48,6 +48,11 @@ class AkunTidakTerdaftar(PenolakanAkunOrtu):
         super().__init__("Akun orang tua tidak terdaftar.")
 
 
+class AkunMasihTersambung(PenolakanAkunOrtu):
+    def __init__(self):
+        super().__init__("Akun masih tersambung ke anak.")
+
+
 class AnakTidakAda(PenolakanAkunOrtu):
     def __init__(self):
         super().__init__("Data anak tidak ada.")
@@ -140,6 +145,20 @@ def id_akun_dari_wa(kon, wa_mentah) -> str | None:
         return None
     baris = kon.execute("SELECT id_akun FROM ortu_login WHERE wa = ?", (wa,)).fetchone()
     return None if baris is None else baris[0]
+
+
+def nomor_dari(kon, id_akun: str) -> str | None:
+    """Nomor login akun ini, atau None. Hanya untuk pemilik akun dan admin, tidak pernah ke sisi anak."""
+    _periksa_id_akun(id_akun)
+    baris = kon.execute("SELECT wa FROM ortu_login WHERE id_akun = ?", (id_akun,)).fetchone()
+    return None if baris is None else baris[0]
+
+
+def hapus_login(kon, id_akun: str) -> bool:
+    """Hapus nomor login dan PIN. Akun yang masih tersambung ke anak ditolak (`AkunMasihTersambung`)."""
+    if anak_dari(kon, id_akun):
+        raise AkunMasihTersambung()
+    return kon.execute("DELETE FROM ortu_login WHERE id_akun = ?", (id_akun,)).rowcount > 0
 
 
 # ── Sambungan wali-anak ─────────────────────────────────────────────────

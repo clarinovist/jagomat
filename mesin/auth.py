@@ -764,3 +764,82 @@ def setel_sandi_guru(
             return False
         _tulis_akun_atomik(_bungkus_akun(mentah, akun), tujuan)
         return True
+
+
+# ── Akun orang tua dan login anak (plan 24 Des 2026) ────────────────────
+
+
+def nama_akun_orang_tua(id_akun: str) -> str:
+    """Nama internal akun orang tua; diturunkan dari id acak, tidak pernah dari nomor WhatsApp."""
+    if not id_akun_sah(id_akun):
+        raise ValueError("id_akun tidak sah")
+    return "ortu_" + id_akun[len(_AWAL_ID_AKUN):]
+
+
+def cari_akun_id(id_akun: str, peran: str, path: Path | None = None) -> dict | None:
+    """Akun dengan id dan peran persis itu, atau None."""
+    return next(
+        (a for a in muat_akun(path) if a.get("id_akun") == id_akun and a.get("peran") == peran), None
+    )
+
+
+def _principal(akun: dict) -> PrincipalAkun:
+    return PrincipalAkun(akun["pengguna"], akun["peran"], akun["id_akun"], revisi_auth(akun))
+
+
+def terbitkan_akun_orang_tua(id_akun: str, sandi: str, path: Path | None = None) -> PrincipalAkun:
+    """Terbitkan akun orang tua dengan id yang ditentukan pemanggil. Diulang dengan sandi sama = tanpa efek."""
+    nama = nama_akun_orang_tua(id_akun)
+    hash_baru = buat_hash(sandi)
+    with transaksi_json(path or BERKAS_SANDI) as tujuan:
+        mentah, akun, _bentuk_multi = _baca_akun_untuk_tulis(tujuan)
+        lama = next((a for a in akun if a.get("id_akun") == id_akun
+                     or a["pengguna"].strip().lower() == nama), None)
+        if lama is not None:
+            if (lama.get("peran") != PERAN_ORANG_TUA or lama.get("id_akun") != id_akun
+                    or not periksa(lama["pengguna"], sandi, lama)):
+                raise ValueError("akun orang tua sudah ada")
+            return _principal(lama)
+        baru = {"pengguna": nama, "peran": PERAN_ORANG_TUA, "id_akun": id_akun, "revisi_auth": 1, **hash_baru}
+        _tulis_akun_atomik(_bungkus_akun(mentah, [*akun, baru]), tujuan)
+        return _principal(baru)
+
+
+def _ganti_akun(id_akun: str, peran: str, path: Path | None, ubah: dict) -> PrincipalAkun | None:
+    """Ganti field satu akun menurut id + peran dan naikkan revisi (semua sesi lamanya mati)."""
+    with transaksi_json(path or BERKAS_SANDI) as tujuan:
+        mentah, akun, _bentuk_multi = _baca_akun_untuk_tulis(tujuan)
+        lama = next((a for a in akun if a.get("id_akun") == id_akun and a.get("peran") == peran), None)
+        if lama is None:
+            return None
+        nama = ubah.get("pengguna", lama["pengguna"]).strip().lower()
+        if any(a is not lama and a["pengguna"].strip().lower() == nama for a in akun):
+            raise ValueError("nama akun sudah dipakai")
+        baru = {**lama, **ubah, "revisi_auth": revisi_auth(lama) + 1}
+        _tulis_akun_atomik(_bungkus_akun(mentah, [baru if a is lama else a for a in akun]), tujuan)
+        return _principal(baru)
+
+
+def setel_sandi_orang_tua(id_akun: str, sandi_baru: str, path: Path | None = None) -> PrincipalAkun | None:
+    """Ganti sandi akun orang tua; None bila akunnya tidak ada."""
+    return _ganti_akun(id_akun, PERAN_ORANG_TUA, path, buat_hash(sandi_baru))
+
+
+def setel_login_murid(
+    id_akun: str, pengguna: str, sandi_baru: str, path: Path | None = None
+) -> PrincipalAkun | None:
+    """Ganti nama login dan sandi satu akun murid; bentuk nama divalidasi pemanggil. Nama terpakai = ValueError."""
+    if type(pengguna) is not str or not pengguna.strip():
+        raise ValueError("nama akun wajib diisi")
+    return _ganti_akun(id_akun, "murid", path, {"pengguna": pengguna.strip(), **buat_hash(sandi_baru)})
+
+
+def hapus_akun_orang_tua(id_akun: str, path: Path | None = None) -> bool:
+    """Hapus akun orang tua menurut id; akun anak dan data belajarnya tidak disentuh."""
+    with transaksi_json(path or BERKAS_SANDI) as tujuan:
+        mentah, akun, _bentuk_multi = _baca_akun_untuk_tulis(tujuan)
+        sisa = [a for a in akun if not (a.get("id_akun") == id_akun and a.get("peran") == PERAN_ORANG_TUA)]
+        if len(sisa) == len(akun):
+            return False
+        _tulis_akun_atomik(_bungkus_akun(mentah, sisa), tujuan)
+        return True

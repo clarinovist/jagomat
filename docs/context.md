@@ -48,7 +48,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.
 
 - Akun orang tua (24 Des 2026, baru lapis pembaca): `auth.PERAN` mengenal `orang_tua`, sesi murid boleh bertanda `mode_anak_oleh`,
-  dan `akun_ortu_store`/`schema_akun_ortu` menyimpan nomor login, PIN, dan sambungan wali-anak. Belum ada rute yang membuat akunnya.
+  dan `akun_ortu_store`/`schema_akun_ortu` menyimpan nomor login, PIN, dan sambungan wali-anak. `admin_registration.ModeAnak(wali=...)`
+  menyambungkan anak ke wali di transaksi yang sama dengan baris siswa. Belum ada rute yang membuat akunnya.
   Dirilis lebih dulu sebagai image pemulihan: image yang tidak mengenal peran ini menolak seluruh `sandi.json`, jadi semua login mati.
   Sambungan hanya eksplisit, tidak pernah dari kecocokan nomor WhatsApp (nomor belum diverifikasi).
 
