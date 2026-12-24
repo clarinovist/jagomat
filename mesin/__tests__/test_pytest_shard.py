@@ -155,6 +155,8 @@ JUMLAH_RECOVERY = {
     "44c1c0e2183b714aba927516f1e1acca1e182444": 42526,
     # 42646 nodeid di Python 3.9, 16 Des 2026, koleksi 0 error (recovery Lomba berbayar c38618ff; kontrak d634fe2d).
     "c38618ffd3fbeb7c886d272c7eab8fe4fb1c87a6": 42646,
+    # 45657 nodeid di Python 3.9, 24 Des 2026, koleksi 0 error (a5052a0c + lapisan data akun orang tua; kontrak 1b0ef828).
+    "ea13bc8fca955f8f247183e97f1a34a5a098348b": 45657,
 }
 
 
