@@ -20,6 +20,9 @@ RUTE_PIN = "/orang-tua/pin"
 RUTE_KUNCI = "/orang-tua/kunci"
 RUTE_ANAK = "/orang-tua/anak/%d"
 RUTE_MULAI = RUTE_ANAK + "/mulai"
+RUTE_LOGIN = RUTE_ANAK + "/login"
+RUTE_TAMBAH = "/orang-tua/anak/tambah"
+RUTE_SANDI = "/orang-tua/sandi"
 
 # Tombol beranda anak dalam mode anak (layar 5); memakai gaya tautan garis yang sama dengan "Untuk Ayah/Bunda".
 TOMBOL_PANGGIL = ('<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="%s">'
@@ -30,6 +33,7 @@ GALAT_SANDI = ("Sandi belum cocok", "Periksa lagi sandi akun Ayah/Bunda.")
 GALAT_LAJU = ("Terlalu banyak percobaan", "Coba lagi 15 menit lagi.")
 _JUDUL_TERKUNCI = "PIN terkunci"
 _TEKS_TERKUNCI = "Sudah 5 kali salah. Buka dengan sandi akun Ayah/Bunda."
+_TEKS_SANDI_DIGANTI = "Sandi akun sudah diganti. Buka dengan sandi yang baru."
 _ATRIBUT_PIN = 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"'
 _ATRIBUT_SANDI = 'autocomplete="current-password"'
 
@@ -53,6 +57,7 @@ GAYA_AKUN_ORTU = f"""
   color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE}; text-decoration: none; }}
 button.aot-polos {{ width: 100%; border: 0; background: none; cursor: pointer; }}
 .aot-polos:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.aot-dua {{ display: grid; grid-template-columns: 1fr 1fr; gap: {T.SP_3}; }}
 .aot-lipat > summary {{ min-height: {T.TARGET_SENTUH}; display: flex; align-items: center; justify-content: center;
   color: {T.AKSEN_TEAL_TUA}; font-weight: 700; cursor: pointer; }}
 """
@@ -62,13 +67,13 @@ def _e(teks) -> str:
     return html.escape(str(teks), quote=True)
 
 
-def _dokumen(judul: str, isi: str, topbar_kanan: str = "") -> bytes:
+def _dokumen(judul: str, isi: str, topbar_kanan: str = "", gaya: str = "") -> bytes:
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="robots" content="noindex, nofollow">'
         f'<title>{_e(brand.judul(judul))}</title>{brand.tag_kepala()}'
-        f'{kepala_murid(gaya_stitch() + GAYA_ORTU + GAYA_AKUN_ORTU)}</head><body class="st">'
+        f'{kepala_murid(gaya_stitch() + GAYA_ORTU + GAYA_AKUN_ORTU + gaya)}</head><body class="st">'
         + bungkus_murid(topbar_murid(topbar_kanan) + '<main class="murid-kanvas-st aot-isi">' + isi + '</main>')
         + f'<script>{SKRIP_MATA_SANDI}</script></body></html>'
     ).encode("utf-8")
@@ -140,7 +145,8 @@ def _kartu_anak(siswa_id: int, nama: str, kelas: Optional[int]) -> str:
         '<section class="ortu-kartu-st">'
         f'<div class="aot-orang"><i aria-hidden="true">{_e(huruf)}</i><div><b>{_e(nama)}</b>{label}</div></div>'
         f'<form method="post" action="{RUTE_MULAI % siswa_id}">{_tombol("Mulai belajar")}</form>'
-        f'<a class="aot-polos" href="{RUTE_ANAK % siswa_id}">Hasil dan laporan</a></section>'
+        f'<a class="aot-polos" href="{RUTE_ANAK % siswa_id}">Hasil dan laporan</a>'
+        f'<a class="aot-polos" href="{RUTE_LOGIN % siswa_id}">Login anak di HP sendiri</a></section>'
     )
 
 
@@ -155,7 +161,9 @@ def halaman_beranda(anak: Sequence, url_dukungan: str = "") -> bytes:
     """Satu kartu per anak (`siswa_id`, `nama`, `kelas_sekolah`); hanya aksi yang rutenya sudah ada."""
     kartu = "".join(_kartu_anak(a.siswa_id, a.nama, a.kelas_sekolah) for a in anak) or _tanpa_anak(url_dukungan)
     isi = ("<h1>Siapa yang belajar hari ini?</h1>" + kartu
-           + f'<a class="aot-polos" href="{RUTE_PIN}">Ganti PIN</a>')
+           + f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_TAMBAH}">Tambah anak</a>'
+           + f'<div class="aot-dua"><a class="aot-polos" href="{RUTE_PIN}">Ganti PIN</a>'
+           + f'<a class="aot-polos" href="{RUTE_SANDI}">Ganti sandi</a></div>')
     return _dokumen("Beranda Ayah/Bunda", isi, tombol_keluar())
 
 
@@ -172,13 +180,16 @@ def _form_sandi(terbuka: bool) -> str:
             + "</form></details>")
 
 
-def halaman_kunci(*, galat: Optional[tuple] = None, terkunci: bool = False, buka_sandi: bool = False) -> bytes:
-    """Layar 6: kembali dari mode anak. Terkunci = isian PIN hilang, tinggal sandi."""
+def halaman_kunci(*, galat: Optional[tuple] = None, terkunci: bool = False, buka_sandi: bool = False,
+                  sandi_diganti: bool = False) -> bytes:
+    """Layar 6: kembali dari mode anak. Terkunci atau sandi akun sudah diganti = isian PIN hilang, tinggal sandi."""
+    teks_terkunci = _TEKS_SANDI_DIGANTI if sandi_diganti else _TEKS_TERKUNCI
+    terkunci = terkunci or sandi_diganti
     sub = "" if terkunci else "Masukkan PIN untuk melanjutkan."
     isi = (
         _sapa("gembok", JUDUL_KUNCI, sub)
         + (_banner(*galat) if galat else "")
-        + (_banner(_JUDUL_TERKUNCI, _TEKS_TERKUNCI, "kunci") if terkunci else _form_pin())
+        + (_banner(_JUDUL_TERKUNCI, teks_terkunci, "kunci") if terkunci else _form_pin())
         + _form_sandi(terkunci or buka_sandi)
         + '<a class="aot-polos" href="/murid">Kembali belajar</a>'
     )

@@ -1,5 +1,7 @@
 """Rute akun orang tua: beranda, PIN, mulai mode anak, dan kembali dari mode anak.
 
+Tambah anak, login anak, dan ganti sandi ada di `akun_ortu_kelola_http`; dispatcher di sini memanggilnya.
+
 Aturan aksesnya milik `akun_ortu_layanan`; modul ini hanya mengurai permintaan dan memetakan hasilnya ke respons.
 Yang ditegakkan di lapisan rute:
 
@@ -30,7 +32,7 @@ from support_pages import halaman_pesan, isi_isian_ditolak
 
 BATAS_TUBUH = 2048
 BATAS_KOLOM = 8
-RUANG_LAJU_GANTI_PIN = "pin-ortu:"
+RUANG_LAJU_GANTI_PIN = "pin-ortu:"  # satu keranjang tebakan sandi akun: ganti PIN, login anak, ganti sandi
 AKSI_MULAI = "mulai"
 PESAN_ULANGAN = "Ulangan PIN belum sama."
 PESAN_PERLU_SANDI = "Isi sandi akun Ayah/Bunda untuk mengganti PIN."
@@ -113,9 +115,9 @@ def _tolak_isian(penangan) -> None:
     _kirim(penangan, halaman_pesan(judul, isi), 400)
 
 
-def _baca_form(penangan) -> Optional[dict]:
+def _baca_form(penangan, batas: int = BATAS_TUBUH) -> Optional[dict]:
     """Form urlencoded kecil berkunci tunggal; None bila tidak sah."""
-    tubuh = penangan._baca_tubuh(BATAS_TUBUH)
+    tubuh = penangan._baca_tubuh(batas)
     if tubuh is None or penangan.headers.get_content_type() != "application/x-www-form-urlencoded":
         return None
     try:
@@ -189,7 +191,8 @@ def _get_kunci(penangan, principal) -> None:
         return _tidak_ada_get(penangan)
     konteks, gagal = _keadaan_kunci(penangan._ambil_token())
     if konteks is not None:
-        return _kirim(penangan, halaman.halaman_kunci(terkunci=gagal >= ortu.BATAS_GAGAL_PIN))
+        return _kirim(penangan, halaman.halaman_kunci(
+            terkunci=gagal >= ortu.BATAS_GAGAL_PIN, sandi_diganti=not konteks.pin_berlaku))
     if mode_anak_aktif(penangan):
         return _kirim(penangan, halaman.halaman_tidak_berlaku())
     _kirim(penangan, halaman.halaman_kunci_biasa())
@@ -227,7 +230,8 @@ def _simpan_pin(penangan, principal, data: dict) -> bool:
         if data.get("sandi"):
             laju_masuk.catat_gagal(*kunci)
         return False
-    laju_masuk.catat_berhasil(*kunci)
+    if data.get("sandi"):  # PIN pertama tidak memeriksa sandi, jadi tidak mereset hitungan
+        laju_masuk.catat_berhasil(*kunci)
     return True
 
 
@@ -301,7 +305,7 @@ def _kirim_gagal_kunci(penangan, status: str) -> None:
         return _kirim(penangan, halaman.halaman_tidak_berlaku())
     isi = halaman.halaman_kunci(
         galat=_galat_kunci(status, ortu.BATAS_GAGAL_PIN - gagal),
-        terkunci=gagal >= ortu.BATAS_GAGAL_PIN,
+        terkunci=gagal >= ortu.BATAS_GAGAL_PIN, sandi_diganti=not konteks.pin_berlaku,
         buka_sandi=status in (layanan.SANDI_SALAH, layanan.LAJU_PENUH),
     )
     _kirim(penangan, isi, 429 if status == layanan.LAJU_PENUH else 200)
@@ -343,7 +347,8 @@ def _jalankan(penangan, proses) -> bool:
 
 def tangani_get(penangan, jalur: str) -> bool:
     """Jalur anak yang sampai di sini tidak lolos `akun_ortu_ruang.siapkan`: bukan miliknya atau di luar ruang."""
-    proses = _RUTE_GET.get(jalur)
+    import akun_ortu_kelola_http as kelola  # modul itu memakai pembantu di sini
+    proses = _RUTE_GET.get(jalur) or kelola.rute_get(jalur)
     if proses is None and jalur.startswith(_AWALAN_ANAK):
         proses = _bukan_ortu_get
     return False if proses is None else _jalankan(penangan, proses)
@@ -351,7 +356,8 @@ def tangani_get(penangan, jalur: str) -> bool:
 
 def tangani_post(penangan, jalur: str) -> bool:
     """Dipanggil sesudah cek asal-sama dispatcher."""
-    proses = _RUTE_POST.get(jalur)
+    import akun_ortu_kelola_http as kelola
+    proses = _RUTE_POST.get(jalur) or kelola.rute_post(jalur)
     cocok = _POLA_MULAI.fullmatch(jalur)
     if cocok is not None:
         proses = functools.partial(_post_mulai, id_teks=cocok.group(1))

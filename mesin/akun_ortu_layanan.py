@@ -1,4 +1,4 @@
-"""Layanan akun orang tua: pendaftaran, pencarian akun dari nomor, serah terima mode anak, dan PIN keluar.
+"""Layanan akun orang tua: pendaftaran, pencarian akun dari nomor, mode anak, PIN keluar, dan kelola akun.
 
 Rute dan halaman hanya memanggil modul ini; aturan aksesnya tidak disalin ke tempat lain. Yang ditegakkan:
 
@@ -35,6 +35,7 @@ _KUNCI_DAFTAR = threading.Lock()  # satu proses melayani semua permintaan
 BERHASIL = "berhasil"
 PIN_SALAH = ortu.PIN_SALAH
 PIN_TERKUNCI = ortu.PIN_TERKUNCI
+BATAS_ANAK = 8  # anak tersambung per akun; selebihnya lewat tim
 SANDI_SALAH = "sandi_salah"
 LAJU_PENUH = "laju_penuh"
 TIDAK_BERLAKU = "tidak_berlaku"  # bukan mode anak, sambungan dicabut, atau akun orang tua tidak aktif
@@ -48,6 +49,18 @@ class SandiPerlu(ValueError):
     """PIN sudah ada; menggantinya wajib dengan sandi akun yang benar."""
 
 
+class PerluBantuanTim(ValueError):
+    """Tidak bisa dilayani sendiri oleh orang tua."""
+
+
+class AnakPenuh(PerluBantuanTim):
+    """Akun sudah memuat `BATAS_ANAK` anak."""
+
+
+class NamaTerpakai(ValueError):
+    """Nama login sudah dipakai atau dicadangkan."""
+
+
 @dataclass(frozen=True)
 class PermintaanDaftar:
     """Isian yang sudah divalidasi bentuknya oleh rute. `token_domain` = `admin_http.token_domain(token form)`."""
@@ -56,6 +69,17 @@ class PermintaanDaftar:
     token_domain: str = field(repr=False)
     wa: str = field(repr=False)
     sandi: str = field(repr=False)
+    nama_anak: str = field(repr=False)
+    kelas_sekolah: int
+    lembaga_id: int
+
+
+@dataclass(frozen=True)
+class PermintaanAnak:
+    """Anak tambahan untuk akun yang sudah ada; nomor login dan sandinya tidak ditanyakan lagi."""
+
+    operasi_id: str
+    token_domain: str = field(repr=False)
     nama_anak: str = field(repr=False)
     kelas_sekolah: int
     lembaga_id: int
@@ -83,6 +107,7 @@ class KonteksKunci:
 
     id_ortu: str
     siswa_id: int
+    pin_berlaku: bool  # False bila sandi akun orang tua diganti sesudah mode anak dibuka
 
 
 @dataclass(frozen=True)
@@ -211,11 +236,16 @@ def daftar_anak(kon, id_ortu: str) -> tuple:
     return tuple(anak for anak in calon if anak is not None)
 
 
+def sandi_cocok(principal, sandi: Optional[str]) -> bool:
+    """Sandi akun orang tua milik sesi ini."""
+    cocok = auth.autentikasi(principal.pengguna, sandi) if sandi else None
+    return cocok is not None and cocok.id_akun == principal.id_akun
+
+
 def atur_pin(kon, principal, pin: str, sandi: Optional[str], kini: int) -> None:
     """Buat PIN pertama tanpa sandi; mengganti PIN yang sudah ada wajib sandi (`SandiPerlu`)."""
     if ortu.ada_pin(kon, principal.id_akun):
-        cocok = auth.autentikasi(principal.pengguna, sandi) if sandi else None
-        if cocok is None or cocok.id_akun != principal.id_akun:
+        if not sandi_cocok(principal, sandi):
             raise SandiPerlu()
     ortu.pasang_pin(kon, principal.id_akun, pin, kini)
 
@@ -230,7 +260,8 @@ def mulai_mode_anak(kon, principal, token_ortu: str, siswa_id: int) -> Optional[
         return None
     if not ortu.ada_pin(kon, principal.id_akun):
         raise PinBelumAda()
-    token = sessions.buat_dari_principal(anak.akun, mode_anak_oleh=principal.id_akun)
+    token = sessions.buat_dari_principal(anak.akun, mode_anak_oleh=principal.id_akun,
+                                         mode_anak_revisi=principal.revisi_auth)
     if token is not None:
         sessions.hapus(token_ortu)
     return token
@@ -243,9 +274,10 @@ def konteks_kunci(kon, token: Optional[str]) -> Optional[KonteksKunci]:
     if id_ortu is None or principal is None:
         return None
     siswa_id = students.siswa_dari_akun(kon, principal.pengguna)
-    if siswa_id is None or not ortu.tersambung(kon, id_ortu, siswa_id) or _akun_ortu_aktif(id_ortu) is None:
+    akun = _akun_ortu_aktif(id_ortu)
+    if siswa_id is None or not ortu.tersambung(kon, id_ortu, siswa_id) or akun is None:
         return None
-    return KonteksKunci(id_ortu, siswa_id)
+    return KonteksKunci(id_ortu, siswa_id, sessions.revisi_mode_anak(token) == auth.revisi_auth(akun))
 
 
 def _tukar_ke_ortu(token_anak: str, principal) -> HasilKembali:
@@ -263,6 +295,8 @@ def kembali_dengan_pin(token_anak: Optional[str], pin: str, kini: int) -> HasilK
         konteks = konteks_kunci(kon, token_anak)
         if konteks is None:
             return HasilKembali(TIDAK_BERLAKU)
+        if not konteks.pin_berlaku:
+            return HasilKembali(PIN_TERKUNCI)
         hasil = ortu.periksa_pin(kon, konteks.id_ortu, pin, kini)
     if hasil != ortu.PIN_COCOK:
         return HasilKembali(hasil)
@@ -290,3 +324,78 @@ def kembali_dengan_sandi(token_anak: Optional[str], sandi: str, kunci_ip: str, k
     with database.buka() as kon:
         ortu.buka_kunci_pin(kon, konteks.id_ortu, kini)
     return _tukar_ke_ortu(token_anak, principal)
+
+
+# ── Kelola akun: tambah anak, login anak, sandi ─────────────────────────
+
+
+def anak_penuh(kon, id_ortu: str) -> bool:
+    return len(ortu.anak_dari(kon, id_ortu)) >= BATAS_ANAK
+
+
+def _nomor_untuk_anak_baru(id_ortu: str, operasi_id: str) -> str:
+    """Nomor login akun ini. Operasi yang anaknya sudah tercatat (kirim ulang) tidak dihitung ke batas."""
+    with database.buka() as kon:
+        belum = kon.execute(
+            "SELECT 1 FROM registrasi_profil_anak WHERE operasi_id = ?", (operasi_id,)).fetchone() is None
+        if belum and anak_penuh(kon, id_ortu):
+            raise AnakPenuh()
+        wa = ortu.nomor_dari(kon, id_ortu)
+    if wa is None:
+        raise PerluBantuanTim()
+    return wa
+
+
+def tambah_anak(id_ortu: str, minta: PermintaanAnak, kini: int) -> int:
+    """`siswa_id` anak baru; token form yang sama = operasi yang sama.
+
+    Sandi internal akun murid diturunkan dari hash sandi akun orang tua (rahasia di server, tidak pernah dipakai
+    masuk). `AnakPenuh` / `PerluBantuanTim` tanpa menulis apa pun.
+    """
+    with _KUNCI_DAFTAR:  # hitung batas dan daftar harus satu langkah
+        akun = _akun_ortu_aktif(id_ortu)
+        if akun is None:
+            raise PerluBantuanTim()
+        wa = _nomor_untuk_anak_baru(id_ortu, minta.operasi_id)
+        return _daftarkan_anak(id_ortu, PermintaanDaftar(
+            operasi_id=minta.operasi_id, token_domain=minta.token_domain, wa=wa, sandi=akun["kunci"],
+            nama_anak=minta.nama_anak, kelas_sekolah=minta.kelas_sekolah, lembaga_id=minta.lembaga_id), kini)
+
+
+def login_bisa_diatur(anak: Anak) -> bool:
+    """Akun warisan tanpa `siswa_id` terhubung lewat namanya; mengganti nama memutusnya, jadi lewat tim."""
+    akun = auth.cari_akun_id(anak.akun.id_akun, "murid")
+    return akun is not None and akun.get("siswa_id") == anak.siswa_id
+
+
+def _nama_terpakai(kon, akun: auth.PrincipalAkun, nama: str) -> bool:
+    """Sama dengan syarat pendaftaran: akun lain, pemilik data anak, dan nama yang dicadangkan pendaftaran."""
+    if nama.casefold() == akun.pengguna.strip().casefold():
+        return False
+    if auth.cari_akun(nama) is not None or admin_registration.alias_pemilik_ada(kon, nama):
+        return True
+    sidik = admin_registration._sidik_registrasi(nama.casefold())
+    dicadangkan = (auth.muat_sandi() or {}).get("registrasi_profil", {})
+    return any(r.get("alias_sidik") == sidik and r.get("akun_id") != akun.id_akun for r in dicadangkan.values())
+
+
+def atur_login_anak(id_ortu: str, siswa_id: int, nama_login: str, sandi_anak: str) -> bool:
+    """Ganti nama login dan sandi anak; semua sesi lama anak itu mati. False bila anak bukan milik akun ini.
+
+    Bentuk nama divalidasi pemanggil. Kunci pendaftaran membuat cek nama dan penulisannya satu langkah.
+    """
+    with admin_registration.kunci_registrasi(admin_store.BAWAAN):
+        with database.buka() as kon:
+            anak = anak_milik(kon, id_ortu, siswa_id)
+            if anak is None:
+                return False
+            if not login_bisa_diatur(anak):
+                raise PerluBantuanTim()
+            if _nama_terpakai(kon, anak.akun, nama_login):
+                raise NamaTerpakai()
+        return auth.setel_login_murid(anak.akun.id_akun, nama_login, sandi_anak) is not None
+
+
+def ganti_sandi(principal, sandi_baru: str) -> Optional[auth.PrincipalAkun]:
+    """Sandi akun orang tua baru; semua sesi lamanya mati. Sandi lama sudah diperiksa pemanggil."""
+    return auth.setel_sandi_orang_tua(principal.id_akun, sandi_baru)

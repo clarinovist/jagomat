@@ -175,7 +175,7 @@ def test_beranda_memuat_kartu_anak_dan_hanya_tautan_yang_ada(server, keluarga):
     assert "Raka Sintetis" in isi and "Kelas 4" in isi and "Nadia Sintetis" in isi and "Kelas 2" in isi
     assert isi.count("Mulai belajar") == 2 and 'action="/keluar"' in isi
     assert isi.count("Hasil dan laporan") == 2 and f'href="/orang-tua/anak/{keluarga.siswa_id}"' in isi
-    for belum_ada in ("Tambah anak", "Tagihan", "anak_"):
+    for belum_ada in ("Tagihan", "anak_"):
         assert belum_ada not in isi
 
 

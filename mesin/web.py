@@ -115,6 +115,8 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/orang-tua", "orang_tua"),  # beranda akun orang tua (exact)
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN (exact); murid mode anak = 303 ke kunci
     ("/orang-tua/kunci", "orang_tua"),  # kembali dari mode anak (exact): sesi kuki murid
+    ("/orang-tua/sandi", "orang_tua"),  # ganti sandi akun (exact)
+    ("/orang-tua/anak/tambah", "orang_tua"),  # tambah anak (exact); gerbang pendaftaran anak
     ("/orang-tua/anak/", "orang_tua"),  # halaman satu anak + `/ruang/<rute lama>` (akun_ortu_ruang); bukan miliknya = 404
     ("/pembayaran", "murid"),  # Satu alamat Pembayaran semua produk (`?produk=`); sakelar produk tetap menutup isinya
     ("/murid", "murid"),  # sebelum palang sandi: 303 ke /masuk tanpa sesi murid
@@ -235,6 +237,8 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/masuk", "publik"),  # form publik: dikecualikan dari palang asal
     ("/daftar", "publik"),
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN; guard asal dispatcher
+    ("/orang-tua/sandi", "orang_tua"),  # sandi lama + baru; sesi lama mati
+    ("/orang-tua/anak/tambah", "orang_tua"),  # tambah anak (exact); idempoten menurut token form
     ("/orang-tua/anak/", "orang_tua"),  # `<id>/mulai`: serah terima ke mode anak; `<id>/ruang/...`: rute lama anak itu
     ("/orang-tua/kunci", "orang_tua"),  # PIN atau sandi untuk kembali dari mode anak
     ("/murid/", "murid"),
