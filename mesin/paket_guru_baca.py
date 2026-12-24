@@ -25,6 +25,17 @@ _SQL_PENEMPATAN = """SELECT COALESCE(k.guru_id, p.guru_id) AS guru_id, p.kelompo
 _KOSONG = {"guru": None, "kelompok": None, "anggota": 0}
 
 
+def guru_pemegang(kon, order_id: str, guru_awal: Optional[str]) -> Optional[str]:
+    """Guru pemegang order Private sekarang: hasil ganti guru admin terakhir, selain itu `guru_awal` penempatan.
+
+    None bila riwayat ganti guru tak terbaca (lebih baik tanpa nama daripada nama yang mungkin salah). `kon` = koneksi
+    jadwal. Kelompok Mini tidak memakai ini: gurunya dibaca dari kelompok.
+    """
+    import guru_murid_baca  # di dalam fungsi: rantai impor modul ini melingkar
+    ganti = guru_murid_baca.guru_ganti_per_order(kon)
+    return None if ganti is None else ganti.get(order_id, guru_awal)
+
+
 def ringkas_penempatan(kon, order_id) -> dict:
     """Sama seperti `ringkas_order`, tetapi memakai koneksi jadwal `kon` yang sudah dibuka pemanggil (tanpa buka baru)."""
     hasil = dict(_KOSONG)
@@ -33,7 +44,9 @@ def ringkas_penempatan(kon, order_id) -> dict:
     baris = kon.execute(_SQL_PENEMPATAN, (order_id,)).fetchone()
     if baris is None:
         return hasil
-    hasil["guru"] = kelas_alur_baca.nama_guru(baris["guru_id"])
+    guru_id = (guru_pemegang(kon, order_id, baris["guru_id"]) if baris["kelompok_id"] is None
+               else baris["guru_id"])
+    hasil["guru"] = kelas_alur_baca.nama_guru(guru_id)
     nama = (baris["kelompok_nama"] or "").strip()
     if baris["kelompok_id"] is not None and nama:
         hasil["kelompok"] = nama

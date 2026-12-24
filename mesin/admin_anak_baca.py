@@ -31,6 +31,7 @@ import admin_anak_perangkat as AP
 import admin_antrean_guru
 import admin_queries as Q
 import admin_store
+import guru_murid_baca
 import guru_status
 import kelas_masa as km
 import kelas_status as ks
@@ -327,7 +328,10 @@ def _ringkas_paket(orders: Sequence[Mapping], kini: str) -> dict:
 
 
 def _guru_ref_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mapping]) -> Dict[int, Tuple[str, Optional[str]]]:
-    """{siswa_id: (label guru/kelompok, id_akun guru bila akunnya ada)} dari penempatan terakhir; tabel jadwal tidak ada = kosong."""
+    """{siswa_id: (label guru/kelompok, id_akun guru bila akunnya ada)} dari penempatan terakhir; tabel jadwal tidak ada = kosong.
+
+    Private memakai guru pemegang SEKARANG (sesudah ganti guru); riwayat ganti guru tak terbaca = anak itu tanpa label guru.
+    """
     ids = sorted({int(i) for i in siswa_ids})
     if not ids:
         return {}
@@ -338,18 +342,22 @@ def _guru_ref_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[M
     }
     hasil: Dict[int, Tuple[str, Optional[str]]] = {}
     try:
+        ganti = guru_murid_baca.guru_ganti_per_order(kon_admin)
         for potong in _bagian(ids):
             for item in kon_admin.execute(
-                "SELECT o.siswa_id,p.guru_id,p.kelompok_id,p.dibuat,k.nama AS nama_kelompok "
+                "SELECT o.siswa_id,p.order_id,p.guru_id,p.kelompok_id,p.dibuat,k.nama AS nama_kelompok "
                 "FROM jadwal_penempatan p JOIN kelas_order o ON o.id=p.order_id "
                 "LEFT JOIN jadwal_kelompok k ON k.id=p.kelompok_id "
                 "WHERE o.siswa_id IN (%s) ORDER BY p.dibuat,p.order_id" % _tanda(potong), potong,
             ):
                 if item["kelompok_id"]:
                     hasil[int(item["siswa_id"])] = ("Mini: %s" % (item["nama_kelompok"] or "kelompok"), None)
+                elif ganti is None:
+                    hasil.pop(int(item["siswa_id"]), None)
                 else:
-                    nama = nama_guru.get(item["guru_id"]) or ""
-                    hasil[int(item["siswa_id"])] = (nama or "Guru tidak aktif", item["guru_id"] if nama else None)
+                    guru_id = ganti.get(item["order_id"], item["guru_id"])
+                    nama = nama_guru.get(guru_id) or ""
+                    hasil[int(item["siswa_id"])] = (nama or "Guru tidak aktif", guru_id if nama else None)
     except sqlite3.Error:
         return {}
     return hasil

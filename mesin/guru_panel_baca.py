@@ -20,17 +20,19 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import admin_store
 import admin_store_core
+import guru_izin
 import guru_jadwal_baca as jb
 import guru_pengganti
 import guru_pertemuan_aturan as aturan_pertemuan
 import guru_pertemuan_dasar as catatan
+import jadwal_private_dasar as dsr
 import jadwal_store as js
 import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
 JAM_WIB = timedelta(hours=7)
-_GALAT_JADWAL = (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError)
+_GALAT_JADWAL = (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError, dsr.GalatJadwalPrivate)
 _SQL_MINGGU = (
     "SELECT s.id, s.ke, s.mulai, k.id AS id_awal FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
     "WHERE k.guru_id=? AND s.dibatalkan=0 AND s.mulai>=? AND s.mulai<? "
@@ -38,6 +40,10 @@ _SQL_MINGGU = (
     "JOIN jadwal_penempatan p ON p.order_id=s.order_id "
     "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.dibatalkan=0 "
     "AND s.mulai>=? AND s.mulai<?"
+)
+_SQL_GANTI_MASUK = (
+    "SELECT s.id, s.ke, s.mulai, s.menit, s.order_id AS id_awal FROM jadwal_pertemuan s "
+    "WHERE s.order_id IS NOT NULL AND s.kelompok_id IS NULL AND s.dibatalkan=0 AND s.id IN (%s)"
 )
 
 
@@ -106,10 +112,26 @@ def jadwal_hari_ini(guru_id: str, kini: str) -> List[dict]:
     return _baca_jadwal(_muat, [])
 
 
+def _ikut_ganti_guru(kon, guru_id: str, sendiri: List[dict]) -> List[dict]:
+    """Terapkan ganti guru admin per pertemuan Private: yang pindah ke guru lain keluar, yang pindah ke guru ini masuk
+    (tanpa batas waktu: pemanggil menyaring jendelanya). Riwayat tak terbaca = galat, jadi angkanya kosong."""
+    ganti = {pid: guru for pid, (_, guru) in guru_izin.ganti_guru_terbaru().items()}
+    tetap = [b for b in sendiri if ganti.get(b["id"], guru_id) == guru_id]
+    ada = {b["id"] for b in tetap}
+    masuk = sorted(pid for pid, guru in ganti.items() if guru == guru_id and pid not in ada)
+    if not masuk:
+        return tetap
+    sql = _SQL_GANTI_MASUK % ",".join("?" * len(masuk))
+    return tetap + [dict(b) for b in kon.execute(sql, masuk).fetchall()]
+
+
 def _pertemuan_minggu(guru_id: str, kini: str) -> List[dict]:
     awal, akhir = batas_minggu(kini)
-    return _baca_jadwal(lambda kon: [dict(b) for b in kon.execute(
-        _SQL_MINGGU, (guru_id, awal, akhir, guru_id, awal, akhir)).fetchall()], [])
+
+    def _muat(kon) -> List[dict]:
+        sendiri = [dict(b) for b in kon.execute(_SQL_MINGGU, (guru_id, awal, akhir, guru_id, awal, akhir)).fetchall()]
+        return [p for p in _ikut_ganti_guru(kon, guru_id, sendiri) if awal <= p["mulai"] < akhir]
+    return _baca_jadwal(_muat, [])
 
 
 def _persen(bagian: int, total: int) -> Optional[int]:
@@ -227,15 +249,17 @@ def _sesi_selesai_bulan_ini(kon, guru_id: str, kini: str) -> int:
     awal, _ = _batas_bulan(kini)
     cte, isi = riwayat.cte()
     baris = kon.execute(
-        cte + "SELECT s.mulai, s.menit FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
+        cte + "SELECT s.id, s.mulai, s.menit FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
         "WHERE k.guru_id=? AND s.dibatalkan=0 AND s.mulai>=? AND s.mulai<=? "
-        "UNION ALL SELECT s.mulai, s.menit FROM jadwal_pertemuan s "
+        "UNION ALL SELECT s.id, s.mulai, s.menit FROM jadwal_pertemuan s "
         "JOIN riwayat p ON p.order_id=s.order_id "
         "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.dibatalkan=0 "
         "AND s.mulai>=? AND s.mulai<=? AND " + riwayat.SESI_SEBELUM_SAMPAI,
         (*isi, guru_id, awal, kini, guru_id, awal, kini),
     ).fetchall()
-    return sum(1 for b in baris if _baku(ke_wib(b["mulai"]) + timedelta(minutes=int(b["menit"]))) <= kini)
+    milik = _ikut_ganti_guru(kon, guru_id, [dict(b) for b in baris])
+    return sum(1 for b in milik if b["mulai"] >= awal
+               and _baku(ke_wib(b["mulai"]) + timedelta(minutes=int(b["menit"]))) <= kini)
 
 
 def ringkasan_v2(guru_id: str, kini: str, *, tugas_aktif: bool) -> Dict[str, int]:

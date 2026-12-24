@@ -23,7 +23,8 @@ import logging
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from types import MappingProxyType
+from typing import List, Mapping, Optional
 
 import admin_http as h
 import admin_hari_ini as hari
@@ -38,6 +39,7 @@ import database
 import guru_izin
 import guru_jadwal_tetap_aturan as aturan_tetap
 import guru_kelas
+import guru_murid_baca
 import jadwal_admin_http as jah
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
@@ -59,6 +61,7 @@ from pesanan_transfer_pages import waktu_wib
 
 _log = logging.getLogger(__name__)
 RUTE = pages.RUTE
+_TANPA_GANTI: Mapping = MappingProxyType({})  # riwayat ganti guru kosong (beda dengan None = tak terbaca)
 SEKSI = "penempatan"
 JUDUL = "Penempatan & peserta"
 SUBJUDUL = "Siapa ditempatkan ke guru mana, dan siapa yang perlu ditangani admin."
@@ -131,6 +134,22 @@ def _guru_penempatan(ctx: dict, p: Optional[dict]) -> str:
     return ctx["guru"].get(p.get("guru_id"), "Guru tidak aktif")
 
 
+def _guru_kini(pemegang: Optional[dict], order_id: str, guru_awal: Optional[str]) -> Optional[str]:
+    """Guru pemegang order Private sekarang; None bila riwayat ganti guru tak terbaca (`pemegang` None)."""
+    return None if pemegang is None else pemegang.get(order_id, guru_awal)
+
+
+def _guru_detail(ctx: dict, o: dict) -> tuple:
+    """(nama guru yang tampil di kartu, label kelas ajarnya) menurut pemegang sekarang."""
+    p = o["penempatan"]
+    if p is None or p.get("kelompok_id"):
+        return _guru_penempatan(ctx, p), ""
+    guru = _guru_kini(ctx["pemegang"], o["order_id"], p.get("guru_id"))
+    if guru is None:
+        return pages.STRIP_KOSONG, ""
+    return ctx["guru"].get(guru, "Guru tidak aktif"), _label_rentang(ctx["rentang"].get(guru))
+
+
 def _riwayat(ctx: dict, o: dict) -> List[str]:
     butir = []
     p = o["penempatan"]
@@ -146,7 +165,10 @@ def _ganti_vm(ctx: dict, o: dict) -> Optional[dict]:
     p = o["penempatan"]
     if p is None or not p.get("guru_id") or p.get("kelompok_id"):
         return None
-    calon = _calon_ganti(ctx["kon"], o["order_id"], p["guru_id"], ctx["kini"])
+    guru_kini = _guru_kini(ctx["pemegang"], o["order_id"], p["guru_id"])
+    if guru_kini is None:  # riwayat tak terbaca: pemegang tidak pasti, alat ganti tidak ditawarkan
+        return None
+    calon = _calon_ganti(ctx["kon"], o["order_id"], guru_kini, ctx["kini"])
     if not calon:
         return None
     token = _token(ctx["penangan"], ctx["principal"], AKSI_GANTI, {"target_id": o["order_id"]})
@@ -158,11 +180,12 @@ def _detail_order(ctx: dict, o: dict) -> dict:
     kunci = p.get("kelompok_id") or o["order_id"] if p else o["order_id"]
     jad = ctx["jadwal"].get(kunci, {})
     total = jad.get("total", 0)
+    guru, guru_kelas_ajar = _guru_detail(ctx, o)
     return {
         "paket": NAMA_PAKET.get(o["paket"], o["paket"]),
         "sesi": "%d dari %d sesi sudah lewat" % (jad.get("lewat", 0), total) if total else "",
-        "guru": _guru_penempatan(ctx, p),
-        "guru_kelas": _label_rentang(ctx["rentang"].get(p["guru_id"])) if p and p.get("guru_id") else "",
+        "guru": guru,
+        "guru_kelas": guru_kelas_ajar,
         "jadwal": jad.get("jadwal", ""),
         "riwayat": _riwayat(ctx, o),
         "ganti": _ganti_vm(ctx, o),
@@ -347,9 +370,13 @@ def _murid_baru(ctx: dict, orders: List[dict]) -> dict:
     return {"bulan": BULAN_PANJANG[wib.month - 1], "jumlah": len(baru), "baris": baris}
 
 
-def _tempat_peserta(peserta, guru_map: dict) -> dict:
-    """Kolom Guru / kelompok per order: nama kelompok Mini Class bila ada, lalu nama guru Private (baca-saja)."""
-    return {p.order_id: p.nama_kelompok or guru_map.get(p.guru_id, "") for p in peserta}
+def _tempat_peserta(peserta, guru_map: dict, pemegang: Optional[Mapping] = _TANPA_GANTI) -> dict:
+    """Kolom Guru / kelompok per order: nama kelompok Mini Class bila ada, lalu nama guru (baca-saja). Private memakai
+    guru pemegang sekarang; riwayat ganti guru tak terbaca = kosong."""
+    def _nama(p) -> str:
+        guru = p.guru_id if p.kelompok_id else _guru_kini(pemegang, p.order_id, p.guru_id)
+        return guru_map.get(guru, "")
+    return {p.order_id: p.nama_kelompok or _nama(p) for p in peserta}
 
 
 def _teks_sesi(jadwal: Optional[dict]) -> str:
@@ -396,7 +423,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         log = pb.log_bulan(kon, kini, asal)
         ident = pb.identitas(_siswa_terkait(orders, log, cari_ids))
         peserta = kelas_peserta.daftar_peserta_aktif(kon, kini)
-        ctx = {"kon": kon, "kini": kini, "guru": guru_map, "terikat": terikat, "rentang": guru_kelas.rentang_semua(), "ident": ident,
+        ctx = {"kon": kon, "kini": kini, "pemegang": guru_murid_baca.guru_ganti_per_order(kon), "guru": guru_map, "terikat": terikat, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
                "kontak_wa": pb.kontak_wa([o["akun_id"] for o in orders]),
                "ortu": pb.nama_ortu([o["akun_id"] for o in orders]),
@@ -405,7 +432,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
             "stat": _stat(kon, kini, len(antrean)),
             "peserta": peserta,
             "nama_peserta": bayar_semua.nama_anak(frozenset(p.siswa_id for p in peserta)),
-            "tempat_peserta": _tempat_peserta(peserta, guru_map),
+            "tempat_peserta": _tempat_peserta(peserta, guru_map, ctx["pemegang"]),
             "sesi_peserta": _sesi_peserta(kon, peserta, kini),
             "habis_peserta": _habis_7_hari(peserta, kini),
             "murid_baru": _murid_baru(ctx, orders),
@@ -522,7 +549,10 @@ def _post_ganti(penangan, principal) -> None:
         if p is None or not any(o["order_id"] == oid for o in pb.order_aktif(kon, kini)):
             raise LookupError("order")
         sesi = pb.sesi_mendatang_order(kon, oid, kini)
-        if guru not in jah.guru_map() or guru not in _calon_ganti(kon, oid, p["guru_id"], kini):
+        guru_kini = _guru_kini(guru_murid_baca.guru_ganti_per_order(kon), oid, p["guru_id"])
+        if guru_kini is None:
+            raise OSError("riwayat ganti guru tidak terbaca")
+        if guru not in jah.guru_map() or guru not in _calon_ganti(kon, oid, guru_kini, kini):
             raise jd.JadwalKonflik("guru tidak kosong")
     guru_izin.tetapkan_banyak([s["id"] for s in sesi], cara=guru_izin.CARA_GANTI_GURU, guru_id=guru,
                               oleh=principal.id_akun, kini=kini)

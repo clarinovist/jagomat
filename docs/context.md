@@ -63,6 +63,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `jadwal_pertemuan.id` bisa terpakai ulang sesudah penempatan Private dilepas. Melepas lewat `jadwal_lepas.lepas`, bukan langsung
   `jadwal_store.lepas_penempatan`: ia memadamkan izin ganti guru lama (`pertemuan_dilepas`). Perpanjangan menghapus penempatan lama;
   pembaca pertemuan LAMPAU memakai arsipnya lewat `penempatan_riwayat.cte`, sedangkan daftar murid, tugas, dan profil anak tidak.
+- `jadwal_penempatan.guru_id` = guru AWAL order Private. Guru yang memegangnya sekarang dibaca lewat `paket_guru_baca.guru_pemegang`
+  atau `guru_murid_baca.guru_ganti_per_order`; riwayat ganti guru tak terbaca = tanpa nama, bukan nama awal.
+- Id angka dari URL wajib ASCII dan muat di SQLite (`batas_id.di_luar_jangkauan`), supaya isian aneh berakhir 404/400, bukan 500.
 
 Peta modul per fitur dan keputusan bertanggal ada di [konvensi dan modul rinci](arsitektur-rinci.md);
 tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta layar](peta-layar.md).

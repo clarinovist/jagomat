@@ -1,8 +1,8 @@
 """Pembaca "Sesi berikutnya" untuk beranda anak: hanya SELECT, tanpa lokasi, tautan, atau id di hasil.
 
 Pemilihan order meniru `jadwal_store.jadwal_terbaru_murid` (order AKTIF terbaru milik (akun, anak) yang punya
-penempatan); kode di jadwal_store sengaja tidak diubah. Guru Mini diambil dari kelompok, guru Private dari
-penempatan. Nama guru TIDAK dibaca di sini: itu tugas kartu (`jadwal_anak_kartu`).
+penempatan); kode di jadwal_store sengaja tidak diubah. Guru Mini diambil dari kelompok, guru Private = pemegang
+sekarang (`paket_guru_baca.guru_pemegang`: ganti guru admin, selain itu penempatan). Nama guru TIDAK dibaca di sini: itu tugas kartu (`jadwal_anak_kartu`).
 """
 from __future__ import annotations
 
@@ -23,14 +23,15 @@ def _tambah_menit(waktu: str, menit: int) -> str:
 
 
 def _penempatan_order(kon, order_id: str) -> Optional[dict]:
-    """Guru dan kelompok penempatan satu order, atau None bila order belum berpenempatan."""
+    """Guru pemegang sekarang dan kelompok penempatan satu order, atau None bila order belum berpenempatan."""
     baris = kon.execute(
         """SELECT p.kelompok_id,p.guru_id AS guru_privat,k.guru_id AS guru_kelompok
              FROM jadwal_penempatan p LEFT JOIN jadwal_kelompok k ON k.id=p.kelompok_id
             WHERE p.order_id=?""", (order_id,)).fetchone()
     if baris is None:
         return None
-    guru = baris["guru_kelompok"] if baris["kelompok_id"] is not None else baris["guru_privat"]
+    guru = (baris["guru_kelompok"] if baris["kelompok_id"] is not None
+            else paket_guru_baca.guru_pemegang(kon, order_id, baris["guru_privat"]))
     return {"order_id": order_id, "kelompok_id": baris["kelompok_id"], "guru_id": guru}
 
 

@@ -41,6 +41,7 @@ import guru_honor_hitung as honor_hitung
 import guru_jadwal_tetap_aturan as tetap_aturan
 import guru_jadwal_tetap_dasar as tetap
 import guru_kelas
+import guru_murid_baca
 import guru_status
 import guru_status_jurnal
 import jadwal_store
@@ -215,18 +216,22 @@ def _penempatan(path_admin) -> Dict[str, Dict[int, str]]:
     """{id akun guru: {id anak: kode paket order penempatannya}}; tabel jadwal belum ada = kosong.
 
     Satu bacaan untuk daftar dan detail: jumlah Private/Mini, dan nama paket di tab Murid, diturunkan dari sini.
+    Order Private yang gurunya sudah diganti dihitung di guru pemegang sekarang; riwayat ganti guru tak terbaca = kosong.
     """
     try:
         with kelas_store.buka(path_admin) as kon_admin:
             baris = kon_admin.execute(
-                "SELECT o.siswa_id,o.paket,p.guru_id FROM jadwal_penempatan p "
+                "SELECT o.id,o.siswa_id,o.paket,p.guru_id FROM jadwal_penempatan p "
                 "JOIN kelas_order o ON o.id=p.order_id WHERE p.guru_id IS NOT NULL"
             ).fetchall()
+            ganti = guru_murid_baca.guru_ganti_per_order(kon_admin)
     except _GALAT_BACA:
+        return {}
+    if ganti is None:
         return {}
     hasil: Dict[str, Dict[int, str]] = {}
     for item in baris:
-        hasil.setdefault(item["guru_id"], {})[int(item["siswa_id"])] = item["paket"] or ""
+        hasil.setdefault(ganti.get(item["id"], item["guru_id"]), {})[int(item["siswa_id"])] = item["paket"] or ""
     return hasil
 
 
