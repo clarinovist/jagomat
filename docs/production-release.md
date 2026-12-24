@@ -125,6 +125,13 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
+rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
+tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
+nama login internal anak tidak tampil; tombol kembali sesudah PIN. CI push 51603982523 dan dispatch 51603999469 hijau, backup
+`20261224-212746`, sidik kontrak tetap `1b0ef828…`, container healthy, `quick_check` ok dan FK 0 di tiga DB, smoke publik lulus. Satu
+`BrokenPipeError` di log (klien memutus). Belum diuji: alur di browser sungguhan; full suite tidak dijalankan.
+
 **Live 24 Des 2026 19:48 WIB: 46e41697** (`46e41697bbb30ffb0cd306f9ea42c968bf5c8d4e`, digest `sha256:3cab4a7e…0248`):
 perbaikan hasil audit 24 Des (9 commit): soal antrean berjawaban tunggal, tombol cek dan Latihan Fokus orang tua, pertemuan lama
 sesudah perpanjangan, izin guru lama, tugas ikut guru baru, jawaban bersatuan dan titik ribuan, serta 24 jam unggah ulang bila bukti
