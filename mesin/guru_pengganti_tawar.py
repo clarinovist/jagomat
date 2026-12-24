@@ -443,6 +443,7 @@ def akses_terbatas_pengganti(kon_jadwal, guru_id: str, pertemuan_id: int, kini: 
         return None
     kunci = aturan_p.kunci_pertemuan(milik["id_awal"], milik["ke"])
     siswa_ids = [int(a["siswa_id"]) for a in milik["anggota"]]
+    arsip = {int(a["siswa_id"]) for a in milik["anggota"] if a.get("arsip")}  # tanpa Peta (sebelum perpanjangan)
     try:
         terkini = catatan_sesi.terkini_per_siswa(kunci, milik["mulai"], siswa_ids)
     except Exception:  # noqa: BLE001
@@ -457,7 +458,7 @@ def akses_terbatas_pengganti(kon_jadwal, guru_id: str, pertemuan_id: int, kini: 
     if Path(guru_murid_baca.database.BAWAAN).exists():
         with closing(guru_murid_baca._belajar_ro()) as kon_b:
             for sid in siswa_ids:
-                peta_anak = guru_murid_baca._peta(kon_b, sid)
+                peta_anak = None if sid in arsip else guru_murid_baca._peta(kon_b, sid)
                 lemah = list(peta_anak["urutan"])[:3] if peta_anak else []
                 anak_info.append({"nama": nama_map.get(sid, "Anak"), "lemah": lemah})
     else:

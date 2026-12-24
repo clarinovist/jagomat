@@ -277,9 +277,9 @@ def test_jumlah_hanya_memeriksa_jendela_aksi_bukan_riwayat(db, skenario, monkeyp
     asli = aj.gb.anggota_order_pertemuan
     diperiksa = []
 
-    def rekam(kon, order_id, mulai, waktu):
+    def rekam(kon, order_id, mulai, waktu, **lain):
         diperiksa.append(mulai)
-        return asli(kon, order_id, mulai, waktu)
+        return asli(kon, order_id, mulai, waktu, **lain)
 
     monkeypatch.setattr(aj.gb, "anggota_order_pertemuan", rekam)
 

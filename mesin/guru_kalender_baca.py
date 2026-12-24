@@ -23,6 +23,7 @@ import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_store as js
 import kelas_dasar as dasar
+import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
@@ -73,7 +74,7 @@ def _status_sesi(mulai: str, menit: int, dibatalkan: bool, jadwal_ulang: bool, k
     return "mendatang"
 
 
-def _muat_mentah_guru(kon, guru_id: str, awal: str, akhir: str, kini: str) -> List[dict]:
+def _muat_mentah_guru(kon, guru_id: str, awal: str, akhir: str, kini: str, sumber) -> List[dict]:
     """Pertemuan Mini + Private milik `guru_id` pada rentang `[awal, akhir)` UTC baku."""
     mini = kon.execute(
         "SELECT s.id, k.id AS kelompok_id, k.nama AS nama_kelompok, NULL AS order_id, NULL AS siswa_id, "
@@ -89,12 +90,14 @@ def _muat_mentah_guru(kon, guru_id: str, awal: str, akhir: str, kini: str) -> Li
         "dibatalkan": bool(b["dibatalkan"]),
     } for b in mini]
 
+    cte, isi = sumber
     privat = kon.execute(
-        "SELECT s.id, s.order_id, o.siswa_id, s.ke, s.mulai, s.menit, s.dibatalkan "
-        "FROM jadwal_pertemuan s JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+        cte + "SELECT s.id, s.order_id, o.siswa_id, s.ke, s.mulai, s.menit, s.dibatalkan "
+        "FROM jadwal_pertemuan s JOIN riwayat p ON p.order_id=s.order_id "
         "JOIN kelas_order o ON o.id=s.order_id "
-        "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.mulai>=? AND s.mulai<?",
-        (guru_id, awal, akhir),
+        "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.mulai>=? AND s.mulai<? "
+        "AND " + riwayat.SESI_SEBELUM_SAMPAI,
+        (*isi, guru_id, awal, akhir),
     ).fetchall()
     aktif = jb._order_aktif_ids(kon, (b["order_id"] for b in privat), kini)
     for b in privat:
@@ -124,7 +127,8 @@ def daftar_sesi(kon, guru_id: str, awal: str, akhir: str, kini: str, *, saring: 
     nama_guru = _peta_nama_guru()
 
     sendiri = []
-    for p in _muat_mentah_guru(kon, guru_id, awal, akhir, kini):
+    sumber = riwayat.cte()
+    for p in _muat_mentah_guru(kon, guru_id, awal, akhir, kini, sumber):
         if p["id"] in ganti and ganti[p["id"]] != guru_id:
             continue
         sendiri.append({**p, "pengganti": False, "guru_utama": nama_guru.get(guru_id, "Guru")})
@@ -133,10 +137,10 @@ def daftar_sesi(kon, guru_id: str, awal: str, akhir: str, kini: str, *, saring: 
     for pid, pelaksana in sorted(ganti.items()):
         if pelaksana != guru_id:
             continue
-        asal = guru_pengganti.guru_asal(kon, pid)
+        asal = guru_pengganti.guru_asal(kon, pid, sumber=sumber)
         if asal is None or asal == guru_id:
             continue
-        for p in _muat_mentah_guru(kon, asal, awal, akhir, kini):
+        for p in _muat_mentah_guru(kon, asal, awal, akhir, kini, sumber):
             if p["id"] == pid:
                 tambahan.append({**p, "pengganti": True, "guru_utama": nama_guru.get(asal, "Guru")})
 
@@ -233,7 +237,8 @@ def detail_sesi(kon, guru_id: str, pertemuan_id: int, kini: str) -> Optional[dic
         else:
             persiapan_tersimpan = gpt.ambil_persiapan(pertemuan_id)
 
-    if not pengganti and milik["jenis"] != "kelompok" and guru_murid_http.aktif():
+    arsip = any(a.get("arsip") for a in milik["anggota"])  # sebelum perpanjangan: tanpa profil dan Peta anak
+    if not pengganti and not arsip and milik["jenis"] != "kelompok" and guru_murid_http.aktif():
         profil_href = "/guru/murid/%s" % milik["id_awal"]
         if milik["anggota"]:
             import guru_murid_baca

@@ -40,7 +40,7 @@ def disarankan(guru_id: str, pertemuan: dict, opsi: Sequence) -> List[str]:
     import guru_tugas_dasar
     import kelompok_cocok
     sah = [id_topik for id_topik, _label in opsi]
-    siswa = _siswa(pertemuan)
+    siswa = sorted({int(a["siswa_id"]) for a in pertemuan["anggota"] if not a.get("arsip")})
     saran = set()
     try:
         kelas = guru_kelas.kelas_siswa(siswa)

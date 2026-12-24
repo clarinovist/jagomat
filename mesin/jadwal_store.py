@@ -166,6 +166,8 @@ def _pensiunkan_penempatan_lama(kon, order_id, kini: str) -> None:
     mulai_baru = kon.execute("SELECT MIN(mulai) FROM kelas_akses WHERE order_id=?", (order_id,)).fetchone()[0]
     if not all(_akses_lama_berakhir(kon, ada, mulai_baru, kini) for ada in lama):
         return
+    import penempatan_riwayat
+    penempatan_riwayat.arsipkan(kon, lama, kini)
     for ada in lama:
         kon.execute("DELETE FROM jadwal_penempatan WHERE order_id=?", (ada,))
 

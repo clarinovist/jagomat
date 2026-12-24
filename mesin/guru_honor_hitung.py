@@ -26,6 +26,7 @@ import guru_pengganti
 import guru_pertemuan_aturan as aturan_p
 import guru_pertemuan_dasar as hadir_db
 import kelas_store
+import penempatan_riwayat as riwayat
 import pengaturan_les as pl
 
 JUMLAH_SESI_PAKET = 8
@@ -96,19 +97,17 @@ def _peta_order(kon_kelas) -> Dict[str, dict]:
         return {}
 
 
-def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row) -> List[dict]:
-    if row["kelompok_id"]:
-        rows = kon_jadwal.execute(
-            "SELECT order_id FROM jadwal_penempatan WHERE kelompok_id=?",
-            (row["kelompok_id"],),
-        ).fetchall()
-    elif row["order_id"]:
-        rows = kon_jadwal.execute(
-            "SELECT order_id FROM jadwal_penempatan WHERE order_id=?",
-            (row["order_id"],),
-        ).fetchall()
-    else:
+def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row, sumber) -> List[dict]:
+    """Order pada sesi `row`: penempatan hidup, atau arsip bila sesinya mulai sebelum penempatan dipensiunkan."""
+    kolom = "kelompok_id" if row["kelompok_id"] else "order_id"
+    if not row[kolom]:
         return []
+    cte, isi = sumber
+    rows = kon_jadwal.execute(
+        cte + "SELECT p.order_id FROM riwayat p JOIN jadwal_pertemuan s ON s.id=? "
+        "WHERE p.%s=? AND %s" % (kolom, riwayat.SESI_SEBELUM_SAMPAI),
+        (*isi, row["id"], row[kolom]),
+    ).fetchall()
     hasil = []
     for r in rows:
         oid = r["order_id"]
@@ -175,14 +174,16 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
         if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun"):
             _wadah(a["id_akun"])
 
+    sumber = riwayat.cte()
     sesi_rows = kon_jadwal.execute(
-        "SELECT s.id, s.kelompok_id, s.order_id, s.mulai, s.ke, s.dibatalkan, "
+        sumber[0] + "SELECT s.id, s.kelompok_id, s.order_id, s.mulai, s.ke, s.dibatalkan, "
         "k.guru_id AS k_guru, k.nama AS k_nama, p.guru_id AS p_guru "
         "FROM jadwal_pertemuan s "
         "LEFT JOIN jadwal_kelompok k ON k.id = s.kelompok_id "
-        "LEFT JOIN jadwal_penempatan p ON p.order_id = s.order_id "
+        "LEFT JOIN riwayat p ON p.order_id = s.order_id AND " + riwayat.SESI_SEBELUM_SAMPAI + " "
         "WHERE s.dibatalkan = 0 "
-        "ORDER BY s.mulai DESC"
+        "ORDER BY s.mulai DESC",
+        sumber[1],
     ).fetchall()
 
     for s in sesi_rows:
@@ -193,7 +194,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
         if not id_awal:
             continue
         kunci = aturan_p.kunci_pertemuan(id_awal, int(s["ke"]))
-        anggota = _anggota_sesi(kon_jadwal, order_map, s)
+        anggota = _anggota_sesi(kon_jadwal, order_map, s, sumber)
         if not anggota:
             continue
 

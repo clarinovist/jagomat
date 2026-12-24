@@ -83,8 +83,7 @@ def tabel(kon_jadwal, kelompok_id: str, detail: dict, nama: Dict[int, str], guru
     `order_id` hanya untuk pemakaian internal (usul pindah), tidak pernah dirender.
     """
     waktu = jb.dasar.ke_baku(kini)
-    anggota = jb._anggota_pertemuan(kon_jadwal, kon_jadwal.execute(jb._SQL_ANGGOTA_KELOMPOK, (kelompok_id,)).fetchall(),
-                                    waktu, waktu)
+    anggota = jb.anggota_kelompok_pertemuan(kon_jadwal, kelompok_id, waktu, waktu)
     hadir = _status_hadir(kelompok_id, detail["sesi"], waktu)
     import kode_murid
     import guru_murid_baca

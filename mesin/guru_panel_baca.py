@@ -25,6 +25,7 @@ import guru_pengganti
 import guru_pertemuan_aturan as aturan_pertemuan
 import guru_pertemuan_dasar as catatan
 import jadwal_store as js
+import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
@@ -224,14 +225,15 @@ def _batas_bulan(kini: str) -> Tuple[str, str]:
 
 def _sesi_selesai_bulan_ini(kon, guru_id: str, kini: str) -> int:
     awal, _ = _batas_bulan(kini)
+    cte, isi = riwayat.cte()
     baris = kon.execute(
-        "SELECT s.mulai, s.menit FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
+        cte + "SELECT s.mulai, s.menit FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
         "WHERE k.guru_id=? AND s.dibatalkan=0 AND s.mulai>=? AND s.mulai<=? "
         "UNION ALL SELECT s.mulai, s.menit FROM jadwal_pertemuan s "
-        "JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+        "JOIN riwayat p ON p.order_id=s.order_id "
         "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.dibatalkan=0 "
-        "AND s.mulai>=? AND s.mulai<=?",
-        (guru_id, awal, kini, guru_id, awal, kini),
+        "AND s.mulai>=? AND s.mulai<=? AND " + riwayat.SESI_SEBELUM_SAMPAI,
+        (*isi, guru_id, awal, kini, guru_id, awal, kini),
     ).fetchall()
     return sum(1 for b in baris if _baku(ke_wib(b["mulai"]) + timedelta(minutes=int(b["menit"]))) <= kini)
 

@@ -4,6 +4,9 @@ Kepemilikan DI SQL: Mini lewat `jadwal_kelompok.guru_id`, Private lewat `jadwal_
 dipakai selalu disuntik pemanggil dari sesi, tidak pernah dari URL atau form. Hanya order berstatus aktif (lewat
 `kelas_status`, sama dengan kartu orang tua) yang tampil sebagai anggota atau pertemuan Private. Modul ini tidak
 menulis dan tidak membuat berkas; koneksi dibuka pemanggil (`jadwal_store.buka`, mode ro).
+
+Pertemuan yang SUDAH mulai (jendela catat, detail pertemuan, anggota per pertemuan) juga membaca arsip penempatan
+(`penempatan_riwayat`), supaya perpanjangan tidak menghilangkannya. Pertemuan mendatang dan daftar anggota tidak.
 """
 from __future__ import annotations
 
@@ -15,6 +18,7 @@ import guru_pertemuan_aturan as aturan
 import jadwal_dasar as jd
 import kelas_dasar as dasar
 import kelas_status as ks
+import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 
@@ -23,18 +27,19 @@ PERTEMUAN_ID_MIN = 1
 PERTEMUAN_ID_MAKS = 2 ** 63 - 1  # batas INTEGER SQLite; id di luar rentang langsung None
 DURASI_MAKS_MENIT = 180  # sama dengan schema_jadwal.MENIT_MAKS (dijaga tes)
 JENDELA_BACA = aturan.JENDELA_KOREKSI + timedelta(minutes=DURASI_MAKS_MENIT)  # batas bawah kueri, lebih longgar
-# Penempatan satu kelompok atau satu order Private, dengan masa akses terakhir per order (MAX, LEFT JOIN).
+# Penempatan (hidup atau arsip, CTE `riwayat`) satu kelompok atau satu order Private, dengan masa akses terakhir per
+# order (MAX, LEFT JOIN).
 _SQL_ANGGOTA_KELOMPOK = (
-    "SELECT p.order_id, o.siswa_id, p.dibuat, MAX(a.berakhir) AS berakhir "
-    "FROM jadwal_penempatan p JOIN kelas_order o ON o.id=p.order_id "
+    "SELECT p.order_id, o.siswa_id, p.dibuat, p.sampai, MAX(a.berakhir) AS berakhir "
+    "FROM riwayat p JOIN kelas_order o ON o.id=p.order_id "
     "LEFT JOIN kelas_akses a ON a.order_id=p.order_id "
-    "WHERE p.kelompok_id=? GROUP BY p.order_id, o.siswa_id, p.dibuat ORDER BY p.order_id"
+    "WHERE p.kelompok_id=? GROUP BY p.order_id, o.siswa_id, p.dibuat, p.sampai ORDER BY p.order_id"
 )
 _SQL_ANGGOTA_ORDER = (
-    "SELECT p.order_id, o.siswa_id, p.dibuat, MAX(a.berakhir) AS berakhir "
-    "FROM jadwal_penempatan p JOIN kelas_order o ON o.id=p.order_id "
+    "SELECT p.order_id, o.siswa_id, p.dibuat, p.sampai, MAX(a.berakhir) AS berakhir "
+    "FROM riwayat p JOIN kelas_order o ON o.id=p.order_id "
     "LEFT JOIN kelas_akses a ON a.order_id=p.order_id "
-    "WHERE p.order_id=? AND p.kelompok_id IS NULL GROUP BY p.order_id, o.siswa_id, p.dibuat"
+    "WHERE p.order_id=? AND p.kelompok_id IS NULL GROUP BY p.order_id, o.siswa_id, p.dibuat, p.sampai"
 )
 # Pertemuan yang sudah mulai dalam jendela baca. Parameter berurutan: (guru_id, waktu, batas).
 _SQL_BERLANGSUNG_MINI = (
@@ -44,10 +49,10 @@ _SQL_BERLANGSUNG_MINI = (
 )
 _SQL_BERLANGSUNG_PRIVAT = (
     "SELECT DISTINCT s.id, s.ke, s.mulai, s.menit, s.dibatalkan, s.order_id AS id_awal, "
-    "NULL AS nama_kelompok, o.siswa_id FROM jadwal_pertemuan s JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+    "NULL AS nama_kelompok, o.siswa_id FROM jadwal_pertemuan s JOIN riwayat p ON p.order_id=s.order_id "
     "JOIN kelas_order o ON o.id=s.order_id "
     "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.mulai<=? AND s.mulai>=? "
-    "ORDER BY s.id"
+    "AND " + riwayat.SESI_SEBELUM_SAMPAI + " ORDER BY s.id"
 )
 
 
@@ -67,6 +72,12 @@ def _order_aktif_ids(kon, order_ids: Iterable[str], kini: str) -> Set[str]:
         if order is not None and ks.status_dari(order, ks.fakta_order(kon, order_id), kini) == dasar.STATUS_AKTIF:
             aktif.add(order_id)
     return aktif
+
+
+def _penempatan(kon, sql_anggota: str, id_awal: str, sumber) -> List:
+    """Baris `sql_anggota` satu kelompok/order; `sumber` = hasil `riwayat.cte()`."""
+    cte, isi = sumber
+    return kon.execute(cte + sql_anggota, (*isi, id_awal)).fetchall()
 
 
 def _akses_habis(berakhir: Optional[str], kini: str) -> bool:
@@ -162,7 +173,7 @@ def detail_kelas(kon, guru_id: str, kelompok_id, kini) -> Optional[dict]:
         return None
     sesi = kon.execute("SELECT id, ke, mulai, menit, dibatalkan FROM jadwal_pertemuan "
                        "WHERE kelompok_id=? ORDER BY ke, id", (kelompok_id,)).fetchall()
-    penempatan = kon.execute(_SQL_ANGGOTA_KELOMPOK, (kelompok_id,)).fetchall()
+    penempatan = _penempatan(kon, _SQL_ANGGOTA_KELOMPOK, kelompok_id, riwayat.cte())
     return {
         "nama": kelompok["nama"],
         "lokasi": kelompok["lokasi"],
@@ -191,11 +202,20 @@ def nama_siswa(kon, ids) -> Dict[int, str]:
     return {siswa_id: ditemukan.get(siswa_id, PLACEHOLDER_NAMA) for siswa_id in unik}
 
 
+def _anggota_dict(baris, waktu: str) -> dict:
+    """Anggota dari arsip diberi tanda `arsip`: profil dan Peta anak tidak boleh dibuka lewat pertemuan itu."""
+    return {"order_id": baris["order_id"], "siswa_id": baris["siswa_id"],
+            "akses_habis": _akses_habis(baris["berakhir"], waktu),
+            **({} if baris["sampai"] is None else {"arsip": True})}
+
+
 def _anggota_pertemuan(kon, baris: List, mulai: str, waktu: str) -> List[dict]:
-    """Anggota pertemuan: order aktif pada `waktu` dan penempatannya sudah ada pada `mulai` (R4)."""
+    """Anggota pertemuan: order aktif pada `waktu` dan penempatannya sudah ada pada `mulai` (R4); anggota dari arsip
+    hanya untuk pertemuan yang mulai sebelum penempatannya dipensiunkan."""
     aktif = _order_aktif_ids(kon, (b["order_id"] for b in baris), waktu)
-    return [{"order_id": b["order_id"], "siswa_id": b["siswa_id"], "akses_habis": _akses_habis(b["berakhir"], waktu)}
-            for b in baris if b["order_id"] in aktif and aturan.anggota_masuk_form(b["dibuat"], mulai)]
+    return [_anggota_dict(b, waktu) for b in baris
+            if b["order_id"] in aktif and aturan.anggota_masuk_form(b["dibuat"], mulai)
+            and (b["sampai"] is None or mulai < b["sampai"])]
 
 
 def _dict_pertemuan_milik(jenis: str, baris, id_awal: str, nama_kelompok: Optional[str], anggota: List[dict]) -> dict:
@@ -211,19 +231,21 @@ def _pertemuan_mini_milik(kon, guru_id: str, pertemuan_id: int, waktu: str) -> O
         "WHERE s.id=? AND k.guru_id=?", (pertemuan_id, guru_id)).fetchone()
     if baris is None:
         return None
-    penempatan = kon.execute(_SQL_ANGGOTA_KELOMPOK, (baris["kelompok_id"],)).fetchall()
+    penempatan = _penempatan(kon, _SQL_ANGGOTA_KELOMPOK, baris["kelompok_id"], riwayat.cte())
     anggota = _anggota_pertemuan(kon, penempatan, baris["mulai"], waktu)
     return _dict_pertemuan_milik("kelompok", baris, baris["kelompok_id"], baris["nama_kelompok"], anggota)
 
 
 def _pertemuan_privat_milik(kon, guru_id: str, pertemuan_id: int, waktu: str) -> Optional[dict]:
+    cte, isi = sumber = riwayat.cte()
     baris = kon.execute(
-        "SELECT s.id, s.ke, s.mulai, s.menit, s.dibatalkan, s.order_id "
-        "FROM jadwal_pertemuan s JOIN jadwal_penempatan p ON p.order_id=s.order_id "
-        "WHERE s.id=? AND p.guru_id=? AND p.kelompok_id IS NULL", (pertemuan_id, guru_id)).fetchone()
+        cte + "SELECT s.id, s.ke, s.mulai, s.menit, s.dibatalkan, s.order_id "
+        "FROM jadwal_pertemuan s JOIN riwayat p ON p.order_id=s.order_id "
+        "WHERE s.id=? AND p.guru_id=? AND p.kelompok_id IS NULL AND " + riwayat.SESI_SEBELUM_SAMPAI,
+        (*isi, pertemuan_id, guru_id)).fetchone()
     if baris is None:
         return None
-    penempatan = kon.execute(_SQL_ANGGOTA_ORDER, (baris["order_id"],)).fetchall()
+    penempatan = _penempatan(kon, _SQL_ANGGOTA_ORDER, baris["order_id"], sumber)
     anggota = _anggota_pertemuan(kon, penempatan, baris["mulai"], waktu)
     return _dict_pertemuan_milik("privat", baris, baris["order_id"], None, anggota)
 
@@ -231,7 +253,8 @@ def _pertemuan_privat_milik(kon, guru_id: str, pertemuan_id: int, waktu: str) ->
 def pertemuan_milik(kon, guru_id: str, pertemuan_id, kini) -> Optional[dict]:
     """Pertemuan Mini atau Private milik guru, atau None. Id cacat, tak ada, dan milik guru lain sama hasilnya.
 
-    Kepemilikan di SQL: Mini lewat `jadwal_kelompok.guru_id`, Private lewat `jadwal_penempatan.guru_id`. Hanya SELECT.
+    Kepemilikan di SQL: Mini lewat `jadwal_kelompok.guru_id`, Private lewat guru penempatan (hidup, atau arsip untuk
+    pertemuan sebelum perpanjangan). Hanya SELECT.
     `anggota`: list `{"order_id", "siswa_id", "akses_habis"}` urut order_id. order_id dan siswa_id hanya untuk pemakaian
     internal pemanggil dan tidak boleh dirender.
     """
@@ -251,7 +274,7 @@ def _batas_bawah_baca(waktu: str) -> str:
     return (datetime.strptime(waktu, aturan.FORMAT_WAKTU) - JENDELA_BACA).strftime(aturan.FORMAT_WAKTU)
 
 
-def _item_berlangsung(kon, jenis: str, baris, sql_anggota: str, waktu: str) -> Optional[dict]:
+def _item_berlangsung(kon, jenis: str, baris, sql_anggota: str, waktu: str, sumber) -> Optional[dict]:
     """Item bila boleh dicatat (R1/R2) dan punya >= 1 anggota (R4); None bila tidak. Kunci tak sah dilewati."""
     mulai, menit = baris["mulai"], int(baris["menit"])
     if aturan.boleh_catat(mulai, menit, bool(baris["dibatalkan"]), waktu) is not None:
@@ -261,7 +284,7 @@ def _item_berlangsung(kon, jenis: str, baris, sql_anggota: str, waktu: str) -> O
     except ValueError:
         _log.warning("kunci pertemuan tidak sah pada data jadwal; dilewati")
         return None
-    penempatan = kon.execute(sql_anggota, (baris["id_awal"],)).fetchall()
+    penempatan = _penempatan(kon, sql_anggota, baris["id_awal"], sumber)
     if not _anggota_pertemuan(kon, penempatan, mulai, waktu):
         return None
     return {"id": int(baris["id"]), "jenis": jenis, "nama_kelompok": baris["nama_kelompok"],
@@ -269,9 +292,10 @@ def _item_berlangsung(kon, jenis: str, baris, sql_anggota: str, waktu: str) -> O
 
 
 def _berlangsung_dari_kueri(kon, jenis: str, sql_kueri: str, sql_anggota: str, guru_id: str, batas: str,
-                            waktu: str) -> List[dict]:
-    baris = kon.execute(sql_kueri, (guru_id, waktu, batas)).fetchall()
-    hasil = [_item_berlangsung(kon, jenis, b, sql_anggota, waktu) for b in baris]
+                            waktu: str, sumber) -> List[dict]:
+    cte, isi = sumber
+    baris = kon.execute(cte + sql_kueri, (*isi, guru_id, waktu, batas)).fetchall()
+    hasil = [_item_berlangsung(kon, jenis, b, sql_anggota, waktu, sumber) for b in baris]
     return [item for item in hasil if item is not None]
 
 
@@ -284,23 +308,27 @@ def pertemuan_dalam_jendela(kon, guru_id: str, kini) -> List[dict]:
     """
     waktu = dasar.ke_baku(kini)
     batas = _batas_bawah_baca(waktu)
+    sumber = riwayat.cte()
     mini = _berlangsung_dari_kueri(kon, "kelompok", _SQL_BERLANGSUNG_MINI, _SQL_ANGGOTA_KELOMPOK,
-                                   guru_id, batas, waktu)
+                                   guru_id, batas, waktu, sumber)
     privat = _berlangsung_dari_kueri(kon, "privat", _SQL_BERLANGSUNG_PRIVAT, _SQL_ANGGOTA_ORDER,
-                                     guru_id, batas, waktu)
+                                     guru_id, batas, waktu, sumber)
     urut_id = sorted(mini + privat, key=lambda p: p["id"])
     return sorted(urut_id, key=lambda p: p["mulai"], reverse=True)
 
 
 # --- anggota pertemuan untuk antrean admin (SELECT saja; dipakai admin_antrean_jurnal) -----------
 
-def anggota_kelompok_pertemuan(kon, kelompok_id: str, mulai: str, waktu: str) -> List[dict]:
-    """Anggota Mini yang masuk pertemuan pada `mulai` dan order-nya aktif pada `waktu` (R4). Hanya SELECT."""
-    penempatan = kon.execute(_SQL_ANGGOTA_KELOMPOK, (kelompok_id,)).fetchall()
+def anggota_kelompok_pertemuan(kon, kelompok_id: str, mulai: str, waktu: str, *, sumber=None) -> List[dict]:
+    """Anggota Mini yang masuk pertemuan pada `mulai` dan order-nya aktif pada `waktu` (R4). Hanya SELECT.
+
+    `sumber` (hasil `riwayat.cte()`) diisi pemanggil yang memeriksa banyak pertemuan supaya arsip dibaca sekali.
+    """
+    penempatan = _penempatan(kon, _SQL_ANGGOTA_KELOMPOK, kelompok_id, sumber or riwayat.cte())
     return _anggota_pertemuan(kon, penempatan, mulai, waktu)
 
 
-def anggota_order_pertemuan(kon, order_id: str, mulai: str, waktu: str) -> List[dict]:
+def anggota_order_pertemuan(kon, order_id: str, mulai: str, waktu: str, *, sumber=None) -> List[dict]:
     """Anggota Private (satu order) yang masuk pertemuan pada `mulai` dan order-nya aktif pada `waktu` (R4)."""
-    penempatan = kon.execute(_SQL_ANGGOTA_ORDER, (order_id,)).fetchall()
+    penempatan = _penempatan(kon, _SQL_ANGGOTA_ORDER, order_id, sumber or riwayat.cte())
     return _anggota_pertemuan(kon, penempatan, mulai, waktu)

@@ -21,6 +21,7 @@ import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as catatan
 import jadwal_store as js
 import kelas_dasar as dasar
+import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 
@@ -41,9 +42,9 @@ _SQL_KANDIDAT_MINI = (
 )
 _SQL_KANDIDAT_PRIVAT = (
     "SELECT s.id, s.ke, s.mulai, s.menit, s.dibatalkan, s.order_id AS id_awal, p.guru_id AS guru_id "
-    "FROM jadwal_pertemuan s JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+    "FROM jadwal_pertemuan s JOIN riwayat p ON p.order_id=s.order_id "
     "WHERE p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.mulai>=? AND s.mulai<=? "
-    "ORDER BY s.mulai DESC, s.id DESC LIMIT ?"
+    "AND " + riwayat.SESI_SEBELUM_SAMPAI + " ORDER BY s.mulai DESC, s.id DESC LIMIT ?"
 )
 
 
@@ -51,16 +52,17 @@ def _mundur(baku: str, durasi: timedelta) -> str:
     return (datetime.strptime(baku, aturan.FORMAT_WAKTU) - durasi).strftime(aturan.FORMAT_WAKTU)
 
 
-def _ambil_kandidat(kon, sql: str, cutoff: str, batas_atas: str) -> List[dict]:
-    baris = kon.execute(sql, (cutoff, batas_atas, BATAS_KANDIDAT)).fetchall()
+def _ambil_kandidat(kon, sql: str, cutoff: str, batas_atas: str, isi_awal: tuple = ()) -> List[dict]:
+    baris = kon.execute(sql, (*isi_awal, cutoff, batas_atas, BATAS_KANDIDAT)).fetchall()
     return [dict(b) for b in baris]
 
 
-def _kandidat(kon, batas_bawah: str, kini: str) -> Tuple[List[dict], bool]:
+def _kandidat(kon, batas_bawah: str, kini: str, sumber) -> Tuple[List[dict], bool]:
     """Kandidat Mini dan Private (keduanya dibatasi BATAS_KANDIDAT) dan apakah salah satu kueri mencapai batas."""
     batas_atas = _mundur(kini, aturan.JEDA_TERLAMBAT)
     mini = _ambil_kandidat(kon, _SQL_KANDIDAT_MINI, batas_bawah, batas_atas)
-    privat = _ambil_kandidat(kon, _SQL_KANDIDAT_PRIVAT, batas_bawah, batas_atas)
+    cte, isi = sumber
+    privat = _ambil_kandidat(kon, cte + _SQL_KANDIDAT_PRIVAT, batas_bawah, batas_atas, isi)
     terpotong = len(mini) >= BATAS_KANDIDAT or len(privat) >= BATAS_KANDIDAT
     gabungan = [dict(b, jenis=JENIS_KELOMPOK) for b in mini] + [
         dict(b, jenis=JENIS_PRIVAT, nama=NAMA_PRIVAT) for b in privat]
@@ -92,11 +94,11 @@ def _mengantre(kandidat: List[dict], kini: str, statuses) -> List[Tuple[str, dic
     return hasil
 
 
-def _ada_anggota(kon, baris: dict, kini: str) -> bool:
+def _ada_anggota(kon, baris: dict, kini: str, sumber) -> bool:
     if baris["jenis"] == JENIS_KELOMPOK:
-        anggota = gb.anggota_kelompok_pertemuan(kon, baris["id_awal"], baris["mulai"], kini)
+        anggota = gb.anggota_kelompok_pertemuan(kon, baris["id_awal"], baris["mulai"], kini, sumber=sumber)
     else:
-        anggota = gb.anggota_order_pertemuan(kon, baris["id_awal"], baris["mulai"], kini)
+        anggota = gb.anggota_order_pertemuan(kon, baris["id_awal"], baris["mulai"], kini, sumber=sumber)
     return bool(anggota)
 
 
@@ -126,7 +128,7 @@ def _bentuk(*, aktif: bool, sejak: Optional[str] = None, catatan_terbaca: bool =
     }
 
 
-def _susun(kon, kandidat: List[dict], terpotong: bool, cutoff: str, kini: str, statuses) -> dict:
+def _susun(kon, kandidat: List[dict], terpotong: bool, cutoff: str, kini: str, statuses, sumber) -> dict:
     """Saringan urut: status/cutoff, lalu SATU pembacaan catatan, lalu R4 hanya untuk yang belum dicatat."""
     mengantre = _mengantre(kandidat, kini, statuses)
     try:
@@ -134,7 +136,7 @@ def _susun(kon, kandidat: List[dict], terpotong: bool, cutoff: str, kini: str, s
     except (catatan.GalatCatatan, OSError):
         return _bentuk(aktif=True, sejak=cutoff, catatan_terbaca=False, terpotong=terpotong)
     belum = [(baris, status) for kunci, baris, status in mengantre if (kunci, baris["mulai"]) not in sudah]
-    beranggota = [(baris, status) for baris, status in belum if _ada_anggota(kon, baris, kini)]
+    beranggota = [(baris, status) for baris, status in belum if _ada_anggota(kon, baris, kini, sumber)]
     return _bentuk(
         aktif=True, sejak=cutoff, terpotong=terpotong,
         perlu=[_item(b) for b, s in beranggota if s == aturan.ANTREAN_AKSI],
@@ -164,8 +166,9 @@ def daftar(path_admin, sekarang: float, *, hanya_perlu_diisi: bool = False) -> d
     kini = dasar.ke_baku(sekarang)
     statuses = (aturan.ANTREAN_AKSI,) if hanya_perlu_diisi else _STATUS_ANTREAN
     with js.buka(path_admin) as kon:
-        kandidat, terpotong = _kandidat(kon, _batas_bawah(cutoff, kini, hanya_perlu_diisi), kini)
-        return _susun(kon, kandidat, terpotong, cutoff, kini, statuses)
+        sumber = riwayat.cte()
+        kandidat, terpotong = _kandidat(kon, _batas_bawah(cutoff, kini, hanya_perlu_diisi), kini, sumber)
+        return _susun(kon, kandidat, terpotong, cutoff, kini, statuses, sumber)
 
 
 def jumlah(path_admin, sekarang: float) -> int:

@@ -25,7 +25,7 @@
 - `opsional/` (manifest **v2**): DB SQLite di `/data` yang boleh tidak ada,
   yaitu `sakelar.db` (sakelar fitur admin), `kurikulum.db` (override kurikulum),
   `cetakan.db` (cetakan soal berpola, `cetakan_store`), `cetakan_ai.db` (kuota + audit permintaan draf AI cetakan,
-  `cetakan_ai_store`), dan `guru-pertemuan.db` (kehadiran + jurnal pertemuan guru, append-only, hanya id/topik/status tanpa nama; dibuat saat tulis pertama oleh guru,
+  `cetakan_ai_store`), dan `guru-pertemuan.db` (kehadiran + jurnal pertemuan guru, append-only, hanya id/topik/status tanpa nama; tabel aditif `penempatan_arsip` = guru dan kelompok order lama saat perpanjangan, tidak diwajibkan validator; dibuat saat tulis pertama oleh guru atau perpanjangan,
   `guru_pertemuan_dasar`), dan `guru-tautan.db` (ledger persetujuan orang tua untuk kode anak guru, append-only, hanya id dan hash kode tanpa nama atau kode mentah; dibuat saat tulis pertama,
   `guru_tautan_dasar`), dan `guru-tugas.db` (tugas dari guru untuk sesi anak, append-only, hanya id, topik berlabel,
   dan tenggat tanpa nama atau teks bebas; dibuat saat tulis pertama), dan `guru-jadwal-tetap.db` (jadwal tetap guru, tabel append-only

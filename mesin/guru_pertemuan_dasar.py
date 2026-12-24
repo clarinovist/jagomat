@@ -12,7 +12,7 @@ import logging
 import os
 import sqlite3
 from collections.abc import Mapping
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Set, Tuple
@@ -279,9 +279,13 @@ def _tulis_selisih(kon, catatan: _Catatan) -> int:
     return jurnal_baru + len(hadir_baru)
 
 
-def catat(*, kunci, pertemuan_id, mulai, topik, hadir: Mapping[str, str], oleh, peran, pada, path=None) -> int:
-    """Tambah baris yang berbeda dari keadaan terkini dalam satu transaksi. Kirim ulang identik = 0 baris."""
-    catatan = _bentuk_catatan(kunci, pertemuan_id, mulai, topik, hadir, oleh, peran, pada)
+@contextmanager
+def dengan_tulis(path=None):
+    """Satu transaksi tulis pada DB ini: berkas baru dibuat 0600 dan skema dasarnya dipasang lebih dulu.
+
+    Gagal pada pembuatan pertama: transaksi dibatalkan dan berkas 0 byte dibuang. Galat OSError/sqlite3.Error dan
+    `GalatCatatan` (skema tak dikenal) merambat ke pemanggil.
+    """
     tujuan = _path_db(path)
     dibuat_di_sini = False
     try:
@@ -289,12 +293,20 @@ def catat(*, kunci, pertemuan_id, mulai, topik, hadir: Mapping[str, str], oleh, 
         with closing(sqlite3.connect(str(tujuan), timeout=TIMEOUT_DETIK)) as kon, kon:
             kon.execute("BEGIN IMMEDIATE")
             _pastikan_skema(kon)
+            yield kon
+    finally:
+        # Sukses: berkas berisi skema, tidak disentuh.
+        _hapus_bila_kosong(tujuan, dibuat_di_sini)
+
+
+def catat(*, kunci, pertemuan_id, mulai, topik, hadir: Mapping[str, str], oleh, peran, pada, path=None) -> int:
+    """Tambah baris yang berbeda dari keadaan terkini dalam satu transaksi. Kirim ulang identik = 0 baris."""
+    catatan = _bentuk_catatan(kunci, pertemuan_id, mulai, topik, hadir, oleh, peran, pada)
+    try:
+        with dengan_tulis(path) as kon:
             return _tulis_selisih(kon, catatan)
     except (OSError, sqlite3.Error) as err:
         raise GalatCatatan(_PESAN_TULIS) from err
-    finally:
-        # Sukses: berkas berisi skema, tidak disentuh. Gagal pada pembuatan pertama: transaksi dibatalkan, berkas 0 byte dibuang.
-        _hapus_bila_kosong(tujuan, dibuat_di_sini)
 
 
 # --- baca (tanpa membuat berkas) --------------------------------------------------------
@@ -314,6 +326,11 @@ def _baca_berkas(tujuan: Path, kosong, baca):
             return baca(kon)
     except sqlite3.Error as err:
         raise GalatCatatan(_PESAN_BACA) from err
+
+
+def dengan_baca(path, kosong, baca):
+    """`baca(kon)` pada DB ini (baca-saja). Berkas belum ada = `kosong`, tanpa membuat berkas."""
+    return _baca_berkas(_path_db(path), kosong, baca)
 
 
 def terkini(kunci: str, mulai: str, *, path=None) -> Dict[str, object]:

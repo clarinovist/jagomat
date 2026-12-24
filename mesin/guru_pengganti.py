@@ -15,11 +15,13 @@ import guru_izin
 import guru_izin_aturan
 import guru_jadwal_baca as baca
 import jadwal_private_dasar as dsr
+import penempatan_riwayat as riwayat
 
 _log = logging.getLogger(__name__)
 _SQL_ASAL = ("SELECT COALESCE(k.guru_id, p.guru_id) FROM jadwal_pertemuan s "
              "LEFT JOIN jadwal_kelompok k ON k.id = s.kelompok_id "
-             "LEFT JOIN jadwal_penempatan p ON p.order_id = s.order_id WHERE s.id = ?")
+             "LEFT JOIN riwayat p ON p.order_id = s.order_id AND " + riwayat.SESI_SEBELUM_SAMPAI
+             + " WHERE s.id = ?")
 
 
 def peta() -> Dict[int, str]:
@@ -35,8 +37,10 @@ def peta() -> Dict[int, str]:
         v["cara"] == guru_izin.CARA_GANTI_GURU or (izin_hidup and v["cara"] == guru_izin.CARA_PENGGANTI))}
 
 
-def guru_asal(kon, pertemuan_id: int) -> Optional[str]:
-    baris = kon.execute(_SQL_ASAL, (pertemuan_id,)).fetchone()
+def guru_asal(kon, pertemuan_id: int, *, sumber=None) -> Optional[str]:
+    """Guru kelompok/penempatan pertemuan (sebelum perpanjangan: dari arsip). `sumber` = hasil `riwayat.cte()`."""
+    cte, isi = sumber or riwayat.cte()
+    baris = kon.execute(cte + _SQL_ASAL, (*isi, pertemuan_id)).fetchone()
     return None if baris is None else baris[0]
 
 
@@ -53,8 +57,9 @@ def pertemuan_milik(kon, guru_id: str, pertemuan_id, kini, *, ganti: Optional[Di
 def _efektif(kon, guru_id: str, kini, fungsi, ganti: Dict[int, str]) -> List[dict]:
     sendiri = [p for p in fungsi(kon, guru_id, kini) if ganti.get(p["id"], guru_id) == guru_id]
     tambahan = []
+    sumber = riwayat.cte()
     for pid in sorted(pid for pid, g in ganti.items() if g == guru_id):
-        asal = guru_asal(kon, pid)
+        asal = guru_asal(kon, pid, sumber=sumber)
         if asal is None or asal == guru_id:
             continue
         tambahan += [{**p, "pengganti": True} for p in fungsi(kon, asal, kini) if p["id"] == pid]
