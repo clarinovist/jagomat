@@ -15,11 +15,13 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
-from typing import Tuple
+import time
+from typing import Optional, Tuple
 
 import admin_accounts
 import admin_backup
 import admin_contracts as c
+import admin_ortu_layanan
 import admin_registration
 import admin_service
 import admin_store
@@ -45,6 +47,8 @@ MATRIS_RETENSI = (
     ("akun login, sesi login, profil aktif, lampiran, chat, memori, persetujuan", "hapus"),
     ("jawaban/diagnosis aktif dan mapping analitik opsional", "hapus"),
     ("tanda terima pendaftaran mode anak milik profil yang ikut dihapus", "hapus (jumlah dicatat di receipt operasi)"),
+    ("akun orang tua tanpa anak lain: akun, nomor login, PIN, dan sesinya", "hapus"),
+    ("jejak sambungan akun orang tua ke anak (id acak)", "cabut, pertahankan jejak"),
     ("bukti belajar serta arsip pengiriman append-only", "anonimkan"),
     ("jurnal aksi lembaga (baris tetap, id akun guru dipseudonimkan)", "anonimkan"),
     ("receipt/journal operasi dan ledger layanan/finansial immutable", "pertahankan"),
@@ -69,6 +73,7 @@ class InventarisKeluarga:
     jumlah_analitik: int
     sidik: str
     matriks: Tuple[Tuple[str, str], ...] = MATRIS_RETENSI
+    jumlah_sambungan_ortu: int = 0
 
 
 @dataclass(frozen=True)
@@ -155,6 +160,7 @@ def preview(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
         sesi = _hitung(kon, "SELECT COUNT(*) FROM sesi s JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
         berbukti = _hitung(kon, "SELECT COUNT(DISTINCT kh.sesi_id) FROM konfirmasi_hasil kh JOIN sesi s ON s.id=kh.sesi_id JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
         lampiran = _hitung(kon, "SELECT COUNT(*) FROM lampiran l JOIN sesi s ON s.id=l.sesi_id JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
+        sambungan = _sambungan_ortu(kon, pemilik)
     chat = _jumlah_chat(path_pendamping, target_id)
     with admin_store.buka_baca(path_admin) as kon:
         ledger_admin, analitik = _jumlah_admin(kon, target_id)
@@ -162,7 +168,16 @@ def preview(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
         ledger_ai = _hitung(kon, "SELECT COUNT(*) FROM ledger WHERE bucket_akun=?", (pemilik,))
     nilai = (target_id, auth.revisi_auth(target), profil, sesi, berbukti,
              lampiran, chat, ledger_admin + ledger_ai, analitik)
-    return InventarisKeluarga(*nilai, _sidik(nilai))
+    return InventarisKeluarga(*nilai, _sidik(nilai + (sambungan,)), jumlah_sambungan_ortu=len(sambungan))
+
+
+def _sambungan_ortu(kon, pemilik: str) -> tuple:
+    """(siswa_id, id akun orang tua) yang aktif untuk anak keluarga ini; ikut sidik inventaris."""
+    if not _tabel(kon, "wali_anak"):
+        return ()
+    return tuple((int(b[0]), b[1]) for b in kon.execute(
+        "SELECT w.siswa_id, w.id_akun FROM wali_anak w JOIN siswa s ON s.id=w.siswa_id "
+        "WHERE s.pemilik=? AND w.dicabut IS NULL ORDER BY w.siswa_id", (pemilik,)))
 
 
 def _pseudonim(perintah: c.PerintahHapusKeluarga) -> str:
@@ -229,6 +244,7 @@ def _arsip_belajar(kon, siswa_ids) -> set[int]:
 
 # Pelaku baris jurnal lembaga yang ditulis hapus keluarga (bukan id akun admin; tampil "tidak dikenal").
 OLEH_HAPUS_KELUARGA = "hapus_keluarga"
+ALASAN_HAPUS_KELUARGA = "hapus data keluarga"
 
 
 def _jurnal_lembaga_dihapus(kon, pemilik: str, pseudonim: str, jumlah_anak: int) -> None:
@@ -371,7 +387,7 @@ def _hapus_cek(kon, target_id: str, siswa_ids) -> None:
         cek_gratis.hapus_cek_keluarga(kon, target_id, siswa_ids)
 
 
-def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
+def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str, *, sekarang: Optional[int] = None):
     with database.buka(path) as kon:
         kon.execute("BEGIN IMMEDIATE")
         siswa_ids = tuple(int(r[0]) for r in kon.execute(
@@ -418,6 +434,8 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
         cek_ulang.hapus_siswa(kon, siswa_ids)
         wa_tanda.hapus_siswa(kon, siswa_ids)
         kode_murid.hapus_siswa(kon, siswa_ids)
+        admin_ortu_layanan.lepas_anak(kon, siswa_ids, OLEH_HAPUS_KELUARGA, ALASAN_HAPUS_KELUARGA,
+                                      int(time.time()) if sekarang is None else sekarang)
         if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise PenghapusanDitolak("integritas basis belajar gagal")
         return siswa_ids
@@ -563,11 +581,21 @@ def _ubah_auth(path, perintah: c.PerintahHapusKeluarga, pseudonim: str, siswa_id
     return tuple(a.get("id_akun") for a in murid_keluarga), intent_dihapus
 
 
-def _hitung_sesi(path_sesi, target_id: str) -> int:
+def _sidik_akun(id_akun: str) -> str:
+    return hashlib.sha256(id_akun.encode("ascii")).hexdigest()
+
+
+def _sesi_terhapus(item: dict, target_id: str, sidik_ortu) -> bool:
+    """Sesi milik akun target atau milik akun orang tua yang ikut dihapus (dikenali dari sidiknya)."""
+    id_akun = item.get("id_akun")
+    return id_akun == target_id or (type(id_akun) is str and _sidik_akun(id_akun) in sidik_ortu)
+
+
+def _hitung_sesi(path_sesi, target_id: str, sidik_ortu=()) -> int:
     if path_sesi is None:
         return 0
     import sessions
-    return sum(item.get("id_akun") == target_id
+    return sum(_sesi_terhapus(item, target_id, sidik_ortu)
                for item in sessions.muat(Path(path_sesi)).values())
 
 
@@ -579,10 +607,11 @@ def cabut_sesi_setelah_cutover(path_sesi, *, target_id: str,
     receipt = json.loads(Path(receipt_path).read_text(encoding="utf-8"))
     if receipt.get("status") != "succeeded" or receipt.get("target_sidik") != hashlib.sha256(target_id.encode("ascii")).hexdigest():
         raise PenghapusanDitolak("receipt cutover tidak cocok")
+    sidik_ortu = frozenset(receipt.get("akun_orang_tua", {}).get("dihapus_sidik", ()))
     with transaksi_json(Path(path_sesi)) as tujuan:
         data = _muat_untuk_tulis(tujuan)
         sisa = {token: item for token, item in data.items()
-                if item.get("id_akun") != target_id}
+                if not _sesi_terhapus(item, target_id, sidik_ortu)}
         jumlah = len(data) - len(sisa)
         if jumlah:
             tulis_json_atomik(sisa, tujuan)
@@ -686,12 +715,17 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
             }, bundle_baru)
             target = _target(paths["auth"], perintah.target_id)
             siswa_ids = _ubah_belajar(
-                paths["belajar"], target["pengguna"], perintah.target_id, pseudonim)
+                paths["belajar"], target["pengguna"], perintah.target_id, pseudonim, sekarang=sekarang)
+            with database.buka(paths["belajar"]) as kon:
+                sambungan_dicabut, ortu_dihapus = admin_ortu_layanan.dilepas_oleh(
+                    kon, siswa_ids, OLEH_HAPUS_KELUARGA)
             _ubah_pendamping(paths["pendamping"], perintah.target_id)
             _ubah_ai(paths["ai"], target["pengguna"], pseudonim)
             _ubah_admin(paths["admin"], perintah.target_id)
             id_murid, intent_dihapus = _ubah_auth(paths["auth"], perintah, pseudonim, siswa_ids)
             _ubah_kontak_murid(paths["belajar"], id_murid)
+            for id_ortu in ortu_dihapus:
+                auth.hapus_akun_orang_tua(id_ortu, paths["auth"])
             registrasi_db_dihapus = _hapus_registrasi_anak(paths["belajar"], siswa_ids)
             for path in paths.values():
                 if path.suffix == ".db":
@@ -712,7 +746,8 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
             admin_backup.buat_manifest(
                 bundle_baru, bundle_id=output_bundle_id, cutoff=sekarang)
             admin_backup.validasi_bundle(bundle_baru, bundle_id=output_bundle_id)
-            sesi_dicabut = _hitung_sesi(path_sesi, perintah.target_id)
+            sidik_ortu = [_sidik_akun(id_ortu) for id_ortu in ortu_dihapus]
+            sesi_dicabut = _hitung_sesi(path_sesi, perintah.target_id, frozenset(sidik_ortu))
             receipt = {
                 "versi": 1, "operasi_id": perintah.operasi_id,
                 "actor_id": perintah.actor_id, "target_sidik": target_sidik,
@@ -723,6 +758,7 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
                 "sesi_dicabut": sesi_dicabut,
                 "registrasi_anak_dihapus": {"intent": intent_dihapus,
                                             "baris_db": registrasi_db_dihapus},
+                "akun_orang_tua": {"sambungan_dicabut": sambungan_dicabut, "dihapus_sidik": sidik_ortu},
                 "matriks": list(MATRIS_RETENSI),
             }
             _receipt_path(staging).write_text(

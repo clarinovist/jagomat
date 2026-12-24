@@ -62,6 +62,21 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Halaman Pembayaran (`pembayaran`) | `/pembayaran?produk=peta\|private\|mini\|lanjut\|langganan` | `pembayaran_http` → `pembayaran_pages` | `DAFTAR_AKUN_ANAK` + sakelar produk | Live |
 | Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh`, `orang_tua_bantu_ai` | `OSN_LOMBA`; tombol "Bantu jelaskan dengan AI": `ortu_bantu_ai_aktif` (bawaan mati) | Live (Sering salah + contoh sejak 7 Des 2026); tombol salin pertanyaan AI live 15 Des 2026 (rilis eca68276), sakelar hidup sejak 15 Des 2026 |
 
+## Akun orang tua (`akun-orang-tua`, mockup 24 Des 2026)
+
+Sakelar `akun_orang_tua_aktif` (bawaan mati) hanya mengatur pendaftaran; rute lain melayani akun yang sudah ada. Status semua
+baris: kode lokal, belum dirilis.
+
+| Layar (mockup) | Rute | Modul |
+| --- | --- | --- |
+| Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages` |
+| Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
+| Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages` |
+| Mulai mode anak, kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
+| Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |
+| Tambah anak, login anak, ganti sandi | `/orang-tua/anak/tambah`, `/orang-tua/anak/<id>/login`, `/orang-tua/sandi` | `akun_ortu_kelola_http` → `akun_ortu_kelola_pages` |
+| Alat admin: sambung, lepas, setel ulang sandi, ganti nomor, hapus | tab Orang tua di detail anak admin, POST `/admin/siswa/ortu/…` | `admin_ortu_http` → `admin_ortu_layanan`, `admin_ortu_pages` |
+
 ## Guru (Panel Guru v2, `panel-guru`, `panel-guru-diagnosis`, `lomba`)
 
 | Layar (mockup) | Rute | Modul | Sakelar | Status |

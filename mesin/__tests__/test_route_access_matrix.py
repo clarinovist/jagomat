@@ -181,6 +181,7 @@ _PROBE_POST = {
     "/admin/siswa/pin-hapus": "/admin/siswa/pin-hapus",
     "/admin/siswa/akses-lomba": "/admin/siswa/akses-lomba/beri",
     "/admin/siswa/kontak": "/admin/siswa/kontak",
+    "/admin/siswa/ortu": "/admin/siswa/ortu/sambung",
     "/admin/kelas/pertemuan": "/admin/kelas/pertemuan",
     "/admin/kelas/pertemuan/batal": "/admin/kelas/pertemuan/batal",
     "/admin/kelas/private/slot": "/admin/kelas/private/slot",

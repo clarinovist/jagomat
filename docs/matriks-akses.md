@@ -12,7 +12,7 @@ kedua sumber itu yang benar dan dokumen ini yang diperbaiki.
 | Peran | Siapa | Masuk lewat |
 | --- | --- | --- |
 | Anak | Murid, akun anak | `/murid…` (sesi murid; `siswa_id` hanya dari sesi) |
-| Orang tua | Tidak punya akun sendiri | Halaman orang tua di akun anak (`/murid/orang-tua`) atau tautan WhatsApp `/ortu/<token>` |
+| Orang tua | Akun orang tua (sakelar `akun_orang_tua_aktif`, bawaan mati), atau tanpa akun | `/orang-tua…` dengan nomor WhatsApp; tanpa akun: halaman orang tua di akun anak (`/murid/orang-tua`) atau tautan WhatsApp `/ortu/<token>` |
 | Guru | Guru les | `/guru…`, `/anak/…`, `/sesi/…` |
 | Guru pengganti | Guru yang ditetapkan untuk sesi tertentu | Hanya sesi itu |
 | Pemilik les | Guru pemilik lembaga | `/lembaga` |
@@ -45,6 +45,12 @@ Catatan:
 
 - **Halaman orang tua bisa dibuka dari akun anak** (keputusan Pemilik 23 Nov 2026), baca-saja, kecuali orang tua
   memasang **PIN tirai**. PIN tirai menutup halaman itu dari anak, tetapi **bukan batas keamanan data**.
+- **Akun orang tua** (keputusan Pemilik 24 Des 2026) hanya membuka anak yang tersambung aktif (`wali_anak`); selain itu 404
+  identik. Untuk anak yang tersambung, halaman orang tua dan semua rute pembelian di sesi murid tertutup (GET ke layar PIN,
+  POST 404), jadi baris "✓ lewat halaman orang tua" di kolom Anak hanya berlaku bagi anak tanpa wali. PIN akun orang tua
+  hanya berlaku di sesi mode anak yang dibukanya sendiri; login anak di HP lain wajib sandi orang tua.
+- **Alat admin akun orang tua** (tab Orang tua di detail anak, POST `/admin/siswa/ortu/…`): sambung, lepas, setel ulang sandi,
+  ganti nomor, hapus akun. Hanya akun berperan `orang_tua`; wajib alasan dan sandi admin, nomor tampil tersamar, berjejak.
 - Tautan `/ortu/<token>` membuka halaman baca-saja yang sama; bila PIN tirai terpasang, tautan meminta PIN.
 - **Contoh soal "Sering salah"** (keputusan Pemilik 7 Des 2026) di kartu Persiapan lomba: soal BARU per jenis yang
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya

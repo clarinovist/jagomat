@@ -1,6 +1,6 @@
 """Pembaca baca-saja halaman "Anak & orang tua" (P11): daftar anak, akun lama, dan detail anak.
 
-Entitas utama adalah anak. Orang tua tidak punya akun: kontak WhatsApp orang tua dibaca dari
+Entitas utama adalah anak, bukan akun orang tua: kontak WhatsApp orang tua dibaca dari
 ``kontak_akun`` milik **akun murid aktif** anak (aturan sama dengan ``wa_antrean._akun_anak``), bukan
 dari akun pemiliknya — untuk pendaftar publik pemilik bisa koordinator lembaga. Nomor hanya
 dikembalikan mentah ke renderer untuk disamarkan; modul ini tidak menulis apa pun.

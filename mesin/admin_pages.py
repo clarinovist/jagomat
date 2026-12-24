@@ -113,7 +113,7 @@ def _judul_section(section: str) -> Tuple[str, str]:
         return ("Anak & orang tua", "Akun dan tindakan akun orang tua lama.")
     if section == "siswa":
         return ("Anak & orang tua",
-                "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri.")
+                "Setiap anak dengan kontak orang tua, paket, dan gurunya.")
     if section == "guru":
         return "Guru", "Guru les yang bisa masuk ke aplikasi, lembaganya, jadwal, dan pemakaiannya."
     if section == "pemakaian":

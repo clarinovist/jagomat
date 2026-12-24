@@ -16,8 +16,9 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
 - **Topik tambahan** (bilangan dasar lengkap, Bilangan Sekolah, Matematika Awal, materi dasar) selalu tersedia;
   sakelarnya dipensiunkan 15 Des 2026 ([katalog sakelar](katalog-sakelar.md#sakelar-pensiun)). Bilangan Sekolah dan
   Matematika Awal hanya untuk Latihan manual guru dan lembar cetak, bukan Campuran, siklus, atau sisi murid.
-- **Peran:** `murid` (anak) mengerjakan latihan; orang tua tidak punya akun dan melihat hasil di halaman orang
-  tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
+- **Peran:** `murid` (anak) mengerjakan latihan; `orang_tua` (keputusan Pemilik 24 Des 2026, di balik sakelar
+  `akun_orang_tua_aktif`, bawaan mati) memegang satu akun per keluarga untuk beberapa anak; selama sakelar mati, orang
+  tua melihat hasil di halaman orang tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
   (bukan peran baru); `admin` mengelola lintas keluarga dengan batas khusus. Pendaftaran publik membuat akun anak
   yang dipegang lembaga Jagomat lalu dipindah ke guru anggota.
 - **Akses guru:** alat diagnosis anak hanya untuk admin, guru pemilik keluarga, atau guru dengan penugasan aktif
@@ -58,6 +59,13 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   tampil sekali sebagai pop-up dengan Salin pesan untuk orang tua, `no-store`, perlu sandi admin; tanpa reset
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
+- **Akun orang tua** (sakelar `akun_orang_tua_aktif`, bawaan mati): `/daftar` meminta nomor WhatsApp, sandi, nama anak,
+  dan kelas, lalu membuat akun orang tua beserta anak pertamanya. Orang tua masuk dengan nomor itu, membuat PIN 4 angka,
+  dan menyerahkan HP lewat **mode anak**: sesi orang tua diganti sesi murid, dan kembali hanya dengan PIN (5 kali salah =
+  hanya sandi). Dari beranda orang tua: hasil, laporan, tagihan, dan pembelian per anak, tambah anak, login anak sendiri,
+  ganti PIN dan sandi. Anak yang sudah punya wali tidak bisa membuka halaman orang tua dan pembelian dari sesinya. Akun
+  anak lama disambungkan admin setelah memastikan pemohon, tidak pernah otomatis dari nomor yang sama; login, riwayat,
+  dan pembayaran anak tidak dipindah. Sakelar yang dimatikan lagi hanya menutup pendaftaran baru.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya. Laporan sesi memakai satu topik utama untuk statistik dan maksimal dua tambahan untuk orang tua. Setelah disimpan, ringkasan mengarah ke Lanjutkan mengisi atau Edit laporan.
 - **Penjualan dan pembayaran:** Peta Kemampuan mendukung transfer manual tanpa Midtrans bila server mengizinkan dan ledger siap. Paket Belajar, langganan Latihan Harian, Private dan Mini
@@ -91,7 +99,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   kunci, malrule, diagnosis atau laporan. Admin tidak mengubah akun sesama admin.
 - Data anak, credential, sesi, wawancara dan backup tidak masuk Git/log/fixture.
   Kontak hanya untuk orang dewasa pembayar demi penagihan (keputusan 6 Nov 2026), bukan
-  kontak anak/orang tua murid. Satu-satunya kontak terstruktur: nomor WhatsApp per akun
+  kontak anak/orang tua murid. Akun orang tua menyimpan nomor WhatsApp untuk masuk (`ortu_login`, selama akunnya ada).
+  Selain itu satu-satunya kontak terstruktur: nomor WhatsApp per akun
   (`kontak_akun`, kunci `id_akun`, tanpa kunci ke data anak), wajib hanya pada pendaftaran
   jalur funnel (`/daftar?jalur=cek`, di balik `FUNNEL_AKTIF`, bawaan mati) dan dilengkapi akun lama
   lewat `/akun/kontak` (guru). Tidak tampil ke murid/tautan; di admin nomor lengkap hanya di halaman

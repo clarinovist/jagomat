@@ -137,7 +137,7 @@ def _halaman(data, jalur):
 
 def test_daftar_anak_menampilkan_kolom_baru_dan_chip_terhitung(data):
     isi = _halaman(data, RUTE_DAFTAR)
-    assert "Anak &amp; orang tua" in isi and "Orang tua tidak punya akun sendiri" in isi
+    assert "Anak &amp; orang tua" in isi and "Setiap anak dengan kontak orang tua" in isi
     for judul in ("Anak", "Kelas", "Paket", "Guru / kelompok", "Orang tua", "Aksi"):
         assert '>%s</th>' % judul in isi, judul
     assert "Keluarga" not in isi and "Cara masuk" not in isi

@@ -33,6 +33,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `cek_ulang`, `catatan_akhir_paket`, `tugas_ragu`, `lomba_ragu`, `lomba_sesi_fokus`, `lomba_belajar_selesai`, `lembaga_jurnal`, `peta_laporan` | Tabel aditif fitur | modul senama | `catatan_akhir_paket`, `lembaga_jurnal` ya |
 | `lembaga`, `anggota_lembaga`, `pindah_siswa` | Lembaga les | `lembaga_store` | `pindah_siswa` ya |
 | `persetujuan_daftar_anak`, `pin_orang_tua`, `pin_orang_tua_jejak` | Pendaftaran akun anak, PIN tirai | `daftar_anak_store`, `pin_orang_tua_store` | `pin_orang_tua_jejak` ya |
+| `ortu_login`, `ortu_pin`, `wali_anak`, `ortu_jejak` | Login nomor WhatsApp, PIN mode anak, sambungan orang tua-anak, jejak tindakan admin | `schema_akun_ortu`, `akun_ortu_store` | `ortu_jejak` ya; `wali_anak` hanya bisa dicabut |
 | `kontak_akun`, `kontak_nama` | WhatsApp dan nama orang dewasa pembayar (tanpa FK ke anak) | `kontak_akun`, `kontak_nama` | — |
 | `ortu_login`, `ortu_pin`, `wali_anak` | Akun orang tua: nomor login (unik), PIN keluar mode anak, sambungan ke anak (satu wali aktif per anak). Belum dipanggil jalur HTTP | `akun_ortu_store`, `schema_akun_ortu` | `wali_anak`: hanya pencabutan sekali; ikut terhapus bila baris `siswa` dihapus. `ortu_login` baru bisa dihapus setelah semua sambungannya dicabut |
 | `cek_gratis`, `laporan_ortu`, `tautan_laporan` | Cek gratis, laporan Guru lama dan tautannya (hash) | `cek_gratis`, `parent_report_store` | — |

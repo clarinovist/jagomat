@@ -27,6 +27,9 @@ PESAN_NOMOR_TIDAK_SAH = "Nomor WhatsApp tidak sah."
 _MAKS_OLEH = 64
 _MAKS_ALASAN = 200
 _PENGGUNA_PIN = "pin"
+JEJAK_RESET_SANDI = "reset_sandi"
+JEJAK_GANTI_WA = "ganti_wa"
+JEJAK_HAPUS_AKUN = "hapus_akun"
 
 
 class PenolakanAkunOrtu(ValueError):
@@ -231,6 +234,41 @@ def cabut(kon, id_akun: str, siswa_id: int, oleh: str, alasan: str, kini: int) -
         (waktu_utc(kini), oleh, alasan_bersih, id_akun, siswa_id),
     )
     return ubah.rowcount > 0
+
+
+# ── Jejak tindakan admin ────────────────────────────────────────────────
+
+
+def alasan_sah(oleh: str, alasan: str) -> str:
+    """Alasan yang akan diterima jejak (tanpa spasi tepi); ValueError bila pelaku atau alasan tidak sah."""
+    return _periksa_jejak(oleh, alasan)
+
+
+def catat_jejak(kon, id_akun: str, aksi: str, oleh: str, alasan: str, kini: int) -> None:
+    """Tambah satu baris `ortu_jejak` di transaksi pemanggil; tanpa nomor dan tanpa sandi."""
+    _periksa_id_akun(id_akun)
+    kon.execute(
+        "INSERT INTO ortu_jejak(id_akun, aksi, oleh, alasan, dibuat) VALUES (?, ?, ?, ?, ?)",
+        (id_akun, aksi, oleh, _periksa_jejak(oleh, alasan), waktu_utc(kini)),
+    )
+
+
+def ada_jejak_hapus(kon, id_akun: str) -> bool:
+    """True bila penghapusan akun ini sudah pernah dicatat."""
+    _periksa_id_akun(id_akun)
+    return kon.execute(
+        "SELECT 1 FROM ortu_jejak WHERE id_akun = ? AND aksi = ?", (id_akun, JEJAK_HAPUS_AKUN),
+    ).fetchone() is not None
+
+
+def bekas_wali(kon, siswa_id: int) -> list:
+    """`id_akun` yang sambungannya ke anak ini sudah dicabut, terbaru dulu, tanpa ulangan."""
+    _periksa_siswa_id(siswa_id)
+    baris = kon.execute(
+        "SELECT id_akun FROM wali_anak WHERE siswa_id = ? AND dicabut IS NOT NULL ORDER BY id DESC",
+        (siswa_id,),
+    )
+    return list(dict.fromkeys(b[0] for b in baris))
 
 
 # ── PIN keluar mode anak ────────────────────────────────────────────────

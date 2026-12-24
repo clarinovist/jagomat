@@ -27,7 +27,7 @@ TAB = (
     ("riwayat", "Riwayat"),
 )
 TAB_DIKENAL = frozenset(kode for kode, _label in TAB)
-KOP_DAFTAR = "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri."
+KOP_DAFTAR = "Setiap anak dengan kontak orang tua, paket, dan gurunya."
 KOP_AKUN_LAMA = "Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026)."
 COPY_AKUN_LAMA = ("Akun ini tidak dimigrasi (keputusan 23 Nov). Baca-saja; yang bisa dilakukan hanya reset "
                   "atau hapus login. Data dummy: bisa dibersihkan lewat operasi terpisah dengan izin Pemilik.")
@@ -839,6 +839,7 @@ def render_detail(
     riwayat=None,
     form_sandi: str = "",
     kartu_lomba: str = "",
+    kartu_akun_ortu: str = "",
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
     aktif = tab_aktif(tab)
@@ -847,7 +848,7 @@ def render_detail(
         "paket": lambda: _paket(data) + kartu_lomba,
         "belajar": lambda: _belajar(data),
         "riwayat": lambda: _riwayat(riwayat),
-        "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
+        "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak) + kartu_akun_ortu,
         "login": lambda: _login(data, form_keluarkan, boleh_aksi, form_sandi),
     }
     isi = penyusun[aktif]()

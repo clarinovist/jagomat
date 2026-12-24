@@ -1,4 +1,4 @@
-"""Skema akun orang tua: tiga tabel aditif dan idempoten, tanpa migrasi (plan 24 Des 2026, tahap F1).
+"""Skema akun orang tua: empat tabel aditif dan idempoten, tanpa migrasi (plan 24 Des 2026, tahap F1 dan F5b).
 
 `ortu_login`: nomor WhatsApp untuk masuk, satu nomor satu akun. Kuncinya `id_akun` dari `sandi.json`. Berbeda dari
 `kontak_akun` (nomor tidak unik dan disapu retensi), baris ini mengikuti umur akun.
@@ -13,6 +13,10 @@ anaknya masih ada; hapus berantai karena baris `siswa` dihapus diizinkan (pola `
 `wali_anak.id_akun` sengaja tanpa FK supaya permintaan hapus data bisa dipenuhi: sesudah semua sambungannya dicabut,
 baris `ortu_login` (nomor WhatsApp) dan PIN-nya boleh dihapus, sedangkan jejak tinggal menyimpan id acak. Dua trigger
 menggantikan FK: menyambungkan butuh akun terdaftar, dan akun yang masih tersambung tidak bisa dihapus.
+
+`ortu_jejak`: jejak append-only tindakan atas akun (setel ulang sandi, ganti nomor, hapus akun). Sambung dan lepas
+berjejak di `wali_anak`. Tanpa FK supaya tetap ada sesudah akun dihapus; isinya hanya id acak, pelaku, alasan, dan
+waktu, tidak pernah nomor atau sandi.
 """
 
 SKEMA_AKUN_ORTU = """
@@ -81,5 +85,24 @@ CREATE TRIGGER IF NOT EXISTS wali_anak_tolak_delete
 BEFORE DELETE ON wali_anak
 WHEN EXISTS (SELECT 1 FROM siswa WHERE id = OLD.siswa_id) BEGIN
     SELECT RAISE(ABORT, 'wali_anak tidak bisa dihapus selama anaknya ada');
+END;
+
+CREATE TABLE IF NOT EXISTS ortu_jejak (
+    id      INTEGER PRIMARY KEY,
+    id_akun TEXT NOT NULL CHECK (length(id_akun) BETWEEN 1 AND 64),
+    aksi    TEXT NOT NULL CHECK (aksi IN ('reset_sandi', 'ganti_wa', 'hapus_akun')),
+    oleh    TEXT NOT NULL CHECK (length(oleh) BETWEEN 1 AND 64),
+    alasan  TEXT NOT NULL CHECK (length(alasan) BETWEEN 1 AND 200),
+    dibuat  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ortu_jejak_akun ON ortu_jejak(id_akun);
+
+CREATE TRIGGER IF NOT EXISTS ortu_jejak_tolak_ubah
+BEFORE UPDATE ON ortu_jejak BEGIN
+    SELECT RAISE(ABORT, 'ortu_jejak hanya boleh ditambah');
+END;
+CREATE TRIGGER IF NOT EXISTS ortu_jejak_tolak_delete
+BEFORE DELETE ON ortu_jejak BEGIN
+    SELECT RAISE(ABORT, 'ortu_jejak hanya boleh ditambah');
 END;
 """

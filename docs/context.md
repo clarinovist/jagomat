@@ -47,10 +47,16 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `panel_session.py` membatasi kuki khusus ke jalur admin atau guru. Layanan bersama lewat `/<peran>/ruang/…` dipetakan ke router asli dengan validasi peran, tanpa fallback ke sesi umum. Pintu umum tetap memakai `osn_sesi`.
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.
 
-- Akun orang tua (24 Des 2026, baru lapis pembaca): `auth.PERAN` mengenal `orang_tua`, sesi murid boleh bertanda `mode_anak_oleh`,
+- Akun orang tua (24 Des 2026, sakelar `akun_orang_tua_aktif` bawaan mati): `auth.PERAN` mengenal `orang_tua`, sesi murid boleh bertanda `mode_anak_oleh`,
   dan `akun_ortu_store`/`schema_akun_ortu` menyimpan nomor login, PIN, dan sambungan wali-anak. `admin_registration.ModeAnak(wali=...)`
-  menyambungkan anak ke wali di transaksi yang sama dengan baris siswa. Belum ada rute yang membuat akunnya.
-  Dirilis lebih dulu sebagai image pemulihan: image yang tidak mengenal peran ini menolak seluruh `sandi.json`, jadi semua login mati.
+  menyambungkan anak ke wali di transaksi yang sama dengan baris siswa. Tiap anak tetap punya akun `murid` (internal bernama
+  `anak_<hex>`), karena order dan riwayat terikat ke akun itu.
+  Aturan akses di `akun_ortu_layanan`; rute di `akun_ortu_http` dan `akun_ortu_kelola_http`; pendaftaran di `registration_ortu_http`.
+  `akun_ortu_ruang` memetakan `/orang-tua/anak/<id>/ruang/<rute lama>` ke router lama dengan identitas akun murid anak itu, setelah
+  memeriksa sambungan; tautan dan `Location` ditulis ulang di `web.py`. Karena itu modul pembelian tidak punya cabang orang tua.
+  `akun_ortu_gate.dikenal` mengatur teks publik (`akun_ortu_teks`).
+  Sakelar baru boleh dinyalakan setelah image yang mengenal peran ini menjadi image pemulihan: image lama menolak seluruh
+  `sandi.json` yang berisi `orang_tua`, jadi semua login mati.
   Sambungan hanya eksplisit, tidak pernah dari kecocokan nomor WhatsApp (nomor belum diverifikasi).
 
 Peta modul per fitur dan keputusan bertanggal ada di [konvensi dan modul rinci](arsitektur-rinci.md);
