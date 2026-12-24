@@ -82,7 +82,8 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
 lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh dipakai admin, guru pemilik keluarga
 (`siswa.pemilik`), ATAU guru dengan penugasan aktif atas anak itu (Private, kelompok Mini, ganti guru permanen; order
 aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Setelah ganti guru
-permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilangan akses dan anak hilang dari daftar Murid
+permanen, hanya guru hasil ganti terakhir yang memegang order, termasuk tugas anak itu (`guru_tugas_baca`, keputusan
+24 Des 2026); guru asal kehilangan akses dan anak hilang dari daftar Murid
 v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
 tanpa order) dengan profil `/guru/anak/<id>`. Sejak P8d, guru (bukan admin) yang membuka ruang kerja lama `/anak/<id>` dialihkan ke profil itu (tab Latihan & Diagnosis); guard akses sama, yang tidak berhak tetap 404 identik. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
 `siswa.pemilik` = guru), Perlu ditinjau (tugas menunggu periksa, laporan sesi belum dikirim, catatan akhir belum ditulis,

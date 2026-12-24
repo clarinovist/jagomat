@@ -166,5 +166,5 @@ def test_ganti_guru_admin_menautkan_tugas_ke_guru_baru_bukan_pengganti_izin(priv
         baru = tb.daftar_tertaut(kon, GURU_C, kini)
         asal = tb.daftar_tertaut(kon, GURU_A, kini)
         assert len(baru) == 1 and tb.anak_tertaut(kon, GURU_C, baru[0]["order_id"], kini) == baru[0]["siswa_id"]
-        assert [t["order_id"] for t in asal] == [baru[0]["order_id"]]   # guru penempatan tetap (tugas lama tetap bisa diperiksa)
+        assert asal == []   # keputusan Pemilik 24 Des 2026: guru lama tidak lagi memegang tugas anak itu
         assert tb.daftar_tertaut(kon, GURU_B, kini) == []

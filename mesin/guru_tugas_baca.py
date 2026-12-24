@@ -2,7 +2,8 @@
 
 Tertaut (keputusan Pemilik T3): order `kelas_order` yang statusnya AKTIF menurut `kelas_status` DAN masa aksesnya
 TERBUKTI belum berakhir (tanpa baris `kelas_akses` dianggap habis, fail-closed), dengan penempatan di kelompok Mini
-milik guru ATAU penempatan Private milik guru (`kelompok_id IS NULL`).
+milik guru ATAU penempatan Private milik guru (`kelompok_id IS NULL`). Sesudah admin mengganti guru, hanya guru hasil
+ganti TERAKHIR yang tertaut; guru asal tidak lagi (keputusan 24 Des 2026, aturan yang sama dengan `guru_murid_baca.murid_saya`).
 `siswa_id` selalu diturunkan dari order di server, tidak pernah dari form atau URL. Kepemilikan ditegakkan di SQL.
 
 Skor (`skor_ringkas`, `selesai_himpunan`) dibaca dari `latihan.db` lewat koneksi yang dibuka pemanggil. Hanya
@@ -58,42 +59,33 @@ def _id_sah(nilai) -> bool:
 
 # --- tautan guru -> anak -----------------------------------------------------------------------
 
-def _pertemuan_dialihkan(guru_akun: str) -> List[int]:
-    """Pertemuan Private yang dialihkan admin ke guru ini lewat "Ganti guru" (Penempatan Murid, cara ganti_guru).
-
-    Guru pengganti karena IZIN tidak termasuk (hanya mengajar satu sesi). Gagal baca DB jadwal private = kosong."""
-    import guru_izin
-    import jadwal_private_dasar as dsr
-    try:
-        tangan = guru_izin.penanganan()
-    except (dsr.GalatJadwalPrivate, OSError):
-        return []
-    return sorted(pid for pid, v in tangan.items() if v["cara"] == guru_izin.CARA_GANTI_GURU and v["guru_id"] == guru_akun)
+def _guru_ganti(kon) -> Optional[Dict[str, str]]:
+    """{order_id: guru hasil ganti guru terakhir}; None bila riwayatnya tak terbaca. Satu sumber dengan daftar Murid."""
+    import guru_murid_baca
+    return guru_murid_baca.guru_ganti_per_order(kon)
 
 
-def _kandidat_dialihkan(kon, guru_akun: str, order_id: Optional[str]) -> list:
-    """Penempatan Private yang SEBAGIAN pertemuannya dialihkan ke guru ini (tambahan; guru penempatan tetap tertaut)."""
-    pertemuan = _pertemuan_dialihkan(guru_akun)[:500]
-    if not pertemuan:
-        return []
-    sql = (_SQL_KANDIDAT_DASAR + " WHERE p.kelompok_id IS NULL AND o.siswa_id IS NOT NULL AND p.order_id IN "
-           "(SELECT DISTINCT order_id FROM jadwal_pertemuan WHERE order_id IS NOT NULL AND id IN (%s))"
-           % ",".join("?" * len(pertemuan)))
-    parameter = tuple(pertemuan)
-    if order_id is not None:
-        sql, parameter = sql + _SQL_SATU_ORDER, parameter + (order_id,)
-    return kon.execute(sql, parameter).fetchall()
+def _kandidat_ganti(kon, order_ids: List[str], order_id: Optional[str]) -> list:
+    """Penempatan Private yang kini dipegang guru ini karena ganti guru."""
+    dicari = [o for o in order_ids if order_id is None or o == order_id]
+    return [b for o in dicari for b in kon.execute(
+        _SQL_KANDIDAT_DASAR + " WHERE p.kelompok_id IS NULL AND o.siswa_id IS NOT NULL" + _SQL_SATU_ORDER, (o,)).fetchall()]
 
 
 def _kandidat(kon, guru_akun: str, order_id: Optional[str] = None) -> list:
-    """Penempatan yang bergguru `guru_akun` (Mini atau Private, atau Private hasil ganti guru admin), opsional hanya
-    satu order. Hanya SELECT. Satu baris per order."""
+    """Penempatan yang dipegang `guru_akun` (Mini, Private, atau Private hasil ganti guru), opsional hanya satu order.
+
+    Order yang gurunya sudah diganti hanya milik guru hasil ganti terakhir. Riwayat ganti guru tak terbaca = kosong
+    (pemegang order tidak bisa dipastikan). Hanya SELECT. Satu baris per order.
+    """
+    ganti = _guru_ganti(kon)
+    if ganti is None:
+        return []
     sql, parameter = _SQL_KANDIDAT, (guru_akun, guru_akun)
     if order_id is not None:
         sql, parameter = sql + _SQL_SATU_ORDER, parameter + (order_id,)
-    hasil = list(kon.execute(sql, parameter).fetchall())
-    ada = {b["order_id"] for b in hasil}
-    return hasil + [b for b in _kandidat_dialihkan(kon, guru_akun, order_id) if b["order_id"] not in ada]
+    asli = [b for b in kon.execute(sql, parameter).fetchall() if b["order_id"] not in ganti]
+    return asli + _kandidat_ganti(kon, sorted(o for o, guru in ganti.items() if guru == guru_akun), order_id)
 
 
 def _akses_habis(berakhir: Optional[str], waktu: str) -> bool:
