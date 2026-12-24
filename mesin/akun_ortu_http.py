@@ -26,6 +26,7 @@ import akun_siap_pages
 import auth
 import database
 import laju_masuk
+import nama_akun
 import pin_orang_tua_store
 import sessions
 import support_settings
@@ -41,7 +42,6 @@ PESAN_PERLU_SANDI = "Isi sandi akun Ayah/Bunda untuk mengganti PIN."
 PESAN_SANDI_SALAH = "Sandi belum cocok. PIN belum diganti."
 PESAN_LAJU = "Terlalu banyak percobaan. Coba lagi 15 menit lagi."
 
-_POLA_AKUN_INTERNAL = re.compile(r"anak_[0-9a-f]{24}")  # nama acak akun murid buatan `layanan._daftarkan_anak`
 _POLA_MULAI = re.compile(r"/orang-tua/anak/([^/]+)/mulai")
 _AWALAN_ANAK = halaman.RUTE_BERANDA + "/anak/"
 _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
@@ -52,7 +52,7 @@ _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 def akun_internal(pengguna: str) -> bool:
     """Akun murid bernama acak: namanya tidak boleh tampil ke anak."""
-    return _POLA_AKUN_INTERNAL.fullmatch(pengguna) is not None
+    return nama_akun.murid_internal(pengguna)
 
 
 def nama_tampil(kon, pengguna: str, siswa_id: int) -> str:
@@ -210,6 +210,14 @@ def _isian_pin_sah(data: dict, sudah_ada: bool) -> bool:
     return wajib <= set(data) <= wajib | {tambahan} and data.get("aksi", AKSI_MULAI) == AKSI_MULAI
 
 
+def _form_buat_basi(data: Optional[dict], sudah_ada: bool) -> bool:
+    """Form "Buat PIN" (tanpa kolom sandi) yang dikirim sesudah PIN ada, misalnya lewat tombol kembali.
+
+    Form ganti PIN selalu membawa kolom sandi, walau kosong, jadi tidak terkena.
+    """
+    return sudah_ada and data is not None and _isian_pin_sah(data, False)
+
+
 def _galat_pin(data: dict, sudah_ada: bool) -> str:
     if not pin_orang_tua_store.pin_sah(data["pin"]):
         return pin_orang_tua_store.PESAN_PIN_TIDAK_SAH
@@ -261,6 +269,8 @@ def _post_pin(penangan, principal) -> None:
     data = _baca_form(penangan)
     with database.buka() as kon:
         sudah_ada = ortu.ada_pin(kon, principal.id_akun)
+    if _form_buat_basi(data, sudah_ada):  # tidak menjalankan aksi apa pun: PIN, sesi, dan hitungan laju tetap
+        return _alihkan(penangan, halaman.RUTE_BERANDA)
     if data is None or not _isian_pin_sah(data, sudah_ada):
         return _tolak_isian(penangan)
     galat = _galat_pin(data, sudah_ada)

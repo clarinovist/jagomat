@@ -11,6 +11,7 @@ import html
 from typing import Mapping
 
 import guru_v2_shell as S
+import nama_akun
 
 P = S.P
 PESAN = {"wa-tersimpan": "Nomor WhatsApp tersimpan."}
@@ -64,7 +65,7 @@ def _kartu_sandi(data: Mapping) -> str:
 
 
 def _butir_anak(a: Mapping, profil_aktif: bool) -> str:
-    rinci = " · ".join(x for x in (a.get("kelas") or "", ("login %s" % a["login"]) if a.get("login") else "") if x)
+    rinci = " · ".join(x for x in (a.get("kelas") or "", ("login %s" % nama_akun.login_tampil(a["login"])) if a.get("login") else "") if x)
     tautan = ('<a class="%st %st-garis %st-kecil" href="/guru/anak/%d">Lihat di Murid</a>'
               % (P, P, P, int(a["siswa_id"]))) if profil_aktif else ""
     return '<li><span><b>%s</b><small>%s</small></span>%s</li>' % (_e(a["nama"]), _e(rinci), tautan)

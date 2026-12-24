@@ -13,6 +13,7 @@ import database
 import kontak_akun
 import learning_profile
 import learning_profile_ui
+import nama_akun as nama_akun_mod
 from templates import LEVEL_TINGKAT, label_kelas, tingkat_valid
 from teacher_pages import _halaman
 from account_browser import SKRIP_AKUN
@@ -147,8 +148,9 @@ def _baris_siswa(kon, s: dict, pengguna: str | None, peran: str) -> str:
     ).fetchone()["n"]
     login = _murid.akun_murid_dari_siswa(kon, s["id"])
     if login:
-        status = f'Login: {html.escape(login)}'
-        sandi = (
+        status = f'Login: {html.escape(nama_akun_mod.login_tampil(login))}'
+        # Akun internal: namanya tidak diketahui siapa pun, jadi sandi baru tidak berguna.
+        sandi = "" if nama_akun_mod.murid_internal(login) else (
             '<form method="post" action="/akun" class="akun-form-aksi akun-form-sandi">'
             '<input type="hidden" name="aksi" value="akun_murid_sandi">'
             f'<input type="hidden" name="nama" value="{html.escape(login)}">'
@@ -773,7 +775,7 @@ def proses_akun(
         # seluruh aplikasi mengasumsikan satu akun satu anak.
         login_lama = _murid.akun_murid_dari_siswa(kon, siswa_id)
         if login_lama:
-            return "", f"{nama_siswa} sudah punya akun masuk ({login_lama})."
+            return "", f"{nama_siswa} sudah punya akun masuk ({nama_akun_mod.login_tampil(login_lama)})."
 
         if not nama_akun:
             nama_akun = nama_siswa

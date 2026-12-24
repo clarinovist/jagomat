@@ -2,12 +2,18 @@
 from __future__ import annotations
 
 import html
+import logging
 import secrets
+import sqlite3
 
 import admin_bulk
 import admin_security
 import auth
+import database
+import nama_akun
 from admin_contracts import AKSI_CABUT_SESI, AKSI_RESET_SANDI
+
+_log = logging.getLogger(__name__)
 
 
 def _e(nilai):
@@ -16,6 +22,22 @@ def _e(nilai):
 
 def _hidden(nama, nilai):
     return '<input type="hidden" name="%s" value="%s">' % (_e(nama), _e(nilai))
+
+
+def _panggilan(daftar) -> dict:
+    """{id_akun: nama panggilan anak} untuk akun murid internal di `daftar`. Galat baca = {} (label memakai ekor id)."""
+    internal = {a['id_akun']: a.get('siswa_id') for a in daftar if nama_akun.murid_internal(a.get('pengguna'))}
+    ids = sorted({s for s in internal.values() if type(s) is int})
+    if not ids:
+        return {}
+    try:
+        with database.buka() as kon:
+            nama = dict(tuple(b) for b in kon.execute(
+                'SELECT id, nama FROM siswa WHERE id IN (%s)' % ','.join('?' * len(ids)), ids))
+    except (sqlite3.Error, ValueError, OSError) as galat:
+        _log.warning('nama panggilan anak tidak terbaca: %s', type(galat).__name__)
+        return {}
+    return {id_akun: nama[sid] for id_akun, sid in internal.items() if nama.get(sid)}
 
 
 def _snapshot(akun):
@@ -56,10 +78,12 @@ def _render(penangan, principal, *, peran, pilihan, cari='', halaman=1, aksi='')
     token_halaman = admin_security.buat_tinjauan(akun, sesi, 'bulk_page',
         {'pilihan': [_snapshot(a) for a in daftar], 'target_peran': peran})
     dasar = _hidden('pilihan', token) + _hidden('csrf', H._csrf(akun, sesi))
+    panggilan = _panggilan(semua)
+    label = {a['id_akun']: nama_akun.label_akun(a, panggilan.get(a['id_akun'], '')) for a in semua}
     opsi = ''.join('<label><input type="checkbox" name="target" value="%s"> %s</label>'
-                   % (_e(a['id_akun']), _e(a['pengguna'])) for a in daftar)
+                   % (_e(a['id_akun']), _e(label[a['id_akun']])) for a in daftar)
     dipilih = ''.join('<label><input type="checkbox" name="hapus" value="%s"> %s%s</label>' % (
-        _e(x[0]), _e(indeks[x[0]]['pengguna'] if x[0] in indeks else x[0]),
+        _e(x[0]), _e(label.get(x[0], x[0])),
         ' — berubah, tinjau ulang' if x[0] not in indeks or _snapshot(indeks[x[0]]) != x else '',
     ) for x in pilihan)
     isi = (

@@ -11,7 +11,9 @@ import urllib.parse
 
 import akun_ortu_http
 import attachments as lampiran_mod
+import auth
 import database
+import sessions
 from support_pages import halaman_pesan_murid as _halaman
 
 PESAN_SESI_HABIS = ("Sesi kamu sudah habis atau akun lain masuk di perangkat ini. "
@@ -32,16 +34,20 @@ def alamat_masuk_murid(penangan) -> str:
     Anak yang belum pernah masuk (tanpa kuki/Basic) cukup melihat form /masuk polos;
     kredensial yang ada tetapi tidak sah untuk murid (kedaluwarsa, akun lain, peran
     bukan murid) tetap diberi tahu alasannya. Status dan palang tidak berubah.
+
+    Sesi orang tua yang masih sah (tombol kembali sesudah PIN) diarahkan ke halamannya sendiri, bukan "sesi habis".
     """
-    if not penangan._ambil_token() and not penangan.headers.get("Authorization"):
+    token = penangan._ambil_token()
+    if not token and not penangan.headers.get("Authorization"):
         return "/masuk"
+    principal = sessions.ambil_principal(token) if token else None
+    if principal is not None and principal.peran == auth.PERAN_ORANG_TUA:
+        return akun_ortu_http.halaman.RUTE_BERANDA
     return "/masuk?" + urllib.parse.urlencode({"galat": PESAN_SESI_HABIS})
 
 
 def _id_akun(pengguna: str):
     """`id_akun` akun murid ini (None bila akun warisan tanpa id)."""
-    import auth
-
     akun = auth.cari_akun(pengguna)
     return None if akun is None else akun.get("id_akun")
 

@@ -342,7 +342,7 @@ def test_ganti_pin_wajib_sandi(server, keluarga):
     _, isi, _ = minta(server, "/orang-tua/pin", token=token)
     assert "Ganti PIN" in isi and 'name="sandi"' in isi and "Simpan, mulai cek" not in isi
     baru = {"pin": PIN_BARU, "pin_ulang": PIN_BARU}
-    assert "Isi sandi akun" in minta(server, "/orang-tua/pin", token=token, data=baru)[1]
+    assert "Isi sandi akun" in minta(server, "/orang-tua/pin", token=token, data={**baru, "sandi": ""})[1]
     _, isi, _ = minta(server, "/orang-tua/pin", token=token, data={**baru, "sandi": SANDI_SALAH})
     assert "Sandi belum cocok" in isi and SANDI_SALAH not in isi and PIN_BARU not in isi
     assert pin_cocok(keluarga, PIN)

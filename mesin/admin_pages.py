@@ -477,11 +477,13 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
     ) or '<tr><td colspan="4" class="admin-kosong">Belum ada sesi.</td></tr>'
     if tindakan is None:
         if siswa.login_id:
-            login = (
+            setel = "" if nama_akun_mod.murid_internal(siswa.login_pengguna) else (
                 '<a class="admin-tautan" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">Reset sandi login</a>'
+                % _e(siswa.login_id))
+            login = setel + (
                 '<a class="admin-tautan" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">Keluarkan perangkat</a>'
                 '<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Hapus login</a>'
-                % (_e(siswa.login_id), _e(siswa.login_id), _e(siswa.login_id))
+                % (_e(siswa.login_id), _e(siswa.login_id))
             )
         else:
             login = '<a class="admin-tautan" href="/admin/tinjau?aksi=student_login_create&amp;id=%d">Buat login murid</a>' % siswa.id
@@ -503,7 +505,7 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
         % (
             _e(siswa.nama), siswa.id, _e(label_kelas_sekolah(siswa.kelas_sekolah)), _e(siswa.tingkat),
             _e(siswa.pemilik or "Pemilik kosong"),
-            _e(siswa.login_pengguna or "Belum ada login eksplisit"),
+            _e(nama_akun_mod.login_tampil(siswa.login_pengguna) or "Belum ada login eksplisit"),
             siswa.jumlah_sesi, _badge_status(siswa.status), siswa.id, siswa.id,
         )
         + _judul_tindakan_kelas(tindakan)

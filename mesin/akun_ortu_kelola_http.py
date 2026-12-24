@@ -32,6 +32,7 @@ import kontak_akun
 import laju_masuk
 import learning_profile_ui
 import lembaga_store
+import nama_akun
 import registration_anak_http as daftar_anak
 import registration_ortu_http as daftar_ortu
 import sessions
@@ -62,7 +63,7 @@ PESAN_SANDI_BARU_PANJANG = "Sandi baru maksimal %d karakter." % daftar_ortu.SAND
 PESAN_ULANGAN = "Ulangan sandi baru belum sama."
 
 # Nama yang dibuat sistem: akun murid internal dan akun orang tua.
-_POLA_NAMA_SISTEM = re.compile(r"anak_[0-9a-f]{24}|ortu_[0-9a-f]+")
+_POLA_NAMA_SISTEM = re.compile(nama_akun.POLA_MURID_INTERNAL + r"|ortu_[0-9a-f]+")
 _POLA_LOGIN = re.compile(r"/orang-tua/anak/([^/]+)/login")
 _GAGAL_SIMPAN = (admin_registration.RegistrasiBelumSelesai, admin_store.StoreBelumSiap, auth.AkunTakTerbaca,
                  sqlite3.Error, OSError)

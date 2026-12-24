@@ -575,7 +575,7 @@ def _render_get(penangan, principal, query):
                     except (sqlite3.Error, OSError, ValueError):
                         akun_murid = None
                     akun_ids = tuple(x for x in (akun_murid, detail.siswa.login_id) if x)
-                    nama_akun = {a.get("id_akun"): a.get("pengguna") for a in akun_mentah
+                    nama_akun = {a.get("id_akun"): nama_akun_mod.label_akun(a) for a in akun_mentah
                                  if a.get("id_akun") and a.get("pengguna")}
                     riwayat = admin_anak_riwayat.baca(
                         _path_admin(), detail.siswa.id, akun_ids, nama_akun=nama_akun)
@@ -912,7 +912,7 @@ def _render_tinjauan(penangan, principal, query):
             {"target_id": target["id_akun"], "target_revisi": auth.revisi_auth(target), "target_peran": target["peran"], "section": "keluarga" if target["peran"] == "guru" else "siswa"},
         )
         tindakan = admin_pages.form_tindakan_akun(
-            target["pengguna"], target["peran"], csrf, {aksi: token},
+            nama_akun_mod.label_akun(target), target["peran"], csrf, {aksi: token},
             kembali="/admin?section=siswa",
         )
         with database.buka() as kon:
@@ -1335,7 +1335,7 @@ def _post_akun(penangan, principal, data):
             return _kirim_akses(principal, penangan, "guru", isi, judul="Sandi diganti")
         if hasil.credential_sekali is not None and meta.get("target_peran") == "murid":
             target = _target_akun(meta["target_id"])
-            alias = target["pengguna"] if target else "Akun"
+            alias = nama_akun_mod.label_akun(target) if target else "Akun"
             kembali = _kembali_login_murid(target.get("siswa_id") if target else None)
             isi = admin_akses_dialog.latar("Sandi login %s sudah diganti." % alias, kembali)
             isi += admin_akses_dialog.render_sandi_baru(
@@ -1557,7 +1557,7 @@ def tampilkan_batch(penangan, principal, batch_id, hasil=()):
         {"batch_id": batch_id, **({"item_ids": item_serah} if aksi == 'handover' else {})},
         operasi_id=batch.kelompok_aktif_id if aksi == 'process' else None,
     ) for aksi in ("process", "stop", "handover")}
-    aliases = {a['id_akun']: a['pengguna'] for a in auth.muat_akun()}
+    aliases = {a['id_akun']: nama_akun_mod.label_akun(a) for a in auth.muat_akun()}
     isi = admin_pages.render_bulk_batch(batch, hasil, _csrf(akun, sesi), tokens, aliases)
     # Perubahan cookie selama query/render juga membuang credential response.
     _identitas_bulk_hidup(penangan, principal)

@@ -7,11 +7,15 @@ Id akun (`akun_` + 32 hex) tidak bermakna bagi pengelola. Modul ini menggantinya
 - nilai lain (nama lama, "Tidak tercatat", "admin") -> apa adanya.
 
 sandi.json tak terbaca = peta kosong (halaman tetap tampil dengan id singkat), bukan galat: nama hanya kosmetik.
+
+Akun murid internal (`anak_<24 heks>`, dibuat untuk anak di akun orang tua) namanya acak dan tidak boleh tampil di
+halaman mana pun (audit 24 Des 2026, L2): pakai `login_tampil` atau `label_akun`.
 """
 from __future__ import annotations
 
 import html
 import logging
+import re
 from typing import Mapping, Optional
 
 import auth
@@ -22,6 +26,31 @@ PANJANG_ID_SINGKAT = 13  # 'akun_' + 8 hex, sama dengan _PANJANG_AKUN_SINGKAT di
 COPY_AKUN_TERHAPUS = "Akun terhapus (%s)"
 AWALAN_TOMBSTONE = "keluarga_dihapus_"  # sama dengan guru_status.AWALAN_TOMBSTONE (guru_status tak diimpor: cegah siklus)
 
+POLA_MURID_INTERNAL = r"anak_[0-9a-f]{24}"  # nama acak buatan `akun_ortu_layanan`
+TEKS_LEWAT_ORTU = "lewat akun orang tua"
+PANJANG_EKOR_ID = 4  # pembeda beberapa akun internal dalam satu daftar
+
+
+def murid_internal(pengguna) -> bool:
+    return re.fullmatch(POLA_MURID_INTERNAL, str(pengguna or "")) is not None
+
+
+def login_tampil(pengguna: str) -> str:
+    """Nama login apa adanya; akun murid internal = `TEKS_LEWAT_ORTU`."""
+    return TEKS_LEWAT_ORTU if murid_internal(pengguna) else pengguna
+
+
+def label_akun(akun: Mapping, panggilan: str = "") -> str:
+    """Sebutan satu entri akun yang harus bisa dibedakan: nama login, atau untuk akun internal nama panggilan anak
+    (bila diberikan) beserta ekor id akun."""
+    pengguna = str(akun.get("pengguna", ""))
+    if not murid_internal(pengguna):
+        return pengguna
+    ekor = str(akun.get("id_akun", ""))[-PANJANG_EKOR_ID:]
+    if panggilan:
+        return "%s · %s · %s" % (panggilan, TEKS_LEWAT_ORTU, ekor)
+    return "Anak %s · %s" % (TEKS_LEWAT_ORTU, ekor)
+
 
 def peta() -> dict:
     """id_akun -> nama login untuk semua peran; tombstone hapus keluarga dilewati. Galat baca = {}."""
@@ -31,7 +60,7 @@ def peta() -> dict:
         _log.warning("nama akun tidak terbaca: %s", type(galat).__name__)
         return {}
     return {
-        akun["id_akun"]: str(akun.get("pengguna", ""))
+        akun["id_akun"]: label_akun(akun)
         for akun in akun_semua
         if akun.get("id_akun") and str(akun.get("pengguna", "")).strip()
         and not str(akun.get("pengguna", "")).startswith(AWALAN_TOMBSTONE)

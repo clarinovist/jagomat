@@ -17,6 +17,7 @@ from admin_anak_belajar_pages import daftar_terakhir, kartu_belajar
 from admin_komponen import e, hidden_filter, lipat_aksi, pager
 from learning_profile import label_kelas_sekolah
 import kontak_nama
+import nama_akun
 
 TAB = (
     ("ringkasan", "Ringkasan"),
@@ -723,16 +724,18 @@ def _masuk_terakhir_teks(perangkat) -> str:
     return _tanggal_epoch(int(perangkat.masuk_terakhir))
 
 
-def _aksi_login(login_id, form_keluarkan: str) -> str:
-    """Keluarkan perangkat sebagai formulir langsung; tanpa formulir tetap tautan ke halaman tinjau."""
+def _aksi_login(login_id, form_keluarkan: str, internal: bool = False) -> str:
+    """Keluarkan perangkat sebagai formulir langsung; tanpa formulir tetap tautan ke halaman tinjau. Akun internal
+    tanpa tautan setel ulang sandi (namanya tidak diketahui siapa pun)."""
     if form_keluarkan:
         return form_keluarkan
-    return (
-        '<div class="admin-aksi-baca">'
+    setel = "" if internal else (
         '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">'
-        'Setel ulang sandi…</a>'
+        'Setel ulang sandi…</a>' % e(login_id))
+    return (
+        '<div class="admin-aksi-baca">%s'
         '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
-        'Keluarkan perangkat…</a></div>' % (e(login_id), e(login_id))
+        'Keluarkan perangkat…</a></div>' % (setel, e(login_id))
     )
 
 
@@ -744,14 +747,16 @@ def _login(data: B.DetailAnak, form_keluarkan: str, boleh_aksi: bool, form_sandi
             isi += ('<div class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=student_login_create&amp;id=%d"'
                     '>Buat login murid</a></div>' % anak.id)
         return _kartu("Login anak", isi)
+    internal = nama_akun.murid_internal(anak.login_pengguna)
+    nama_login = e(nama_akun.TEKS_LEWAT_ORTU) if internal else "<code>%s</code>" % e(anak.login_pengguna)
     isi = (
-        '<dl class="admin-rincian"><dt>Login anak</dt><dd><code>%s</code></dd>'
+        '<dl class="admin-rincian"><dt>Login anak</dt><dd>%s</dd>'
         '<dt>Perangkat aktif</dt><dd>%s</dd><dt>Masuk terakhir</dt><dd>%s</dd></dl>'
-        % (e(anak.login_pengguna), e(_perangkat_teks(data.perangkat)), e(_masuk_terakhir_teks(data.perangkat)))
+        % (nama_login, e(_perangkat_teks(data.perangkat)), e(_masuk_terakhir_teks(data.perangkat)))
     )
     if boleh_aksi and anak.login_id:
-        isi += _aksi_login(anak.login_id, form_keluarkan)
-        if form_sandi:
+        isi += _aksi_login(anak.login_id, form_keluarkan, internal)
+        if form_sandi and not internal:
             isi += lipat_aksi("Setel ulang sandi…", admin_pola.KELAS_TOMBOL_BARIS, form_sandi)
     return _kartu("Login anak", isi)
 
