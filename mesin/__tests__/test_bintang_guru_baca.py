@@ -142,8 +142,10 @@ def test_fitur_izin_mati_izin_tidak_tersedia_bukan_nol(siap, monkeypatch):
 def test_berkas_izin_rusak_izin_tidak_tersedia_dan_dicatat(siap, tmp_path):
     (tmp_path / "jadwal-private.db").write_bytes(b"bukan sqlite " * 50)
     hasil = _baca(siap)
-    assert hasil.gagal == (R.SUMBER_IZIN,)
-    assert hasil.metrik[GURU_A].izin is None and hasil.metrik[GURU_A].pengganti == (0, 0)
+    # Berkas yang sama memuat riwayat ganti guru, jadi pemegang murid (metrik lanjut) juga tidak bisa dipastikan.
+    assert hasil.gagal == (R.SUMBER_IZIN, R.SUMBER_LANJUT)
+    assert hasil.metrik[GURU_A].izin is None and hasil.metrik[GURU_A].lanjut is None
+    assert hasil.metrik[GURU_A].pengganti == (0, 0)
 
 
 # --- mau jadi pengganti ----------------------------------------------------------------------------------

@@ -7,8 +7,8 @@ Hanya hal yang sungguh punya sumber data yang diisi (keputusan Pemilik lewat ork
 - mau jadi pengganti: `pengganti_tawaran` (diterima / ditanggapi). Hanya bila sakelar kelas pengganti hidup.
 - murid lanjut paket: anak yang paket Private/Mini-nya berakhir dalam bulan dan SUDAH bisa dinilai (sudah punya akses
   paket sejenis berikutnya yang mulai paling lambat 7 hari setelah berakhir, atau jendela 7 hari itu sudah lewat), dibagi
-  menurut guru penempatan anak itu SAAT INI (penempatan order lama dihapus saat perpanjangan, jadi guru lama yang sudah
-  diganti tidak lagi tercatat; keterbatasan yang diterima).
+  menurut pemegang anak itu SAAT INI (guru penempatan, atau hasil ganti guru untuk Private; penempatan order lama dihapus
+  saat perpanjangan, jadi guru lama yang sudah diganti tidak lagi tercatat; keterbatasan yang diterima).
 - hadir, laporan tepat waktu, keluhan: sumbernya belum ada (hadir sesi mencatat kehadiran ANAK; laporan sesi tanpa waktu
   kirim; keluhan tanpa penyimpanan), jadi TIDAK diisi tebakan.
 
@@ -26,6 +26,7 @@ import admin_store_core
 import bintang_guru as B
 import guru_izin
 import guru_izin_aturan
+import guru_murid_baca
 import guru_pengganti_tawar as tawar
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
@@ -56,9 +57,11 @@ _SQL_UBAH = (
 # Akses yang berakhir dalam jendela; `lanjut` = ada akses lain paket sama milik anak yang sama, berakhir lebih akhir dan
 # mulai paling lambat HARI_JENDELA_LANJUT hari setelah akses ini berakhir. Guru = guru kelompok (Mini) atau guru penempatan
 # ANAK itu saat ini: satu anak hanya punya satu penempatan, dan penempatan order lama DIHAPUS saat perpanjangan ditempatkan
-# (`jadwal_store._pensiunkan_penempatan_lama`), jadi penempatan per order tidak bisa dipakai.
+# (`jadwal_store._pensiunkan_penempatan_lama`), jadi penempatan per order tidak bisa dipakai. Untuk Private, `order_id` dan
+# `kelompok_id` penempatan dipakai pemanggil untuk menimpa guru dengan hasil ganti guru order itu.
 _SQL_LANJUT = (
-    "SELECT COALESCE(k.guru_id, p.guru_id) AS guru_id, a.berakhir AS berakhir, EXISTS("
+    "SELECT COALESCE(k.guru_id, p.guru_id) AS guru_id, p.order_id AS order_id, p.kelompok_id AS kelompok_id, "
+    "a.berakhir AS berakhir, EXISTS("
     "SELECT 1 FROM kelas_akses b JOIN kelas_order ob ON ob.id = b.order_id WHERE b.siswa_id = a.siswa_id "
     "AND b.order_id <> a.order_id AND ob.paket = oa.paket AND b.berakhir > a.berakhir "
     "AND b.mulai <= strftime('%Y-%m-%dT%H:%M:%S', a.berakhir, '+" + str(HARI_JENDELA_LANJUT) + " days')) AS lanjut "
@@ -110,13 +113,24 @@ def _baca_izin(bulan: Bulan) -> Tuple[Dict[str, int], Dict[str, int]]:
     return dsr.dengan_baca(None, _f, ({}, {}))
 
 
+def _pemegang_order(kon) -> Dict[str, str]:
+    """{order_id: guru hasil ganti guru}; riwayat tak terbaca = ValueError (metrik lanjut tidak tersedia)."""
+    ganti = guru_murid_baca.guru_ganti_per_order(kon)
+    if ganti is None:
+        raise ValueError("riwayat ganti guru tidak terbaca")
+    return ganti
+
+
 def _baca_lanjut(bulan: Bulan, kini: str, path_admin) -> Dict[str, Tuple[int, int]]:
     """{id guru: (lanjut, bisa dinilai)}; anak yang belum lanjut tapi jendelanya belum lewat belum dinilai."""
     batas = _baku(datetime.strptime(kini[:19], FORMAT_BAKU).replace(tzinfo=timezone.utc)
                   - timedelta(days=HARI_JENDELA_LANJUT))
     hasil: Dict[str, Tuple[int, int]] = {}
     with kelas_store.buka(path_admin) as kon:
-        for guru_id, berakhir, lanjut in kon.execute(_SQL_LANJUT, (bulan.awal_utc, kini[:19])):
+        pemegang = _pemegang_order(kon)
+        for guru_id, order_id, kelompok_id, berakhir, lanjut in kon.execute(_SQL_LANJUT, (bulan.awal_utc, kini[:19])):
+            if kelompok_id is None:
+                guru_id = pemegang.get(order_id, guru_id)
             if not lanjut and berakhir > batas:
                 continue
             ya, total = hasil.get(guru_id, (0, 0))

@@ -176,7 +176,7 @@ def _bagian_izin(penangan, principal, guru_map, hari_ini: date, ubah=()) -> Tupl
         return "", 0, 0, ""
     izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
     if not gpt.aktif():
-        n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
+        n_sesi = sum(1 for x in izin_view["terdampak"] if pengganti_cek.perlu_penanganan(x["status"], x["izin"]))
         return _izin_html(izin_view, guru_map), len(izin_view["menunggu"]), n_sesi, ""
     n_sesi = sum(1 for x in izin_view["terdampak"] if x["perlu"])
     n_izin = len(izin_view["menunggu"])
@@ -394,9 +394,11 @@ def _baris_terdampak(item, guru_map) -> str:
     aksi_html = (_form(item["token_ganti"], AKSI_PENGGANTI, pilih, COPY_TOMBOL_PENGGANTI) if item["calon"] else pilih) + \
         _form(item["token_ulang"], AKSI_ULANG, "", "Jadwal ulang dengan orang tua", sekunder=True)
     jenis = "Mini Class" if item.get("kelompok_id") else "Private"
+    perlu = pengganti_cek.perlu_penanganan(item["status"], item["izin"])
+    teks = _status_teks(None if perlu else item["status"], guru_map)
     return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
         _e(guru_map.get(item["izin"].guru_id, "Guru")), _e(waktu_wib(item["mulai"])), _e(jenis),
-        _e(_status_teks(item["status"], guru_map)), aksi_html)
+        _e(teks), aksi_html)
 
 
 def _izin_html(view, guru_map) -> str:

@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Dict, Iterable, List, Mapping, Optional, Set, Tuple
+from typing import AbstractSet, Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
 
 import admin_store
 import admin_store_core
@@ -71,8 +71,9 @@ def hitung_laporan_belum(sesi: Iterable[dict], awal: str, terkirim: Set[Tuple[st
 
 
 def hitung_izin_tanpa_pengganti(sesi: Iterable[dict], izin_setuju: Mapping[str, object],
-                                penanganan: Mapping[int, dict]) -> int:
-    return sum(1 for s in sesi if _butuh_pengganti(s, izin_setuju, penanganan))
+                                penanganan: Mapping[int, dict], dipegang: AbstractSet[int] = frozenset()) -> int:
+    """`dipegang` = id pertemuan yang dipegang guru ini lewat ganti guru (bukan pengganti satu sesi)."""
+    return sum(1 for s in sesi if _butuh_pengganti(s, izin_setuju, penanganan, dipegang))
 
 
 def _baca(guru_id: str, kini: str) -> RingkasPekan:
@@ -86,18 +87,24 @@ def _baca(guru_id: str, kini: str) -> RingkasPekan:
     izin_pekan = _izin_setuju_sejak(guru_id, senin)
     izin_mendatang = {tgl: i for tgl, i in izin_pekan.items() if tgl >= hari.isoformat()}
     penanganan = guru_izin.penanganan()
-    pekan = _pertemuan_pekan(sesi, awal_pekan, akhir_pekan, izin_pekan, penanganan)
+    dipegang = _dipegang_lewat_ganti(guru_id)
+    pekan = _pertemuan_pekan(sesi, awal_pekan, akhir_pekan, izin_pekan, penanganan, dipegang)
     return RingkasPekan(
         pertemuan_pekan_ini=hitung_pertemuan_pekan(sesi, awal_pekan, akhir_pekan),
         laporan_belum_dikirim=hitung_laporan_belum(sesi, awal_lapor, _pertemuan_terkirim(awal_lapor)),
-        izin_tanpa_pengganti=hitung_izin_tanpa_pengganti(sesi, izin_mendatang, penanganan),
+        izin_tanpa_pengganti=hitung_izin_tanpa_pengganti(sesi, izin_mendatang, penanganan, dipegang),
         pertemuan=pekan,
         izin_pekan_ini=sum(1 for p in pekan if p.izin),
     )
 
 
+def _dipegang_lewat_ganti(guru_id: str) -> FrozenSet[int]:
+    """Pertemuan yang pemegangnya guru ini karena ganti guru (kalender menandainya `pengganti`)."""
+    return frozenset(pid for pid, (_, guru) in guru_izin.ganti_guru_terbaru().items() if guru == guru_id)
+
+
 def _pertemuan_pekan(sesi: List[dict], awal: str, akhir: str, izin_setuju: Mapping[str, object],
-                     penanganan: Mapping[int, dict]) -> Tuple[PertemuanPekan, ...]:
+                     penanganan: Mapping[int, dict], dipegang: AbstractSet[int]) -> Tuple[PertemuanPekan, ...]:
     """Pertemuan minggu berjalan (WIB) untuk tabel detail guru; urutan waktu dari pembaca kalender."""
     return tuple(
         PertemuanPekan(
@@ -105,7 +112,7 @@ def _pertemuan_pekan(sesi: List[dict], awal: str, akhir: str, izin_setuju: Mappi
             judul=s["judul"],
             status=s["status"],
             izin=kalender.ke_wib(s["mulai"]).date().isoformat() in izin_setuju,
-            butuh_pengganti=_butuh_pengganti(s, izin_setuju, penanganan),
+            butuh_pengganti=_butuh_pengganti(s, izin_setuju, penanganan, dipegang),
         )
         for s in sesi if awal <= s["mulai"] < akhir
     )
@@ -139,8 +146,9 @@ def _laporan_belum(s: dict, awal: str, terkirim: Set[Tuple[str, str]]) -> bool:
     return kunci is not None and (kunci, s["mulai"]) not in terkirim
 
 
-def _butuh_pengganti(s: dict, izin_setuju: Mapping[str, object], penanganan: Mapping[int, dict]) -> bool:
-    if s["status"] == STATUS_DIBATALKAN or s["pengganti"]:
+def _butuh_pengganti(s: dict, izin_setuju: Mapping[str, object], penanganan: Mapping[int, dict],
+                     dipegang: AbstractSet[int]) -> bool:
+    if s["status"] == STATUS_DIBATALKAN or (s["pengganti"] and s["id"] not in dipegang):
         return False
     izin = izin_setuju.get(kalender.ke_wib(s["mulai"]).date().isoformat())
     return izin is not None and pengganti_cek.perlu_penanganan(penanganan.get(s["id"]), izin)

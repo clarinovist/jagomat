@@ -415,25 +415,23 @@ def semua_tawaran(*, path=None) -> List[dict]:
 
 
 def calon_pengganti(kon_jadwal, pertemuan_id: int, guru_asal: str, kini: str) -> List[dict]:
-    """Daftar calon pengganti: guru aktif selain `guru_asal`, tidak punya sesi beririsan, urut beban teringan."""
+    """Daftar calon pengganti: guru aktif selain `guru_asal`, tidak punya sesi beririsan, urut beban teringan.
+    Sesi tiap guru menurut guru efektif (`kapasitas_baca`)."""
+    import kapasitas_baca as kb
     baris = kon_jadwal.execute("SELECT mulai, menit FROM jadwal_pertemuan WHERE id=?", (pertemuan_id,)).fetchone()
     if baris is None:
         return []
     mulai, menit = baris["mulai"], int(baris["menit"])
     selesai = (datetime.strptime(mulai, "%Y-%m-%dT%H:%M:%S") + timedelta(minutes=menit)).strftime("%Y-%m-%dT%H:%M:%S")
 
+    semua = kb.sesi_semua(kon_jadwal)
     calon = []
     for a in auth.muat_akun():
         gid = a.get("id_akun")
         if a.get("peran") != "guru" or a.get("dinonaktifkan") or not gid or gid == guru_asal:
             continue
         # Cek bentrok sesi aktif guru pada jam yang sama
-        semua_sesi = kon_jadwal.execute(
-            "SELECT s.mulai, s.menit FROM jadwal_pertemuan s LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
-            "LEFT JOIN jadwal_penempatan p ON p.order_id=s.order_id "
-            "WHERE (k.guru_id=? OR (p.guru_id=? AND p.kelompok_id IS NULL)) AND s.dibatalkan=0",
-            (gid, gid),
-        ).fetchall()
+        semua_sesi = [s for s in semua if s["guru"] == gid]
         bentrok = False
         beban = len(semua_sesi)
         for s in semua_sesi:

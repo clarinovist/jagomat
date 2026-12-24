@@ -37,22 +37,24 @@ def jam_mendadak() -> int:
 
 
 def terdampak(izin_list, sesi: List[dict], tangan: Mapping[int, dict]) -> List[dict]:
-    """Pertemuan milik guru asal yang izinnya disetujui, di tanggal izin, plus penanganannya (None = belum)."""
+    """Pertemuan yang dipegang guru yang izinnya disetujui (termasuk hasil ganti guru), di tanggal izin, plus
+    penanganannya (None = belum)."""
     per = {(i.guru_id, i.tanggal): i for i in izin_list}
     hasil = []
     for s in sesi:
-        izin = per.get((s["guru_asal"], jd.tanggal_wib(s["mulai"]).isoformat()))
+        izin = per.get((s["pemegang"], jd.tanggal_wib(s["mulai"]).isoformat()))
         if izin is not None:
             hasil.append({**s, "izin": izin, "status": tangan.get(s["id"])})
     return hasil
 
 
 def perlu_penanganan(status, izin) -> bool:
-    """True bila pertemuan terdampak belum ditangani. Pengganti yang dipulihkan ke guru asal (tawaran dibatalkan)
-    dihitung belum ditangani lagi; jadwal ulang dan pengganti lain dihitung sudah."""
+    """True bila pertemuan terdampak belum ditangani. Baris bergurukan guru yang izin (pengganti yang dipulihkan
+    karena tawaran dibatalkan, atau ganti guru yang membuatnya jadi pemegang) dihitung belum ditangani; jadwal ulang
+    dan guru lain dihitung sudah."""
     if status is None:
         return True
-    return status["cara"] == guru_izin.CARA_PENGGANTI and status["guru_id"] == izin.guru_id
+    return status["cara"] in guru_izin.CARA_BERGURU and status["guru_id"] == izin.guru_id
 
 
 def item_terdampak(pertemuan_id, izin_id, *, path_izin=None) -> Tuple[dict, kapasitas.Peta]:

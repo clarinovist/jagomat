@@ -49,7 +49,8 @@ class _Izin:
     ({"cara": guru_izin.CARA_PENGGANTI, "guru_id": _Izin.guru_id}, True),        # tawaran dibatalkan: pulih ke guru asal
     ({"cara": guru_izin.CARA_PENGGANTI, "guru_id": "akun_" + "b" * 32}, False),
     ({"cara": guru_izin.CARA_JADWAL_ULANG, "guru_id": None}, False),
-    ({"cara": guru_izin.CARA_GANTI_GURU, "guru_id": _Izin.guru_id}, False),
+    ({"cara": guru_izin.CARA_GANTI_GURU, "guru_id": _Izin.guru_id}, True),       # pemegang hasil ganti guru yang izin
+    ({"cara": guru_izin.CARA_GANTI_GURU, "guru_id": "akun_" + "b" * 32}, False),
 ])
 def test_perlu_penanganan(status, perlu):
     assert pengganti_cek.perlu_penanganan(status, _Izin()) is perlu

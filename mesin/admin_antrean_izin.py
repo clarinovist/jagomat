@@ -16,7 +16,6 @@ import guru_izin_aturan
 import guru_jadwal_tetap_aturan
 import guru_jadwal_tetap_dasar as tetap
 import guru_pengganti_tawar as gpt
-import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import kapasitas_baca as kb
 import pengganti_cek
@@ -56,12 +55,8 @@ def _hitung_izin_tanpa_pengganti(sekarang: float) -> int:
         return 0
     akhir = max(date.fromisoformat(izin.tanggal) for izin in disetujui) + timedelta(days=1)
     _peta, _guru_map, sesi = kb.baca(hari, akhir)
-    ditangani = guru_izin.penanganan()
-    pasangan = {(izin.guru_id, izin.tanggal) for izin in disetujui}
-    return sum(
-        1 for s in sesi
-        if (s["guru_asal"], jd.tanggal_wib(s["mulai"]).isoformat()) in pasangan and s["id"] not in ditangani
-    )
+    terdampak = pengganti_cek.terdampak(disetujui, sesi, guru_izin.penanganan())
+    return sum(1 for s in terdampak if pengganti_cek.perlu_penanganan(s["status"], s["izin"]))
 
 
 def _tawaran_menunggu() -> list:

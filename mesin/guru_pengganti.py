@@ -25,16 +25,20 @@ _SQL_ASAL = ("SELECT COALESCE(k.guru_id, p.guru_id) FROM jadwal_pertemuan s "
 
 
 def peta() -> Dict[int, str]:
-    """{pertemuan_id: guru efektif}. Pengganti karena izin hanya saat sakelar izin hidup; ganti guru oleh admin
-    (Penempatan Murid) selalu berlaku."""
+    """{pertemuan_id: guru efektif}. Dasarnya guru hasil ganti guru admin (Penempatan Murid) terbaru, yang selalu
+    berlaku; ditimpa pengganti izin bila itu penanganan terbaru dan sakelar izin hidup. Jadwal ulang atau pengganti
+    yang izinnya mati sesudah ganti guru tidak mengembalikan pertemuan ke guru awal."""
     try:
+        ganti = guru_izin.ganti_guru_terbaru()
         tangan = guru_izin.penanganan()
     except (dsr.GalatJadwalPrivate, OSError) as galat:
         _log.warning("pengganti tidak terbaca: %s", type(galat).__name__)
         return {}
-    izin_hidup = guru_izin_aturan.aktif()
-    return {pid: v["guru_id"] for pid, v in tangan.items() if v["guru_id"] and (
-        v["cara"] == guru_izin.CARA_GANTI_GURU or (izin_hidup and v["cara"] == guru_izin.CARA_PENGGANTI))}
+    pemegang = {pid: guru for pid, (_, guru) in ganti.items()}
+    if not guru_izin_aturan.aktif():
+        return pemegang
+    return {**pemegang, **{pid: v["guru_id"] for pid, v in tangan.items()
+                           if v["cara"] == guru_izin.CARA_PENGGANTI and v["guru_id"]}}
 
 
 def guru_asal(kon, pertemuan_id: int, *, sumber=None) -> Optional[str]:

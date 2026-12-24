@@ -65,6 +65,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   pembaca pertemuan LAMPAU memakai arsipnya lewat `penempatan_riwayat.cte`, sedangkan daftar murid, tugas, dan profil anak tidak.
 - `jadwal_penempatan.guru_id` = guru AWAL order Private. Guru yang memegangnya sekarang dibaca lewat `paket_guru_baca.guru_pemegang`
   atau `guru_murid_baca.guru_ganti_per_order`; riwayat ganti guru tak terbaca = tanpa nama, bukan nama awal.
+  Per pertemuan: cek bentrok dan jam sibuk memakai guru efektif dari `kapasitas_baca.sesi_dari_kon` (`guru`), izin memakai `pemegang`,
+  dan tanda bentrok `jadwal_store` ditimpa `jadwal_bentrok_baca` (`jadwal_store` terikat kontrak rilis).
 - Id angka dari URL wajib ASCII dan muat di SQLite (`batas_id.di_luar_jangkauan`), supaya isian aneh berakhir 404/400, bukan 500.
 
 Peta modul per fitur dan keputusan bertanggal ada di [konvensi dan modul rinci](arsitektur-rinci.md);

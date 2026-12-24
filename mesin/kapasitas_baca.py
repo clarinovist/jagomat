@@ -2,8 +2,9 @@
 
 Hanya SELECT: DB admin lewat `jadwal_store.buka` (ro), jadwal tetap lewat `guru_jadwal_tetap_dasar` (baca tidak membuat
 berkas), izin/pengganti lewat `guru_izin` (jadwal-private.db, baca tidak membuat berkas). Guru efektif sesi = guru
-pengganti bila admin menetapkannya, selain itu guru kelompok (Mini) atau guru penempatan (Private). Sesi riwayat Private
-yang penempatannya sudah dipensiunkan (guru NULL) tidak dihitung. Teks jadwal tetap rusak = guru itu dilewati (dicatat).
+pengganti bila admin menetapkannya, selain itu pemegang: guru hasil ganti guru, atau guru kelompok (Mini) / guru
+penempatan (Private). Sesi riwayat Private yang penempatannya sudah dipensiunkan (guru NULL) tidak dihitung, kecuali
+pernah ganti guru. Teks jadwal tetap rusak = guru itu dilewati (dicatat).
 """
 from __future__ import annotations
 
@@ -17,14 +18,19 @@ import guru_izin
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_dasar as tetap
 import jadwal_dasar as jd
+import jadwal_private_dasar as dsr
 import jadwal_store as js
 import kapasitas
 
 _log = logging.getLogger(__name__)
 
+# Batas teks waktu baku yang memuat semua sesi.
+AWAL_SEMUA = "0000-01-01T00:00:00"
+AKHIR_SEMUA = "9999-12-31T23:59:59"
+
 _SQL_SESI = (
     "SELECT s.id AS id, s.mulai AS mulai, s.menit AS menit, s.kelompok_id AS kelompok_id, s.order_id AS order_id, "
-    "COALESCE(k.guru_id, p.guru_id) AS guru FROM jadwal_pertemuan s "
+    "COALESCE(k.guru_id, p.guru_id) AS guru, k.nama AS nama_kelompok, s.ke AS ke FROM jadwal_pertemuan s "
     "LEFT JOIN jadwal_kelompok k ON k.id = s.kelompok_id "
     "LEFT JOIN jadwal_penempatan p ON p.order_id = s.order_id "
     "WHERE s.dibatalkan = 0 AND s.mulai >= ? AND s.mulai < ? ORDER BY s.mulai, s.id"
@@ -64,13 +70,30 @@ def blok_guru(guru_ids, tanggal: Optional[date] = None) -> Dict[str, tuple]:
     return hasil
 
 
+def _ganti_guru() -> Dict[int, Tuple[int, str]]:
+    """Baris ganti guru terbaru per pertemuan; tak terbaca = kosong (guru asal, sama dengan `guru_pengganti.peta`)."""
+    try:
+        return guru_izin.ganti_guru_terbaru()
+    except (dsr.GalatJadwalPrivate, OSError) as galat:
+        _log.warning("riwayat ganti guru tidak terbaca: %s", type(galat).__name__)
+        return {}
+
+
 def sesi_dari_kon(kon, awal_baku: str, akhir_baku: str) -> List[dict]:
     """Sesi aktif dalam [awal, akhir) pada koneksi admin yang diberi (boleh di dalam transaksi tulis pemanggil), dengan
-    guru efektif (pengganti/ganti guru diterapkan). Kunci: id, mulai, menit, guru, guru_asal, kelompok_id, order_id."""
+    guru efektif (pengganti/ganti guru diterapkan). Kunci: id, mulai, menit, guru, guru_asal, pemegang (tanpa pengganti
+    izin), kelompok_id, order_id, nama_kelompok, ke."""
     import guru_pengganti
     baris = [dict(b) for b in kon.execute(_SQL_SESI, (awal_baku, akhir_baku)).fetchall()]
     ganti = guru_pengganti.peta()
-    return [{**b, "guru_asal": b["guru"], "guru": ganti.get(b["id"], b["guru"])} for b in baris]
+    pemegang = {pid: guru for pid, (_, guru) in _ganti_guru().items()}
+    return [{**b, "guru_asal": b["guru"], "pemegang": pemegang.get(b["id"], b["guru"]),
+             "guru": ganti.get(b["id"], b["guru"])} for b in baris]
+
+
+def sesi_semua(kon) -> List[dict]:
+    """Semua sesi aktif (tanpa batas waktu), bentuk sama dengan `sesi_dari_kon`."""
+    return sesi_dari_kon(kon, AWAL_SEMUA, AKHIR_SEMUA)
 
 
 def sesi_jendela(awal_baku: str, akhir_baku: str) -> List[dict]:

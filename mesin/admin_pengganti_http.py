@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from datetime import date, timedelta
 from typing import Dict
 
 import admin_http as h
@@ -17,6 +18,7 @@ import guru_pengganti_tawar as gpt
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_store as js
+import kapasitas
 import kapasitas_baca as kb
 import kelas_dasar as kd
 import pengganti_cek
@@ -53,6 +55,28 @@ def _kirim(penangan, principal, isi: str) -> None:
         principal, SEKSI, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL), skrip=True)
 
 
+def _belum_ditangani(kon, izin_setuju: list, tangan: dict) -> list:
+    """Pertemuan terdampak izin yang masih perlu ditangani (aturan sama dengan antrean Hari ini)."""
+    if not izin_setuju:
+        return []
+    tanggal = [date.fromisoformat(i.tanggal) for i in izin_setuju]
+    sesi = kb.sesi_dari_kon(kon, kapasitas.ke_baku_wib(min(tanggal), 0),
+                            kapasitas.ke_baku_wib(max(tanggal) + timedelta(days=1), 0))
+    return [item for item in pengganti_cek.terdampak(izin_setuju, sesi, tangan)
+            if pengganti_cek.perlu_penanganan(item["status"], item["izin"])]
+
+
+def _view_sesi(penangan, principal, kon, item: dict, nama_guru: Dict[str, str], kini: str) -> dict:
+    izin = item["izin"]
+    calon = gpt.calon_pengganti(kon, item["id"], izin.guru_id, kini)
+    tok = _token(penangan, principal, AKSI_TAWAR, item["id"], {"akun": izin.guru_id, "target_revisi": izin.id})
+    nama_kelompok = item["nama_kelompok"]
+    judul = ("Mini Class %s · Pertemuan %d" % (nama_kelompok, int(item["ke"]))
+             if nama_kelompok else "Private · Pertemuan %d" % int(item["ke"]))
+    return {"id": item["id"], "waktu": waktu_wib(item["mulai"]), "judul": judul,
+            "guru_asal": nama_guru.get(izin.guru_id, "Guru"), "calon": calon, "token_tawar": tok}
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != ui.RUTE:
         return False
@@ -77,25 +101,8 @@ def tangani_get(penangan, jalur: str) -> bool:
 
     try:
         with js.buka(admin_store.BAWAAN) as kon:
-            for iz in izin_setuju:
-                rows = kon.execute(
-                    "SELECT s.id, s.mulai, s.menit, s.ke, k.nama AS nama_klp "
-                    "FROM jadwal_pertemuan s LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
-                    "LEFT JOIN jadwal_penempatan p ON p.order_id=s.order_id "
-                    "WHERE (k.guru_id=? OR (p.guru_id=? AND p.kelompok_id IS NULL)) AND s.dibatalkan=0",
-                    (iz.guru_id, iz.guru_id),
-                ).fetchall()
-                for r in rows:
-                    if jd.tanggal_wib(r["mulai"]).isoformat() != iz.tanggal or int(r["id"]) in tangan:
-                        continue
-                    calon = gpt.calon_pengganti(kon, int(r["id"]), iz.guru_id, kini)
-                    tok = _token(penangan, principal, AKSI_TAWAR, int(r["id"]), {"akun": iz.guru_id, "target_revisi": iz.id})
-                    judul = ("Mini Class %s · Pertemuan %d" % (r["nama_klp"], int(r["ke"]))
-                             if r["nama_klp"] else "Private · Pertemuan %d" % int(r["ke"]))
-                    sesi_terdampak.append({
-                        "id": int(r["id"]), "waktu": waktu_wib(r["mulai"]), "judul": judul,
-                        "guru_asal": nama_guru.get(iz.guru_id, "Guru"), "calon": calon, "token_tawar": tok,
-                    })
+            for item in _belum_ditangani(kon, izin_setuju, tangan):
+                sesi_terdampak.append(_view_sesi(penangan, principal, kon, item, nama_guru, kini))
     except (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError):
         pass
 

@@ -202,21 +202,17 @@ def _geser(mulai: str, menit: int) -> str:
 
 
 def _sesi_guru(kon_admin, guru_ids, awal: str, akhir: str) -> list:
-    """Pertemuan aktif milik guru-guru itu yang MULAI di [awal, akhir): guru efektif kelompok atau penempatan.
+    """Pertemuan aktif milik guru-guru itu yang MULAI di [awal, akhir), menurut guru efektif (`kapasitas_baca`).
 
     Bentrok ditentukan di Python dari `menit` tiap sesi; jendela bawah sudah memakai durasi maksimum, jadi sesi yang
     mulai lebih awal tetapi masih beririsan tetap ikut terbaca. Hanya SELECT.
     """
     if not guru_ids:
         return []
-    tanda = ",".join("?" for _ in guru_ids)
-    return kon_admin.execute(
-        "SELECT s.mulai AS mulai, s.menit AS menit, s.order_id AS order_id, "
-        "COALESCE(k.guru_id,p.guru_id) AS guru, k.nama AS nama "
-        "FROM jadwal_pertemuan s LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
-        "LEFT JOIN jadwal_penempatan p ON p.order_id=s.order_id "
-        "WHERE s.dibatalkan=0 AND COALESCE(k.guru_id,p.guru_id) IN (%s) AND s.mulai>=? AND s.mulai<?"
-        % tanda, tuple(sorted(guru_ids)) + (awal, akhir)).fetchall()
+    import kapasitas_baca as kb
+    return [{"mulai": s["mulai"], "menit": s["menit"], "order_id": s["order_id"], "guru": s["guru"],
+             "nama": s["nama_kelompok"]}
+            for s in kb.sesi_dari_kon(kon_admin, awal, akhir) if s["guru"] in guru_ids]
 
 
 def _nama_sesi(baris) -> str:

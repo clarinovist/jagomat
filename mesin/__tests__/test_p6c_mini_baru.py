@@ -21,11 +21,11 @@ KINI = "2026-12-08T10:00:00"
 def kon_jadwal():
     kon = sqlite3.connect(":memory:")
     kon.row_factory = sqlite3.Row
-    kon.execute("CREATE TABLE jadwal_kelompok (id TEXT PRIMARY KEY, guru_id TEXT)")
+    kon.execute("CREATE TABLE jadwal_kelompok (id TEXT PRIMARY KEY, guru_id TEXT, nama TEXT)")
     kon.execute("CREATE TABLE jadwal_penempatan (order_id TEXT PRIMARY KEY, guru_id TEXT)")
     kon.execute("CREATE TABLE jadwal_pertemuan (id INTEGER PRIMARY KEY, kelompok_id TEXT, order_id TEXT, "
-                "mulai TEXT, menit INTEGER, dibatalkan INTEGER)")
-    kon.execute("INSERT INTO jadwal_kelompok VALUES ('klp_1', ?)", (GURU_A,))
+                "mulai TEXT, menit INTEGER, dibatalkan INTEGER, ke INTEGER)")
+    kon.execute("INSERT INTO jadwal_kelompok (id, guru_id) VALUES ('klp_1', ?)", (GURU_A,))
     kon.execute("INSERT INTO jadwal_penempatan VALUES ('kor_1', ?)", (GURU_B,))
     kon.execute("INSERT INTO jadwal_penempatan VALUES ('kor_2', NULL)")
     kon.executemany("INSERT INTO jadwal_pertemuan (kelompok_id, order_id, mulai, menit, dibatalkan) "

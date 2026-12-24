@@ -24,6 +24,7 @@ import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_pages as ui
 import jadwal_dasar as jd
 import jadwal_admin_baca
+import jadwal_bentrok_baca as bentrok_baca
 import jadwal_kehadiran_baca as jkb
 import jadwal_lepas
 import jadwal_mini_aksi
@@ -231,6 +232,7 @@ def _get_kelompok(penangan, principal) -> None:
         guru = guru_map()
         with _buka() as kon:
             detail = js.detail_kelompok(kon, kid)
+            detail = {**detail, "sesi": bentrok_baca.tandai_sesi(kon, detail["sesi"])}
             entri = _daftar_tunggu(kon, kid)
             siswa_tunggu = siswa_per_order(kon, [x.order_id for x in entri or ()])
             kelompok_lain = jadwal_mini_aksi.daftar_kelompok(kon, alur.waktu_sekarang())

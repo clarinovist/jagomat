@@ -51,6 +51,7 @@ import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
 import jadwal_admin_baca
 import jadwal_admin_sibuk as jadwal_sibuk
+import jadwal_bentrok_baca as bentrok_baca
 import jadwal_mini_aksi
 import jadwal_private_admin_pages as jadwal_private_ui
 import jadwal_private_dasar as jadwal_dsr
@@ -283,6 +284,8 @@ def _get_detail(penangan, principal) -> None:
             with jadwal_http._buka() as kon_jadwal:
                 kelompok = jadwal_mini_aksi.daftar_kelompok(kon_jadwal, alur.waktu_sekarang())
                 ringkas = jadwal_store.ringkas_order(kon_jadwal, order_id)
+                if ringkas is not None:
+                    ringkas = {**ringkas, "sesi": bentrok_baca.tandai_sesi(kon_jadwal, ringkas["sesi"])}
                 berakhir_order = jadwal_store._batas_akses_order(kon_jadwal, order_id)
                 tersedia = True
         except (admin_store.StoreBelumSiap, sqlite3.Error, ValueError):

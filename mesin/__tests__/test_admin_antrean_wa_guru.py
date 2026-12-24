@@ -139,12 +139,12 @@ def test_tawaran_belum_dijawab_hanya_status_ditawarkan(monkeypatch, gerbang_guru
 def test_izin_tanpa_pengganti_menghitung_sesi_tanpa_penanganan(monkeypatch, gerbang_guru_hidup):
     monkeypatch.setattr(guru_izin, "izin_disetujui_sejak", lambda awal, **k: [_izin(1, "g-aktif", "2026-12-03")])
     sesi = [
-        {"id": 10, "guru_asal": "g-aktif", "mulai": "2026-12-03T02:00:00"},
-        {"id": 11, "guru_asal": "g-aktif", "mulai": "2026-12-03T04:00:00"},
-        {"id": 12, "guru_asal": "lain", "mulai": "2026-12-03T02:00:00"},
+        {"id": 10, "pemegang": "g-aktif", "mulai": "2026-12-03T02:00:00"},
+        {"id": 11, "pemegang": "g-aktif", "mulai": "2026-12-03T04:00:00"},
+        {"id": 12, "pemegang": "lain", "mulai": "2026-12-03T02:00:00"},
     ]
     monkeypatch.setattr(kb, "baca", lambda awal, akhir, **k: ({}, {}, sesi))
-    monkeypatch.setattr(guru_izin, "penanganan", lambda **k: {10: {"cara": "pengganti"}})
+    monkeypatch.setattr(guru_izin, "penanganan", lambda **k: {10: {"cara": "pengganti", "guru_id": "g-lain"}})
     assert AI.jumlah_izin_tanpa_pengganti(SEKARANG) == 1
 
 

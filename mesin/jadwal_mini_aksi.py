@@ -13,6 +13,7 @@ from __future__ import annotations
 import sqlite3
 from typing import List
 
+import jadwal_bentrok_baca as bentrok_baca
 import jadwal_dasar as jd
 import jadwal_mini_pola as pola
 import jadwal_store as js
@@ -23,10 +24,12 @@ import schema_jadwal
 
 
 def daftar_kelompok(kon, sekarang) -> List[dict]:
-    """Hasil `jadwal_store.daftar_kelompok` ditambah `mulai_awal` dan `terakhir` pertemuan aktif tiap kelompok."""
+    """Hasil `jadwal_store.daftar_kelompok` ditambah `mulai_awal` dan `terakhir` pertemuan aktif tiap kelompok;
+    `bentrok` dihitung ulang dengan guru efektif (`jadwal_bentrok_baca`)."""
     daftar = js.daftar_kelompok(kon, sekarang)
     if not daftar:
         return daftar
+    daftar = bentrok_baca.tandai_kelompok(kon, daftar)
     rentang = {
         b["kelompok_id"]: (b["mulai_awal"], b["terakhir"], b["mulai_kedua"])
         for b in kon.execute(

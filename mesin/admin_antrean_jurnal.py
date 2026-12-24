@@ -17,6 +17,7 @@ from typing import List, Optional, Tuple
 
 import admin_store
 import guru_jadwal_baca as gb
+import guru_pengganti
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as catatan
 import jadwal_store as js
@@ -34,7 +35,7 @@ NAMA_PRIVAT = "Private"
 _STATUS_ANTREAN = (aturan.ANTREAN_AKSI, aturan.ANTREAN_RIWAYAT)
 
 # Kandidat: pertemuan yang sudah mulai cukup lama (<= kini - 24 jam) dan tidak lebih lama dari cutoff.
-# `guru_id` hanya kolom keluaran; tidak ada filter guru (antrean admin melihat semua guru).
+# `guru_id` hanya kolom keluaran (diganti guru efektif di `_item`); tidak ada filter guru (antrean admin melihat semua).
 _SQL_KANDIDAT_MINI = (
     "SELECT s.id, s.ke, s.mulai, s.menit, s.dibatalkan, k.id AS id_awal, k.nama AS nama, k.guru_id AS guru_id "
     "FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
@@ -102,10 +103,10 @@ def _ada_anggota(kon, baris: dict, kini: str, sumber) -> bool:
     return bool(anggota)
 
 
-def _item(baris: dict) -> dict:
-    """Bentuk keluaran yang aman: tanpa kunci, id order, atau id anak."""
+def _item(baris: dict, ganti: dict) -> dict:
+    """Bentuk keluaran yang aman: tanpa kunci, id order, atau id anak. `guru_id` = guru efektif pertemuan."""
     return {"jenis": baris["jenis"], "nama": baris["nama"], "ke": int(baris["ke"]), "mulai": baris["mulai"],
-            "guru_id": baris["guru_id"]}
+            "guru_id": ganti.get(baris["id"], baris["guru_id"])}
 
 
 def _terbaru(items: List[dict]) -> List[dict]:
@@ -137,10 +138,11 @@ def _susun(kon, kandidat: List[dict], terpotong: bool, cutoff: str, kini: str, s
         return _bentuk(aktif=True, sejak=cutoff, catatan_terbaca=False, terpotong=terpotong)
     belum = [(baris, status) for kunci, baris, status in mengantre if (kunci, baris["mulai"]) not in sudah]
     beranggota = [(baris, status) for baris, status in belum if _ada_anggota(kon, baris, kini, sumber)]
+    ganti = guru_pengganti.peta() if beranggota else {}
     return _bentuk(
         aktif=True, sejak=cutoff, terpotong=terpotong,
-        perlu=[_item(b) for b, s in beranggota if s == aturan.ANTREAN_AKSI],
-        riwayat=[_item(b) for b, s in beranggota if s == aturan.ANTREAN_RIWAYAT],
+        perlu=[_item(b, ganti) for b, s in beranggota if s == aturan.ANTREAN_AKSI],
+        riwayat=[_item(b, ganti) for b, s in beranggota if s == aturan.ANTREAN_RIWAYAT],
     )
 
 
