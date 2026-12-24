@@ -157,6 +157,8 @@ JUMLAH_RECOVERY = {
     "c38618ffd3fbeb7c886d272c7eab8fe4fb1c87a6": 42646,
     # 45657 nodeid di Python 3.9, 24 Des 2026, koleksi 0 error (a5052a0c + lapisan data akun orang tua; kontrak 1b0ef828).
     "ea13bc8fca955f8f247183e97f1a34a5a098348b": 45657,
+    # 46097 nodeid di Python 3.9, 24 Des 2026, koleksi 0 error (rilis akun orang tua live; kontrak 1b0ef828).
+    "c18430fe9bbb6e74779f8ae4e5178b828dd20d53": 46097,
 }
 
 

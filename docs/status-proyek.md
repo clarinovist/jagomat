@@ -5,13 +5,13 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **dc3cebd2**, live 15 Des 2026 17.41 WIB: teks enam belas sakelar fitur dalam bahasa sehari-hari, kartu Bank
+- **Rilis terakhir:** **c18430fe**, live 24 Des 2026 12.53 WIB: akun orang tua. Rilis sebelum itu antara lain **dc3cebd2**, live 15 Des 2026 17.41 WIB: teks enam belas sakelar fitur dalam bahasa sehari-hari, kartu Bank
   soal Lomba, dan warna tema gelap panel admin. Sebelumnya **f2458919** (15 Des sore: Lomba berbayar, enam belas sakelar
   pensiun, dan perbaikan Panel Guru). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
-- **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
+- **Arah produk:** akun publik = akun orang tua yang memegang anak (24 Des 2026); akun anak lama tetap jalan, guru les dibuat
   admin lewat lembaga ([spec.md](spec.md)). Penjualan yang aktif: Peta Kemampuan Rp49.000, Paket Belajar (Private,
   Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin. Paket Lomba sudah live
   tetapi belum bisa dibeli: admin perlu membuat event yang belum lewat tanggalnya, lalu mengisi paket dan harganya.

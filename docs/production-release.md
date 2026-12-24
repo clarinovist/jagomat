@@ -103,6 +103,26 @@ reset wajib diganti Pemilik.
 
 **Kembali versi:** `kit.py mundur` (recovery) atau `kit.py darurat` (image eca68276). Keduanya tidak menyalakan lagi penugasan lomba gratis; itu lewat akses gratis admin.
 
+## Rilis migrasi: akun orang tua — LIVE 24 Desember 2026 12.53 WIB (c18430fe)
+
+**Deploy:** `deploy-v2` memasang **c18430fe** (`c18430fe9bbb6e74779f8ae4e5178b828dd20d53`, digest `sha256:b3507fd5…7624`) menggantikan
+**d3fbc82f**. Recovery saat pemasangan **ea13bc8f** (cabang `recovery-akun-ortu-20261224` = a5052a0c + lapisan data byte-identik main;
+digest `sha256:5ea92cb4…d3c1`). **Kontrak `d634fe2d…` → `1b0ef828…`**: tabel `ortu_login`, `ortu_pin`, `wali_anak`, `ortu_jejak`, semuanya
+aditif. CI dispatch `51517587765` hijau (mode migrasi, pasangan terverifikasi). Deployer host tidak diubah.
+
+**Cara:** kit nginx 15 Des yang disesuaikan, `docs/plan/deploy-rilis-akun-ortu-20261224/kit.py` (lokal): `siap` → `gladi` → `pasang` →
+`periksa` → `tutup`. Situs berhenti 94 detik, backup akhir `20261224-125157`. Gladi empat versi pada salinan dan `periksa` di live:
+data lama tidak berubah, tanpa galat selain sambungan yang ditutup pemeriksa kesehatan (ada juga di versi lama).
+
+**Sakelar `akun_orang_tua_aktif` dinyalakan 12.59 WIB (izin Pemilik):** lewat `pengaturan_les.simpan`, backup `20261224-125917` lebih dulu.
+Sebelumnya dicoba pada salinan terisolasi dengan keluarga sintetis (`gladi_sakelar.py`): daftar, PIN, mode anak, PIN salah, kembali, anak
+keluarga lain 404, masuk dengan nomor WhatsApp, restart. Policy rutin dan pin repo pindah ke recovery **c18430fe**.
+
+**Kembali versi:** jangan ke d3fbc82f atau yang lebih lama begitu ada akun orang tua, karena semua login akan mati (`kit.py darurat` tidak lagi sah).
+Mematikan sakelar hanya menutup pendaftaran baru.
+
+**Belum diuji:** pendaftaran sungguhan di live, HP sungguhan, full suite.
+
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
 **Live 22 Des 2026 15:53 WIB: d3fbc82f** (`d3fbc82f144ec194a526447935250fc053a1dc45`, digest `sha256:1cae0fa0…a83d`):

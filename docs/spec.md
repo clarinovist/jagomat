@@ -16,10 +16,10 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
 - **Topik tambahan** (bilangan dasar lengkap, Bilangan Sekolah, Matematika Awal, materi dasar) selalu tersedia;
   sakelarnya dipensiunkan 15 Des 2026 ([katalog sakelar](katalog-sakelar.md#sakelar-pensiun)). Bilangan Sekolah dan
   Matematika Awal hanya untuk Latihan manual guru dan lembar cetak, bukan Campuran, siklus, atau sisi murid.
-- **Peran:** `murid` (anak) mengerjakan latihan; `orang_tua` (keputusan Pemilik 24 Des 2026, di balik sakelar
-  `akun_orang_tua_aktif`, bawaan mati) memegang satu akun per keluarga untuk beberapa anak; selama sakelar mati, orang
-  tua melihat hasil di halaman orang tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
-  (bukan peran baru); `admin` mengelola lintas keluarga dengan batas khusus. Pendaftaran publik membuat akun anak
+- **Peran:** `murid` (anak) mengerjakan latihan; `orang_tua` (keputusan Pemilik 24 Des 2026, sakelar
+  `akun_orang_tua_aktif`, hidup di produksi) memegang satu akun per keluarga untuk beberapa anak; orang tua dari akun anak
+  lama yang belum disambungkan melihat hasil di halaman orang tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
+  (bukan peran baru); `admin` mengelola lintas keluarga dengan batas khusus. Pendaftaran publik membuat akun orang tua beserta anak pertamanya
   yang dipegang lembaga Jagomat lalu dipindah ke guru anggota.
 - **Akses guru:** alat diagnosis anak hanya untuk admin, guru pemilik keluarga, atau guru dengan penugasan aktif
   atas anak itu; selain itu 404 identik. Rincian di [matriks akses](matriks-akses.md).
@@ -59,7 +59,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   tampil sekali sebagai pop-up dengan Salin pesan untuk orang tua, `no-store`, perlu sandi admin; tanpa reset
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
-- **Akun orang tua** (sakelar `akun_orang_tua_aktif`, bawaan mati): `/daftar` meminta nomor WhatsApp, sandi, nama anak,
+- **Akun orang tua** (sakelar `akun_orang_tua_aktif`, hidup di produksi sejak 24 Des 2026): `/daftar` meminta nomor WhatsApp, sandi, nama anak,
   dan kelas, lalu membuat akun orang tua beserta anak pertamanya. Orang tua masuk dengan nomor itu, membuat PIN 4 angka,
   dan menyerahkan HP lewat **mode anak**: sesi orang tua diganti sesi murid, dan kembali hanya dengan PIN (5 kali salah =
   hanya sandi). Dari beranda orang tua: hasil, laporan, tagihan, dan pembelian per anak, tambah anak, login anak sendiri,

@@ -64,8 +64,8 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 
 ## Akun orang tua (`akun-orang-tua`, mockup 24 Des 2026)
 
-Sakelar `akun_orang_tua_aktif` (bawaan mati) hanya mengatur pendaftaran; rute lain melayani akun yang sudah ada. Status semua
-baris: kode lokal, belum dirilis.
+Sakelar `akun_orang_tua_aktif` hanya mengatur pendaftaran; rute lain melayani akun yang sudah ada. Status semua
+baris: live 24 Des 2026 (rilis c18430fe).
 
 | Layar (mockup) | Rute | Modul |
 | --- | --- | --- |
