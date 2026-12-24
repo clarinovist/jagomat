@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import auth  # noqa: E402
 import daftar_anak_gate  # noqa: E402
 import database  # noqa: E402
+import sessions  # noqa: E402
 import tautan_ortu_dasar as dasar_ortu  # noqa: E402
 import tautan_ortu_laju as laju_ortu  # noqa: E402
 import tautan_ortu_token as tok_ortu  # noqa: E402
@@ -45,7 +46,7 @@ NAMA_ANAK = "Anak Sintetis M7"
 PENANDA_LANDING = 'id="judul-landing"'
 LINTAS_SITUS = {"Sec-Fetch-Site": "cross-site"}
 
-_TINGKAT = frozenset(("publik", "murid", "guru", "admin"))
+_TINGKAT = frozenset(("publik", "murid", "guru", "admin", "orang_tua"))
 
 # Probe per keluarga rute: jalur yang mewakili prefix di tabel akses.
 _PROBE_GET = {
@@ -89,6 +90,9 @@ _PROBE_GET = {
     "/aset/": "/aset/favicon.svg",
     "/guru": "/guru",
     "/ortu": "/ortu",
+    "/orang-tua": "/orang-tua",
+    "/orang-tua/pin": "/orang-tua/pin",
+    "/orang-tua/kunci": "/orang-tua/kunci",
     "/murid": "/murid",
     "/pembayaran": "/pembayaran?produk=tidak-dikenal",
     "/murid/orang-tua": "/murid/orang-tua",
@@ -199,6 +203,9 @@ _PROBE_POST = {
     "/guru/masuk": "/guru/masuk",
     "/masuk": "/masuk",
     "/daftar": "/daftar",
+    "/orang-tua/pin": "/orang-tua/pin",
+    "/orang-tua/anak/": "/orang-tua/anak/1/mulai",
+    "/orang-tua/kunci": "/orang-tua/kunci",
     "/murid/": "/murid/kerjakan/1",
     "/murid/orang-tua/pin": "/murid/orang-tua/pin",
     "/murid/orang-tua/pin/atur": "/murid/orang-tua/pin/atur",
@@ -257,12 +264,14 @@ _HARAPAN_ANONIM_GET = {
     "murid": (303,),  # pengalihan ke /masuk, bukan 401 polos
     "guru": (401,),
     "admin": (404,),  # keberadaan panel admin tidak diakui
+    "orang_tua": (303,),
 }
 _HARAPAN_ANONIM_POST = {
     "publik": (200, 400),
     "murid": (401,),
     "guru": (401,),
     "admin": (404,),
+    "orang_tua": (303,),
 }
 
 # Permukaan guru yang berisi data anak; akun murid tidak boleh menyentuhnya.
@@ -342,6 +351,10 @@ def test_tabel_akses_punya_probe():
     assert urutan.index("/admin") < urutan.index("/guru")
     assert urutan.index("/murid") < urutan.index("/sesi/")
     assert get["/murid"] == "murid" and get["/admin"] == "admin"
+    # Akun orang tua: ditangani sebelum permukaan murid dan palang guru.
+    for rute in ("/orang-tua", "/orang-tua/pin", "/orang-tua/kunci"):
+        assert get[rute] == "orang_tua" and urutan.index(rute) < urutan.index("/murid")
+    assert post["/orang-tua/pin"] == post["/orang-tua/anak/"] == post["/orang-tua/kunci"] == "orang_tua"
     # F3 halaman orang tua: exact, murid, tepat sesudah /murid (sebelum palang sandi guru `/sesi/`).
     assert get["/murid/orang-tua"] == "murid" and urutan.index("/murid/orang-tua") == urutan.index("/murid") + 1
     assert get["/murid/orang-tua/peta"] == "murid" and "/murid/orang-tua/peta" not in post
@@ -490,6 +503,18 @@ def test_murid_tetap_di_beranda_publik_dan_beranda_murid(server):
     kode, isi, _tajuk = server.minta("/", auth=("feby", SANDI_MURID))
     assert kode == 200 and PENANDA_LANDING in isi
     assert server.minta("/murid", auth=("feby", SANDI_MURID))[0] == 200
+
+
+def test_orang_tua_ditolak_di_permukaan_guru_admin_dan_murid(server):
+    akun = auth.terbitkan_akun_orang_tua("akun_" + "a" * 32, "sandi-ortu-sintetis")
+    kuki = {"Cookie": "osn_sesi=" + sessions.buat_dari_principal(akun)}
+    for jalur in RUTE_PERMUKAAN_GURU:
+        kode, isi, _tajuk = _minta_mentah(server, jalur, header=kuki)
+        assert kode == 401 and NAMA_ANAK not in isi, jalur
+    assert _minta_mentah(server, "/admin", header=kuki)[0] == 404
+    kode, isi, tajuk = _minta_mentah(server, "/murid", header=kuki)
+    assert kode == 303 and tajuk["Location"].startswith("/masuk") and NAMA_ANAK not in isi
+    assert _minta_mentah(server, "/murid/kerjakan/1", header=kuki, data={})[0] == 401
 
 
 def test_admin_tidak_diaku_untuk_non_pengelola(server):

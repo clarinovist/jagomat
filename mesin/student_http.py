@@ -9,6 +9,7 @@ from __future__ import annotations
 import html
 import urllib.parse
 
+import akun_ortu_http
 import attachments as lampiran_mod
 import database
 from support_pages import halaman_pesan_murid as _halaman
@@ -66,8 +67,8 @@ def _get_akun_siap(penangan, kon, nama_login: str, siswa_id: int) -> bool:
     import cek_murid
     import cek_status
     import daftar_anak_gate
-    if not daftar_anak_gate.aktif():
-        return False
+    if not daftar_anak_gate.aktif() or akun_ortu_http.akun_internal(nama_login):
+        return False  # akun internal tidak punya nama login yang bisa dicatat
     baris = kon.execute("SELECT nama FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
     penangan._kirim_privat(akun_siap_pages.halaman(
         nama_login=nama_login, nama_lengkap=baris["nama"] if baris else None,
@@ -90,10 +91,10 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
 
     siswa_id = students.siswa_dari_akun(kon, kredensial[0])
     if siswa_id is None:
-        nama = html.escape(kredensial[0])
+        sapaan = "" if akun_ortu_http.akun_internal(kredensial[0]) else ", " + html.escape(kredensial[0])
         penangan._kirim(_halaman(
             "Belum terhubung",
-            f"<h1>Halo, {nama}</h1>"
+            f"<h1>Halo{sapaan}</h1>"
             "<p>Akunmu belum dihubungkan ke daftar siswa. "
             "Minta gurumu menyiapkannya.</p>",
         ))
@@ -128,7 +129,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import pesanan_alur
         import tema_anak
         akun_id = _id_akun(kredensial[0])
-        ada_ortu = orang_tua_http.tersedia()
+        mode_anak = akun_ortu_http.mode_anak_aktif(penangan)
+        ada_ortu = orang_tua_http.tersedia() and not mode_anak  # mode anak: tanpa ajakan halaman orang tua
         kini_les = pesanan_alur.waktu_sekarang()
         kartu_cek, sembunyikan_sesi = cek_murid.untuk_beranda(kon, akun_id, siswa_id)
         kartu_les, kelas_buka = jadwal_anak_kartu.kartu_beranda_dan_buka(akun_id, siswa_id, sekarang=kini_les)
@@ -142,7 +144,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         kartu_harian = (harian_http.kartu_ringkas_les(kon, siswa_id) if ada_paket
                         else harian_http.kartu_beranda_untuk(kon, siswa_id))
         penangan._kirim_privat(student_pages.halaman_daftar_sesi_baru(
-            kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
+            kon, siswa_id, akun_ortu_http.nama_tampil(kon, kredensial[0], siswa_id), sesi_selesai,
+            lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
             sekarang=contest_http._sekarang(), orang_tua=ada_ortu,
             kartu_cek=kartu_cek, sembunyikan_sesi=sembunyikan_sesi | sembunyi_tugas,
             kartu_harian=kartu_harian, kartu_jadwal=kartu_jadwal,
@@ -151,7 +154,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             kartu_lencana=beranda_anak.kartu_lencana(kon, siswa_id), kartu_belajar=kartu_belajar,
             ada_paket=ada_paket, info_les=info_les,
             kini_buka=kini_les if (ada_paket and kelas_buka) else "",
-            tema=tema_anak.baca(penangan.headers.get("Cookie", "")),
+            tema=tema_anak.baca(penangan.headers.get("Cookie", "")), mode_anak=mode_anak,
         ))
         return
 

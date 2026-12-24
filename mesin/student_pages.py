@@ -208,12 +208,13 @@ def _kartu_lomba(kon, siswa_id: int, sekarang: int | None, besar: bool) -> str:
     return kartu_untuk_siswa(kon, siswa_id, int(time.time()) if sekarang is None else sekarang, besar)
 
 
-def _hero_sapaan(nama: str) -> str:
-    """Sapaan beranda: pita teal muda dengan maskot kecil (mockup 30 Nov 2026); markup hero dan h1 tidak berubah."""
+def _hero_sapaan(nama: str, mode_anak: bool = False) -> str:
+    """Sapaan beranda: pita teal muda dengan maskot kecil (mockup 30 Nov 2026); mode anak tanpa petunjuk Keluar."""
+    petunjuk = "" if mode_anak else '<span class="ceria-hint-hero">Bukan kamu? Tekan Keluar dulu.</span>'
     hero = C.hero(
         '<p class="ceria-alis-hero">RUANG BELAJARKU</p>'
         f'<h1 id="judul-sapaan">Halo, {_escape(nama)}!</h1><p>Sedikit demi sedikit, makin mengerti.</p>'
-        '<span class="ceria-hint-hero">Bukan kamu? Tekan Keluar dulu.</span>')
+        + petunjuk)
     return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
@@ -248,7 +249,7 @@ def halaman_daftar_sesi_baru(
     kartu_cek: str = "", sembunyikan_sesi: frozenset = frozenset(), kartu_harian: str = "",
     kartu_jadwal: str = "", kartu_tugas: str = "", promo_langganan: str = "", kartu_peta: str = "",
     kartu_lencana: str = "", kartu_belajar: str = "",
-    ada_paket: bool = False, info_les: str = "", kini_buka: str = "", tema: str = "sistem",
+    ada_paket: bool = False, info_les: str = "", kini_buka: str = "", tema: str = "sistem", mode_anak: bool = False,
 ) -> bytes:
     """Beranda buku belajar: satu sesi utama, tugas lain, kabar, dan riwayat.
 
@@ -259,8 +260,11 @@ def halaman_daftar_sesi_baru(
     dan riwayat "Latihan selesai", mengurutkan kolom beranda les, dan mengganti tombol orang tua menjadi "Laporan untuk
     Ayah/Bunda". Bawaan False/"" menghasilkan halaman yang byte-identik dengan sebelumnya, kecuali kontrol
     "Tampilan" (Ikut HP / Terang / Gelap) di bagian paling bawah; `tema` hanya menandai tombol yang aktif.
+    `mode_anak=True` (sesi dibuka orang tua lewat "Mulai belajar") mengganti tautan orang tua dengan tombol
+    "Selesai, panggil Ayah/Bunda" dan menghilangkan tombol Keluar.
     """
     import tema_anak
+    from akun_ortu_pages import TOMBOL_PANGGIL
     from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA, TAUTAN_BERANDA_LES
     from contest_style import GAYA_BERANDA
     from playful_style import GAYA_CERIA
@@ -330,26 +334,29 @@ def halaman_daftar_sesi_baru(
             + ''.join(_kartu_beranda(s, hasil_terbuka=s["id"] in hasil_terbuka) for s in riwayat)
             + '</div></details>'
         )
+    keluar = "" if mode_anak else tombol_keluar()  # mode anak: jalan keluarnya lewat PIN Ayah/Bunda
     if ada_paket and info_les:
         topbar = topbar_murid(
             f'<div class="la-topbar-kanan"><span class="la-topbar-anak"><b>{_escape(nama)}</b>'
-            f'<span>{_escape(info_les)}</span></span>{tombol_keluar()}</div>'
+            f'<span>{_escape(info_les)}</span></span>{keluar}</div>'
         )
     else:
-        topbar = topbar_murid(slot_tumpuk(_label_topbar(nama, data.get("level") or ""), tombol_keluar()))
-    sapaan = _sapaan_les(nama, kini_buka) if ada_paket else _hero_sapaan(nama)
+        topbar = topbar_murid(slot_tumpuk(_label_topbar(nama, data.get("level") or ""), keluar))
+    sapaan = _sapaan_les(nama, kini_buka) if ada_paket else _hero_sapaan(nama, mode_anak)
     gaya_les = ""
     if ada_paket:
         import les_anak_style
         gaya_les = les_anak_style.GAYA_KARTU
     tautan_ortu = (TAUTAN_BERANDA_LES if ada_paket else TAUTAN_BERANDA) if orang_tua else ""
+    if mode_anak:
+        tautan_ortu = TOMBOL_PANGGIL
     gaya_gelap = (BG.GAYA_BERANDA_GELAP + (BG.GAYA_BERANDA_LOMBA_GELAP if lomba_aktif else "")
                   + (BG.GAYA_BERANDA_LES_GELAP if ada_paket else ""))
     isi = f'''<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul("Ruang belajarku")}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP + gaya_les + tema_anak.GAYA_KONTROL + gaya_gelap + tema_anak.GAYA_KONTROL_GELAP)}</head><body class="st murid-beranda-st">
+{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua or mode_anak else "") + GAYA_BERANDA_MOCKUP + gaya_les + tema_anak.GAYA_KONTROL + gaya_gelap + tema_anak.GAYA_KONTROL_GELAP)}</head><body class="st murid-beranda-st">
 <a class="murid-lewati-st" href="#utama">Lewati ke latihan</a>
 <div class="murid-wadah-st">
 {topbar}

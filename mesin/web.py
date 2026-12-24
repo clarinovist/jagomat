@@ -65,7 +65,8 @@ from topics import TOPIK_BAWAAN, daftar_topik
 # probe di sana.
 #
 # Tingkat: "publik" (tanpa identitas), "murid", "guru" (guru atau admin),
-# "admin" (pengelola saja). Urutan entri mengikuti urutan pemeriksaan handler
+# "admin" (pengelola saja), "orang_tua" (akun orang tua; anonim 303 /masuk, peran lain 404. `/orang-tua/kunci`
+# dilayani untuk sesi kuki murid: jalan kembali dari mode anak). Urutan entri mengikuti urutan pemeriksaan handler
 # pertama di dispatcher. Permukaan yang statusnya ditentukan flag/langganan
 # (tautan bearer `/mulai/<token>`, `/langganan`) sengaja tidak dicatat: statusnya
 # bukan fungsi tingkat peran. Rute `/pendamping*` sudah dilepas (P10 Fase 4 tahap A).
@@ -110,6 +111,9 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/aset/", "publik"),
     ("/guru", "guru"),
     ("/ortu", "guru"),  # alias lama beranda guru
+    ("/orang-tua", "orang_tua"),  # beranda akun orang tua (exact)
+    ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN (exact); murid mode anak = 303 ke kunci
+    ("/orang-tua/kunci", "orang_tua"),  # kembali dari mode anak (exact): sesi kuki murid
     ("/pembayaran", "murid"),  # Satu alamat Pembayaran semua produk (`?produk=`); sakelar produk tetap menutup isinya
     ("/murid", "murid"),  # sebelum palang sandi: 303 ke /masuk tanpa sesi murid
     ("/murid/orang-tua", "murid"),  # F3 halaman orang tua (exact); sakelar DAFTAR_AKUN_ANAK mati = identik rute tak dikenal
@@ -228,6 +232,9 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/masuk", "publik"),
     ("/masuk", "publik"),  # form publik: dikecualikan dari palang asal
     ("/daftar", "publik"),
+    ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN; guard asal dispatcher
+    ("/orang-tua/anak/", "orang_tua"),  # `/orang-tua/anak/<id>/mulai`: serah terima ke mode anak
+    ("/orang-tua/kunci", "orang_tua"),  # PIN atau sandi untuk kembali dari mode anak
     ("/murid/", "murid"),
     ("/murid/orang-tua/pin", "murid"),  # F3: buka tirai dengan PIN; sakelar mati = identik rute tak dikenal
     ("/murid/orang-tua/pin/atur", "murid"),  # F3: pasang/ganti PIN (hanya tirai terbuka atau tanpa PIN)
@@ -960,6 +967,9 @@ class Penangan(BaseHTTPRequestHandler):
             self, jalur, self.path, halaman_utama=halaman_utama_stitch
         ):
             return
+        import akun_ortu_http  # akun orang tua: sebelum palang guru, tidak bergantung sakelar pendaftaran
+        if akun_ortu_http.tangani_get(self, jalur):
+            return
         if jalur == "/murid" or jalur.startswith("/murid/") or jalur == "/pembayaran":
             import pembayaran_http  # Satu alamat Pembayaran semua produk (keputusan Pemilik 30 Nov 2026)
             if pembayaran_http.tangani_get(self, jalur, self.path):
@@ -1161,6 +1171,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import kelas_murid_http  # Paket Belajar: POST dari akun anak; setelah _asal_sama_post, mati = False
         if kelas_murid_http.tangani_post(self, jalur):
+            return
+        import akun_ortu_http  # akun orang tua dan layar kunci; setelah _asal_sama_post
+        if akun_ortu_http.tangani_post(self, jalur):
             return
         import student_http
         if student_http.tangani_post(self, jalur):
