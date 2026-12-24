@@ -139,8 +139,13 @@ def setara(a: str, b: str, *, soal: Soal | None = None) -> bool:
     bilangan atau satuan; tanpa konteks, pertahankan pencocokan lama.
     Kunci pembanding tetap argumen b (termasuk kunci tersimpan/warisan),
     bukan kunci yang dihitung ulang pada objek soal.
+    Satuan di belakang angka jawaban a dibuang bila sama dengan satuan yang
+    diminta teks soal ("220 cm" pada soal "berapa cm"); lihat satuan_jawaban.
     """
     if soal is not None:
+        if soal.template_id != "satuan_konversi":  # punya aturan sendiri di bawah
+            from satuan_jawaban import tanpa_satuan
+            a = tanpa_satuan(a, soal.teks)
         from assessment_revision import kontrak
         from catalog_exact import TEMPLATE_EKSAK, baca_angka
         if kontrak(soal) is not None:

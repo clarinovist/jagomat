@@ -18,7 +18,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 | Soal | `topics.py`, `topic_*.py`, `templates.py`, `generator.py`, `generator_domain.py` (cache sidik jari domain per template/level, dipakai generator topik `unik_per_lembar` dan admin kurikulum; hasil seed→lembar harus identik; papan Kurikulum hanya menghitung variasi kelas yang dibuka, dan `kurikulum_panas.py` memanaskan cache-nya di utas daemon saat start, dipanggil satu baris dari `serve.py` karena `serve.py` ikut sidik kontrak rilis; bisa dimatikan dengan `OSN_PANASKAN_KURIKULUM=0`); parameter dan versi deterministik |
 | Penyajian | `question_views.py`, `render.py`, `worksheets.py`, `*_pages.py`, `*_ui.py` |
 | Persistensi | `database.py`/`schema.py` sebagai façade; `*_store.py`, `*_schema.py` menjaga transaksi/provenance; `berkas_data.py` saat start: DB durable + sidecar 0600 dan WAL pulih bila berkas ada (tanpa DDL) |
-| Belajar/laporan | `diagnosis.py`; `learning_cycle.py` reducer murni tunggal; service/sessions mengorkestrasi; `reports.py`, `mastery_*`, `report_*` memproyeksi bukti |
+| Belajar/laporan | `diagnosis.py` (satuan di belakang jawaban: `satuan_jawaban.py`); `learning_cycle.py` reducer murni tunggal; service/sessions mengorkestrasi; `reports.py`, `mastery_*`, `report_*` memproyeksi bukti |
 | Layanan | `assistant_*`/`ai_*`, `subscription_*`/`midtrans_*`, `admin_*`, `support_settings.py` |
 
 ## Struktur dan data

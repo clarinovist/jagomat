@@ -92,6 +92,10 @@ label “direncanakan”/angka baseline yang bisa basi dalam dokumentasi.
 
 ## Soal — baca sebelum mengubah topik/generator/template
 
+**Satuan yang diminta dibaca dari kalimat soal.** Kunci tetap angka polos; anak boleh menulis "220 cm" bila soalnya
+meminta cm (`satuan_jawaban`, keputusan 24 Des 2026). Template baru bersatuan sebaiknya menyebutnya tersurat:
+`Berapa cm ...?`, `Berapa ... (cm)?`, atau `= ... cm`. Satuan yang tidak bisa dipastikan tidak pernah ditebak.
+
 **Malrule bisa runtuh diam-diam.** `saring_malrule` membuang nilai sama dengan kunci
 atau malrule lain. Jalur diagnosis K bisa hilang walau test biasa hijau.
 
