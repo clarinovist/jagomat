@@ -16,6 +16,7 @@ import guru_jadwal_baca as baca
 import guru_jadwal_http as jadwal_http
 import guru_periksa_aturan as aturan
 import guru_periksa_dasar as dasar
+import guru_tugas_alih as alih
 import guru_tugas_buat as gtb
 import guru_tugas_dasar as tugas_dasar
 import session_read_store
@@ -68,9 +69,11 @@ def soal_tinjauan(sesi_id: int) -> List[dict]:
 
 
 def _tugas_guru_tertaut(guru_akun: str, kini: str) -> List[dict]:
-    """Tugas guru ini yang anaknya masih tertaut (invarian F). Galat baca tugas melempar ke pemanggil."""
+    """Tugas guru ini yang anaknya masih tertaut (invarian F), termasuk tugas guru lama yang berpindah kepadanya karena
+    ganti guru permanen (`guru_tugas_alih`), terbaru dulu. Galat baca tugas melempar ke pemanggil."""
     tertaut = gtb.siswa_tertaut(guru_akun, kini)
-    return [t for t in tugas_dasar.daftar_guru(guru_akun) if t["siswa_id"] in tertaut]
+    sendiri = [t for t in tugas_dasar.daftar_guru(guru_akun) if t["siswa_id"] in tertaut]
+    return sorted(sendiri + alih.tugas_alihan(guru_akun, tertaut, kini), key=lambda t: t["id"], reverse=True)
 
 
 def _baris_antrean(tugas: dict, tautan: dict, skor: dict, waktu: dict, nama: dict) -> dict:
