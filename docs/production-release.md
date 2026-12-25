@@ -162,6 +162,11 @@ tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul
 `osn_kom_jalur_larang`), cara yang sama; backup online `20261225-134847` lebih dulu, 222 link sebelumnya tidak berubah (total 234),
 `quick_check` ok, enam halaman contoh memutar videonya tanpa galat.
 
+**Video soal OSN 228-231 (izin Pemilik 25 Des untuk 228-287, dipasang bertahap 14:07-14:12 WIB):** empat video, 8 jenis soal
+(`osn_geo_kubus_kardus`, `osn_geo_arsir_lingkaran`, `osn_geo_unsur_ruang`, `osn_geo_air_naik`), cara yang sama; backup online
+`20261225-140743`, `20261225-141023`, `20261225-141221` lebih dulu, link sebelumnya tidak berubah (total 242), `quick_check` ok,
+empat halaman contoh memutar videonya tanpa galat.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
