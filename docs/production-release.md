@@ -167,6 +167,11 @@ tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul
 `20261225-140743`, `20261225-141023`, `20261225-141221` lebih dulu, link sebelumnya tidak berubah (total 242), `quick_check` ok,
 empat halaman contoh memutar videonya tanpa galat.
 
+**Video soal OSN 221-227 (izin Pemilik 25 Des, dipasang 17:46 WIB):** tujuh video, 14 jenis soal (`osn_kom_kriptaritma`,
+`osn_kom_persegi_ajaib`, `osn_kom_jumlah_susunan`, `osn_kom_logika_nilai`, `osn_bil_sisa_dua`, `osn_ari_jumlah_pasang`,
+`osn_kom_ekstrem`), cara yang sama; backup online `20261225-174616` lebih dulu, 242 link sebelumnya tidak berubah (total 256),
+`quick_check` ok, tujuh halaman contoh memutar videonya tanpa galat. 201-231 kini terpasang semua.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
