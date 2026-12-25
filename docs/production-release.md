@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 25 Des 2026 21:28 WIB: 14e6bfb1** (`14e6bfb183f5b96739f2d63d491fd143083621a1`, digest `sha256:77537223…fa28`): rilis
+rutin menggantikan 9df50c16. Pencarian Admin > Lomba > Video mengenal nomor dan judul video 201-287, dan sepuluh video lama yang
+juga dipakai soal OSN (1, 2, 27, 44, 71, 73, 81, 108, 109, 111) menunjuk ke jenis OSN-nya. Hanya data statis dan tes; tanpa
+sakelar atau skema baru. Izin rilis Pemilik 25 Des. CI push 51798943661 dan dispatch 51798942589 hijau pada SHA yang sama,
+recovery `sha256:a57e7393…3afd`, backup online `20261225-212539`, `rilis_rutin.py --terapkan` exit 0. Di container live ke-87
+nomor menemukan jenis yang tepat, tiga halaman contoh memutar videonya, `healthy`, restart 0. Image sebelumnya
+`sha256:9520ad72…cc05`.
+
 **Live 25 Des 2026 07:16 WIB: 9df50c16** (`9df50c16714e21d0d6558f526c63f48f2c128022`, digest `sha256:9520ad72…cc05`):
 rilis rutin menggantikan 6e5b3302, tombol "Tonton caranya" bisa memutar video sendiri dari `video.jagomat.id` (ID `jgm.NNN.vVV`,
 `media-src` hanya di halaman yang punya video sendiri; YouTube tetap jalan) dan Kebijakan Privasi per 25 Desember 2026. Tanpa sakelar
@@ -155,8 +163,8 @@ dan ke-186 jenis soal SASMO punya video (111 dari `video.jagomat.id`, 75 YouTube
 (16 keluarga, pilihan ganda dan isian; 201 dipakai `osn_sta_rata_baru` dan `osn_sta_dua_remedial`) dengan cara yang sama; backup online
 `20261225-132641` lebih dulu, 190 link sebelumnya tidak berubah (total 222), `quick_check` ok. Pasangan nomor dan jenis:
 `motion/soal-osn/daftar-video-osn.md`. Enam belas halaman contoh (satu per keluarga) dari container live memutar videonya di Chrome headless
-tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul 201+ belum ada di pencarian Admin > Lomba > Video
-(`lomba_video_daftar` baru memuat SASMO; menambahnya perlu rilis).
+tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul 201+ masuk pencarian Admin > Lomba > Video
+sejak rilis 14e6bfb1.
 
 **Video soal OSN 216-220 (izin Pemilik 25 Des, 13:48 WIB):** lima video, 12 jenis soal (6 keluarga; 220 dipakai `osn_kom_jalur_petak` dan
 `osn_kom_jalur_larang`), cara yang sama; backup online `20261225-134847` lebih dulu, 222 link sebelumnya tidak berubah (total 234),
@@ -205,6 +213,14 @@ dalam 1-4 detik. 201-276 kini terpasang semua.
 ganda. Backup online `20261225-211436` lebih dulu, 344 link sebelumnya tidak berubah (total 367), `quick_check` ok, 12 halaman
 contoh memutar videonya dalam 0,5-4 detik. 201-287 kini terpasang semua. Belum punya video: 17 jenis OSN (sembilan keluarga yang
 di daftar memakai video SASMO, link-nya belum dipasang) dan 74 jenis soal di luar OSN/SASMO.
+
+**Delapan video lama untuk soal OSN (izin Pemilik 25 Des, 21:19 WIB):** 15 jenis soal memakai video yang sudah ada:
+`osn_ari_jumlah_selisih` (1), `osn_ari_kaki_hewan` (2), `osn_bil_huruf_ke` (27, hanya pilihan ganda), `osn_kom_logika_urutan`
+(44), `osn_sta_skor_lomba` (71), `osn_kom_dua_dadu` (73), `osn_geo_hitung_segitiga` (81), `osn_bil_teleskop` (111). Backup
+online `20261225-211913` lebih dulu, 367 link sebelumnya tidak berubah (total 382), `quick_check` ok. Video 44, 81, dan 111
+diputar di halaman contoh tanpa galat; lima video YouTube hanya dicek tombol dan `frame-src`-nya. Dari soal OSN dan SASMO
+tinggal `osn_bil_satuan_pangkat` (dan isiannya) yang belum punya video: video 106 menampilkan nama lomba di layar, jadi menunggu
+versi bersih.
 
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
