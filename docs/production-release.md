@@ -222,6 +222,11 @@ diputar di halaman contoh tanpa galat; lima video YouTube hanya dicek tombol dan
 tinggal `osn_bil_satuan_pangkat` (dan isiannya) yang belum punya video: video 106 menampilkan nama lomba di layar, jadi menunggu
 versi bersih.
 
+**Video 106 untuk soal OSN (izin Pemilik 26 Des, 04:39 WIB):** `osn_bil_satuan_pangkat` dan isiannya memakai video 106 apa
+adanya; Pemilik menerima tulisan nama lomba di layarnya. Backup online `20261226-043920` lebih dulu, 382 link sebelumnya tidak
+berubah (total 384), `quick_check` ok, halaman contoh memutar videonya. Semua jenis soal OSN dan SASMO kini punya video. Di
+pencarian Admin, nomor 106 baru menunjuk ke jenis OSN ini setelah rilis berikutnya.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;

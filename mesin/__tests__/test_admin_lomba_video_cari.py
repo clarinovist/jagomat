@@ -44,11 +44,10 @@ def test_setiap_template_video_dikenal_bank_dan_tidak_ganda():
     assert len(semua) == len(set(semua))
 
 
-def test_hampir_semua_jenis_osn_punya_nomor_video():
+def test_semua_jenis_osn_punya_nomor_video():
     osn = {j.template_id for j in pages.semua_jenis() if j.template_id.startswith("osn_")}
-    tanpa = {t for t in osn if daftar.video_untuk(t) is None}
 
-    assert osn and tanpa == {"osn_bil_satuan_pangkat", "osn_bil_satuan_pangkat_isian"}
+    assert osn and not {t for t in osn if daftar.video_untuk(t) is None}
 
 
 def test_jenis_osn_hanya_pilihan_ganda_tidak_menyebut_template_isian():
