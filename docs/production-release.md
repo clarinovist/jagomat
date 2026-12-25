@@ -143,8 +143,13 @@ klik dengan akun anak sungguhan, dan halaman hasil berdata.
 **Video tim yang belum ada di YouTube (izin Pemilik 25 Des, 10:24 WIB):** 23 video (10-12, 30-40, 80-82, 103-107, 111) dikecilkan dari
 berkas Nextcloud, diunggah ke `video.jagomat.id`, dan dipasang di 36 jenis soal SASMO yang masih kosong, dengan cara yang sama; backup
 online `20261225-102434` lebih dulu, 152 link sebelumnya tidak berubah (total 188), `quick_check` ok. `sasmo_p5_hitung_persegi_panjang`
-sengaja memakai 047, bukan 082, karena soalnya menanyakan persegi panjang sedangkan 082 menghitung persegi. SASMO yang masih tanpa
-video: `persen_cerita` kelas 5 dan 6. Lima halaman contoh dari container live diputar di Chrome headless tanpa galat.
+sengaja memakai 047, bukan 082, karena soalnya menanyakan persegi panjang sedangkan 082 menghitung persegi. Lima halaman
+contoh dari container live diputar di Chrome headless tanpa galat.
+
+**Link YouTube dibetulkan (izin Pemilik 25 Des, 10:28 WIB):** video 7, 18, dan 67 tadinya salah tempel (memutar video 6, 17, 68), kini
+sesuai spreadsheet tim; `sasmo_p5/p6_persen_cerita` diisi video 109; `sasmo_p5/p6_tampak_kubus` memakai video 70, bukan 104 (hanya
+sekitar 20% soalnya tentang kubus tersembunyi). Backup online `20261225-102813` lebih dulu. Ke-47 link spreadsheet cocok dengan aplikasi
+dan ke-186 jenis soal SASMO punya video (111 dari `video.jagomat.id`, 75 YouTube).
 
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
