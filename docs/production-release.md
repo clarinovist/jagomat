@@ -158,6 +158,10 @@ dan ke-186 jenis soal SASMO punya video (111 dari `video.jagomat.id`, 75 YouTube
 tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul 201+ belum ada di pencarian Admin > Lomba > Video
 (`lomba_video_daftar` baru memuat SASMO; menambahnya perlu rilis).
 
+**Video soal OSN 216-220 (izin Pemilik 25 Des, 13:48 WIB):** lima video, 12 jenis soal (6 keluarga; 220 dipakai `osn_kom_jalur_petak` dan
+`osn_kom_jalur_larang`), cara yang sama; backup online `20261225-134847` lebih dulu, 222 link sebelumnya tidak berubah (total 234),
+`quick_check` ok, enam halaman contoh memutar videonya tanpa galat.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
