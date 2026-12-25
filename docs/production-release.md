@@ -179,6 +179,16 @@ empat halaman contoh memutar videonya tanpa galat.
 dulu, 256 link sebelumnya tidak berubah (total 282), `quick_check` ok. Uji putar 13 halaman: 11 langsung jalan; 236 belum termuat dan
 240 menampilkan pesan galat pada percobaan pertama, lalu keduanya jalan di dua uji ulang (sebab pastinya tidak diketahui, berkas utuh).
 
+**Video soal OSN 260-276 (izin Pemilik 25 Des, dipasang 20:23 WIB):** tujuh belas video, 32 jenis soal
+(`osn_ari_pecahan_campur`, `osn_ari_berbalik`, `osn_ari_koin`, `osn_ari_urut_bentuk`, `osn_ari_resep`, `osn_ari_skala`,
+`osn_ari_hitung_cerdik`, `osn_ari_persen_dasar`, `osn_ari_tebak_bilangan`, `osn_ari_debit_bocor`, `osn_ari_rasio_pindah`,
+`osn_ari_kerja_bersama`, `osn_ari_papasan`, `osn_ari_umur`, `osn_ari_waktu_tempuh`, `osn_ari_paket_murah`,
+`osn_ari_untung_persen`), cara yang sama; `osn_ari_pecahan_campur` dan `osn_ari_urut_bentuk` hanya punya versi pilihan ganda,
+jadi tanpa `_isian` (percobaan pertama berhenti di pemeriksaan awal karena ini, tanpa menulis apa pun). Backup online
+`20261225-202213` lebih dulu, 282 link sebelumnya tidak berubah (total 314), `quick_check` ok. Uji putar 17 halaman: 15 langsung
+jalan; 267 dan 269 belum termuat pada percobaan pertama, lalu jalan di uji ulang (269 baru pada uji ulang kedua; berkas
+publiknya identik dengan aslinya).
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
