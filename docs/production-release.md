@@ -172,6 +172,13 @@ empat halaman contoh memutar videonya tanpa galat.
 `osn_kom_ekstrem`), cara yang sama; backup online `20261225-174616` lebih dulu, 242 link sebelumnya tidak berubah (total 256),
 `quick_check` ok, tujuh halaman contoh memutar videonya tanpa galat. 201-231 kini terpasang semua.
 
+**Video soal OSN 232-243 (izin Pemilik 25 Des, dipasang 18:25 WIB):** dua belas video, 26 jenis soal (`osn_geo_keliling_susun`,
+`osn_geo_luas_permukaan`, `osn_geo_tabung`, `osn_geo_hitung_persegi`, `osn_geo_kubus_cat`, `osn_geo_roda`,
+`osn_geo_segitiga_dalam`, `osn_geo_sudut_banding` dan `osn_geo_sudut_pelurus` (keduanya 239), `osn_geo_pythagoras`,
+`osn_geo_luas_kisi`, `osn_geo_arsir_bangun`, `osn_geo_persegi_panjang`), cara yang sama; backup online `20261225-182511` lebih
+dulu, 256 link sebelumnya tidak berubah (total 282), `quick_check` ok. Uji putar 13 halaman: 11 langsung jalan; 236 belum termuat dan
+240 menampilkan pesan galat pada percobaan pertama, lalu keduanya jalan di dua uji ulang (sebab pastinya tidak diketahui, berkas utuh).
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
