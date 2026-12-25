@@ -151,6 +151,13 @@ sesuai spreadsheet tim; `sasmo_p5/p6_persen_cerita` diisi video 109; `sasmo_p5/p
 sekitar 20% soalnya tentang kubus tersembunyi). Backup online `20261225-102813` lebih dulu. Ke-47 link spreadsheet cocok dengan aplikasi
 dan ke-186 jenis soal SASMO punya video (111 dari `video.jagomat.id`, 75 YouTube).
 
+**Video soal OSN 201-215 (izin Pemilik 25 Des, 13:26 WIB):** 15 video diunggah ke `video.jagomat.id` dan dipasang di 32 jenis soal OSN
+(16 keluarga, pilihan ganda dan isian; 201 dipakai `osn_sta_rata_baru` dan `osn_sta_dua_remedial`) dengan cara yang sama; backup online
+`20261225-132641` lebih dulu, 190 link sebelumnya tidak berubah (total 222), `quick_check` ok. Pasangan nomor dan jenis:
+`motion/soal-osn/daftar-video-osn.md`. Enam belas halaman contoh (satu per keluarga) dari container live memutar videonya di Chrome headless
+tanpa galat. Belum diuji: Safari iPhone dan akun anak sungguhan. Nomor dan judul 201+ belum ada di pencarian Admin > Lomba > Video
+(`lomba_video_daftar` baru memuat SASMO; menambahnya perlu rilis).
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
