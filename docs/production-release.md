@@ -125,6 +125,21 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 25 Des 2026 07:16 WIB: 9df50c16** (`9df50c16714e21d0d6558f526c63f48f2c128022`, digest `sha256:9520ad72…cc05`):
+rilis rutin menggantikan 6e5b3302, tombol "Tonton caranya" bisa memutar video sendiri dari `video.jagomat.id` (ID `jgm.NNN.vVV`,
+`media-src` hanya di halaman yang punya video sendiri; YouTube tetap jalan) dan Kebijakan Privasi per 25 Desember 2026. Tanpa sakelar
+baru; izin push dan deploy Pemilik 25 Des. CI push 51691864983 dan dispatch 51691863791 hijau pada SHA yang sama, recovery
+`sha256:b3925762…1882`, backup online `20261225-071523`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus).
+Dua jam kemudian container `healthy`, digest kandidat persis, restart 0. Image sebelumnya `sha256:3a084849…7741`.
+
+**Link video diisi setelah rilis (izin Pemilik 25 Des, 09:27 WIB):** 77 jenis soal SASMO kelas 2-6 mendapat 41 video sendiri lewat
+`lomba_video.simpan` (append-only, oleh "agen-cc izin Pemilik 25 Des 2026"); backup online `20261225-092739` dibuat lebih dulu.
+75 link YouTube yang sudah ada tidak berubah (total 152), `quick_check` ok. Dua jenis sengaja tidak mengikuti nomor di
+`lomba_video_daftar`: `sasmo_p3_barisan` memakai video 019 dan `sasmo_p5_kriptaritma` memakai 048, karena bentuk soalnya sama dengan
+video itu. Mencabut = kosongkan link di Admin > Lomba > Video, tanpa rollback image. Uji: tiga halaman contoh Belajar yang dirender
+container live, dibuka di Chrome headless dengan CSP asli, memutar video 013, 041, dan 092 tanpa galat. Belum diuji: Safari iPhone,
+klik dengan akun anak sungguhan, dan halaman hasil berdata.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
