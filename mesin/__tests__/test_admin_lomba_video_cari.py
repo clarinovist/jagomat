@@ -32,8 +32,8 @@ def _video(nomor: int) -> daftar.Video:
 
 # --- data daftar video ---------------------------------------------------------------------------
 
-def test_nomor_video_unik_1_sampai_111_dan_dua_video_satu_kelas():
-    assert sorted(v.nomor for v in daftar.DAFTAR) == list(range(1, 112))
+def test_nomor_video_unik_1_sampai_111_dan_201_sampai_287():
+    assert sorted(v.nomor for v in daftar.DAFTAR) == list(range(1, 112)) + list(range(201, 288))
     assert _video(103).kelas == (5,) and _video(111).kelas == (6,)
 
 
@@ -44,12 +44,25 @@ def test_setiap_template_video_dikenal_bank_dan_tidak_ganda():
     assert len(semua) == len(set(semua))
 
 
+def test_hampir_semua_jenis_osn_punya_nomor_video():
+    osn = {j.template_id for j in pages.semua_jenis() if j.template_id.startswith("osn_")}
+    tanpa = {t for t in osn if daftar.video_untuk(t) is None}
+
+    assert osn and tanpa == {"osn_bil_satuan_pangkat", "osn_bil_satuan_pangkat_isian"}
+
+
+def test_jenis_osn_hanya_pilihan_ganda_tidak_menyebut_template_isian():
+    assert _video(283).template_ids == ("osn_kom_logika_kelompok",)
+    assert _video(287).template_ids == ("osn_kom_jabat_tangan", "osn_kom_jabat_tangan_isian")
+
+
 # --- cara mencari --------------------------------------------------------------------------------
 
 def test_setiap_video_ditemukan_lewat_nomor_judul_dan_judul_youtube():
     for video in daftar.DAFTAR:
-        lengkap = "%s | Kelas %s SD" % (video.judul_youtube, "-".join(str(k) for k in video.kelas))
-        for kueri in (str(video.nomor), video.judul, video.judul_youtube, lengkap):
+        judul = video.judul_youtube or video.judul    # video 201+ tidak diunggah ke YouTube
+        lengkap = "%s | Kelas %s SD" % (judul, "-".join(str(k) for k in video.kelas))
+        for kueri in (str(video.nomor), video.judul, judul, lengkap):
             assert set(video.template_ids) <= _ids(kueri), (video.nomor, kueri)
 
 
@@ -65,6 +78,15 @@ def test_kueri_dipotong_sesudah_dirapikan():
 @pytest.mark.parametrize("kueri", ["36", " 36 ", "video 36", "Video nomor 36", "video no 36", "No. 36", "036"])
 def test_kueri_satu_angka_cocok_persis_dengan_nomor_video(kueri):
     assert _ids(kueri) == SEPEDA
+
+
+@pytest.mark.parametrize("kueri", ["287", "video 287", "Jabat tangan", "287. Jabat tangan", "Video 287 · Jabat tangan"])
+def test_video_osn_ditemukan_lewat_nomor_dan_judul(kueri):
+    assert {"osn_kom_jabat_tangan", "osn_kom_jabat_tangan_isian"} <= _ids(kueri)
+
+
+def test_video_lama_yang_dipakai_osn_menemukan_kedua_bank():
+    assert _ids("44") == {"sasmo_p3_urutan_baris", "sasmo_p4_urutan_baris", "osn_kom_logika_urutan", "osn_kom_logika_urutan_isian"}
 
 
 def test_angka_6_tidak_menemukan_video_36():

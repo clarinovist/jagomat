@@ -91,7 +91,7 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   header byte-identik). Admin: `admin_lomba_video_pages/_http` di rute `/admin/lomba/video-soal` (segmen berhubung agar tak
   bentrok id event); skrip pemutar digabung ke skrip admin berhash.
   Kotak cari di daftarnya lintas bank (`admin_lomba_video_cari`, murni) dan mengenali nomor serta judul video dari data statis
-  `lomba_video_daftar`, karena judul video sering beda dari nama jenis di aplikasi.
+  `lomba_video_daftar` (SASMO 1-111, OSN 201-287), karena judul video sering beda dari nama jenis di aplikasi.
 - Namespace `pengembalian_*` (catatan refund kelas) SENGAJA terpisah dari `kelas_*`: validasi `schema_kelas` membandingkan semua objek `kelas_*` persis, jadi objek baru di sana menolak DB pada image lama. Pola sama dengan `nominal_*`.
 - Inti soal tidak mengimpor modul di luar inti. Setiap titik masuk (server, skrip, probe image) wajib `import pasang_inti` sebelum inti dipakai, supaya pembaca sakelar dan topik cek-blueprint terpasang. `sakelar_port` melempar galat bila pembaca belum terpasang (fail-loud, tanpa fallback env).
 - Variasi kalimat/nama cek (`variasi_kalimat.py`) dikaitkan di `cek_sesi_blueprint.buat_sesi`, bukan di `question_views.py`: berkas bersidik kontrak pemulihan (`PROBE_KONTRAK` di `scripts/deploy.py`) tidak berubah, jadi rilisnya tetap rutin. Nama/benda yang menjadi indeks `parameter` tidak diperpanjang di modul topik (menggeser angka dan tanda tangan bank).

@@ -422,9 +422,11 @@ def test_daftar_biasa_menyebut_nomor_dan_judul_video_hanya_bila_ada(server):
 
     sasmo = _get(server, RUTE + "?bank=sasmo_p3", cookie)[1]
     osn = _get(server, RUTE + "?bank=osn_k", cookie)[1]
+    level = _get(server, RUTE + "?bank=lomba_level_1", cookie)[1]
 
     assert 'Video 36 · Sepeda dan becak</small><br><small class="admin-meta">' in sasmo
-    assert re.search(r"Video \d+ ·", osn) is None
+    assert 'Video 287 · Jabat tangan</small><br><small class="admin-meta">' in osn
+    assert re.search(r"Video \d+ ·", level) is None
 
 
 def test_cari_nomor_menemukan_video_di_bank_lain(server):
@@ -511,10 +513,10 @@ def test_cari_dengan_sakelar_sasmo_mati_tetap_200(server, monkeypatch):
 
 def test_form_menyebut_nomor_video_bila_ada(server):
     cookie = _cookie_admin(server)
-    osn = pages.jenis_bank(pages.semua_jenis(), "osn_k")[0]
+    level = pages.jenis_bank(pages.semua_jenis(), "lomba_level_1")[0]
 
     ada, _ = _form(server, cookie, "sasmo_p3_ayam_kelinci")
-    tanpa, _ = _form(server, cookie, osn.template_id)
+    tanpa, _ = _form(server, cookie, level.template_id)
 
     assert re.search(r'<p class="admin-meta">SASMO kelas 3 · [^<]* · Video 36 · Sepeda dan becak</p>', ada)
     assert re.search(r"Video \d+ ·", tanpa) is None
