@@ -198,6 +198,14 @@ lebih dulu, 314 link sebelumnya tidak berubah (total 344), `quick_check` ok. Uji
 saat koneksi penguji sedang lambat (72-556 KB/detik, video lama ikut lambat, cache Cloudflare HIT); uji ulang kedelapannya jalan
 dalam 1-4 detik. 201-276 kini terpasang semua.
 
+**Video soal OSN 277-287 (izin Pemilik 25 Des, dipasang 21:14 WIB):** sebelas video, 23 jenis soal (`osn_kom_pilih_tim`,
+`osn_kom_setelan`, `osn_kom_irisan`, `osn_kom_ambil_pasti`, `osn_kom_bilangan_angka`, `osn_kom_bilangan_syarat`,
+`osn_kom_duduk_melingkar`, `osn_kom_logika_kelompok`, `osn_kom_pilih_larang`, `osn_kom_berdampingan`, `osn_kom_simbol_tabel`,
+`osn_kom_jabat_tangan`; dua jenis bilangan sama-sama memakai 281), cara yang sama; `osn_kom_logika_kelompok` hanya pilihan
+ganda. Backup online `20261225-211436` lebih dulu, 344 link sebelumnya tidak berubah (total 367), `quick_check` ok, 12 halaman
+contoh memutar videonya dalam 0,5-4 detik. 201-287 kini terpasang semua. Belum punya video: 17 jenis OSN (sembilan keluarga yang
+di daftar memakai video SASMO, link-nya belum dipasang) dan 74 jenis soal di luar OSN/SASMO.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
