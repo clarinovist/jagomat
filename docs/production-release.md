@@ -189,6 +189,15 @@ jadi tanpa `_isian` (percobaan pertama berhenti di pemeriksaan awal karena ini, 
 jalan; 267 dan 269 belum termuat pada percobaan pertama, lalu jalan di uji ulang (269 baru pada uji ulang kedua; berkas
 publiknya identik dengan aslinya).
 
+**Video soal OSN 244-259 (izin Pemilik 25 Des, dipasang 20:33 WIB):** enam belas video, 30 jenis soal (`osn_bil_bagi_rentang`,
+`osn_bil_jumlah_deret`, `osn_bil_jumlah_prima`, `osn_bil_bulat_negatif`, `osn_bil_hitung_angka`, `osn_bil_nol_akhir`,
+`osn_bil_prima_paritas`, `osn_bil_fpb_kpk`, `osn_bil_hari_ke`, `osn_bil_akar_luas`, `osn_bil_banyak_faktor`,
+`osn_bil_hasil_negatif`, `osn_bil_korek_api`, `osn_bil_barisan_kali`, `osn_bil_suku_ke`, `osn_bil_operasi_baru`), cara yang
+sama; `osn_bil_hari_ke` dan `osn_bil_hasil_negatif` hanya pilihan ganda, jadi tanpa `_isian`. Backup online `20261225-203318`
+lebih dulu, 314 link sebelumnya tidak berubah (total 344), `quick_check` ok. Uji putar 16 halaman: 8 belum mulai dalam 5 detik
+saat koneksi penguji sedang lambat (72-556 KB/detik, video lama ikut lambat, cache Cloudflare HIT); uji ulang kedelapannya jalan
+dalam 1-4 detik. 201-276 kini terpasang semua.
+
 **Live 24 Des 2026 21:29 WIB: 6e5b3302** (`6e5b330297328ed3d5b14b5ca7e216fbaf32ab92`, digest `sha256:3a084849…7741`):
 rilis rutin menggantikan 46e41697, sisa audit 24 Des: penulisan jam dan perbandingan yang setara dinilai benar; deposit Peta dipegang
 tagihan kelas sejak dibuat; nama guru, cek bentrok, izin, jurnal, dan bintang mengikuti guru sesudah ganti guru; id tak wajar = 404/400;
