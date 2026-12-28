@@ -2,7 +2,7 @@
 
 Renderer terpisah: `landing.halaman_daftar` memilihnya hanya saat `mode_ortu` benar, sehingga form lain tidak berubah
 byte-per-byte. Komponen dan kelas CSS dipakai ulang dari `daftar_anak_pages` dan `daftar_cek_pages`. Urutan: akun
-Ayah/Bunda (nomor WhatsApp, sandi), data anak (nama lengkap, kelas), persetujuan.
+Ayah/Bunda (nomor WhatsApp, sandi), data anak (nama lengkap, kelas), tujuan belajar, persetujuan.
 
 Semua nilai isian di-escape; sandi tidak pernah dikembalikan ke halaman. Nomor WhatsApp hanya muncul di atribut
 `value` input.
@@ -12,12 +12,17 @@ from __future__ import annotations
 import daftar_anak_pages as bentuk
 import daftar_cek_pages as cek
 import kontak_akun
+import pantauan_asal
+import pantauan_dasar
 
 COPY_APPBAR = "Daftar"
 COPY_ALIS = "Halo, Ayah/Bunda!"
 COPY_JUDUL = "Buat akun, lalu anak cek gratis"
 COPY_SEKSI_AKUN = "Akun Ayah/Bunda"
 COPY_SEKSI_ANAK = "Data anak"
+COPY_SEKSI_TUJUAN = "Tujuan belajar"
+COPY_LEGENDA_TUJUAN = "Apa yang paling ingin dibantu?"
+PILIHAN_TUJUAN = (("nilai", "Nilai sekolah"), ("lomba", "Persiapan lomba"), ("kebiasaan", "Kebiasaan latihan"))
 COPY_WA = "Nomor WhatsApp"
 COPY_PETUNJUK_WA = "Untuk masuk dan menerima kabar hasil. Tidak tampil ke anak."
 COPY_SANDI = "Buat sandi"
@@ -64,6 +69,25 @@ def _bagian_anak(nama_lengkap: str, kelas_sekolah) -> str:
     )
 
 
+def _bagian_tujuan(tujuan) -> str:
+    pil = "".join(
+        '<label class="funnel-tujuan-pil-st">'
+        f'<input type="radio" name="tujuan" value="{kode}" required{" checked" if kode == tujuan else ""}>'
+        f"<span>{label}</span></label>"
+        for kode, label in PILIHAN_TUJUAN)
+    return (
+        f'<fieldset class="funnel-kelas-st"><legend>{COPY_LEGENDA_TUJUAN}</legend>'
+        f'<div class="funnel-tujuan-grid-st">{pil}</div></fieldset>'
+    )
+
+
+def _bidang_sumber(sumber: str) -> str:
+    """Field tersembunyi hanya untuk kode allowlist selain bawaan, jadi nilainya aman di atribut."""
+    if sumber == pantauan_asal.SUMBER_BAWAAN or sumber not in pantauan_dasar.SUMBER_SAH:
+        return ""
+    return f'<input type="hidden" name="{pantauan_asal.PARAMETER}" value="{sumber}">'
+
+
 def _seksi(nomor: int, judul: str, id_judul: str, isi: str) -> str:
     return (
         f'<section class="funnel-seksi-st" aria-labelledby="{id_judul}">'
@@ -73,7 +97,8 @@ def _seksi(nomor: int, judul: str, id_judul: str, isi: str) -> str:
 
 def isi_daftar_ortu(
     *, kotak: str = "", deskripsi: str = "", token: str = "", nama_lengkap: str = "", kelas_sekolah=None,
-    wa: str = "", jalur_cek: bool = False, nomor_terdaftar: bool = False,
+    wa: str = "", jalur_cek: bool = False, nomor_terdaftar: bool = False, tujuan=None,
+    sumber: str = pantauan_asal.SUMBER_BAWAAN,
 ) -> str:
     """Isi `<main>` form daftar akun orang tua; pemanggil membungkus dengan kerangka publik.
 
@@ -89,9 +114,10 @@ def isi_daftar_ortu(
         f'<h1 class="funnel-alur-judul-st" id="judul-daftar">{COPY_JUDUL}</h1>'
         f"{kotak}"
         f'<form class="masuk-form-st funnel-form-st" method="post" action="/daftar"{deskripsi}>'
-        f"{token}{penanda}"
+        f"{token}{penanda}{_bidang_sumber(sumber)}"
         f'{_seksi(1, COPY_SEKSI_AKUN, "judul-seksi-akun", _bagian_akun(wa))}'
         f'{_seksi(2, COPY_SEKSI_ANAK, "judul-seksi-anak", _bagian_anak(nama_lengkap, kelas_sekolah))}'
+        f'{_seksi(3, COPY_SEKSI_TUJUAN, "judul-seksi-tujuan", _bagian_tujuan(tujuan))}'
         f"{_PERSETUJUAN}"
         '<button class="masuk-tombol-st funnel-cta-st" type="submit">'
         f'{COPY_TOMBOL} <span aria-hidden="true">&rarr;</span></button></form>'

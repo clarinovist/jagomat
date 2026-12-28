@@ -62,7 +62,9 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
 - **Akun orang tua** (sakelar `akun_orang_tua_aktif`, hidup di produksi sejak 24 Des 2026): `/daftar` meminta nomor WhatsApp, sandi, nama anak,
-  dan kelas, lalu membuat akun orang tua beserta anak pertamanya. Orang tua masuk dengan nomor itu, membuat PIN 4 angka,
+  kelas, dan tujuan (nilai sekolah, persiapan lomba, atau kebiasaan latihan), lalu membuat akun orang tua beserta anak
+  pertamanya. Tujuan dan sumber tautan (`?dari=`, kode tetap) dicatat terpisah dari akun; gagal mencatat tidak
+  menggagalkan pendaftaran. Orang tua masuk dengan nomor itu, membuat PIN 4 angka,
   dan menyerahkan HP lewat **mode anak**: sesi orang tua diganti sesi murid, dan kembali hanya dengan PIN (5 kali salah =
   hanya sandi). Dari beranda orang tua: hasil, laporan, tagihan, dan pembelian per anak, tambah anak, login anak sendiri,
   ganti PIN dan sandi. Anak yang sudah punya wali tidak bisa membuka halaman orang tua dan pembelian dari sesinya. Akun
@@ -74,7 +76,9 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   Class, Paket Lomba per event (penuh atau upgrade dari les Private; lunas menyalakan Mode Lomba sampai hari H; admin bisa memberi akses gratis beralasan, guru hanya memantau), transfer rekening dengan verifikasi admin, dan halaman Pembayaran bersama.
 - **Admin:** menu berkelompok (Hari ini, Pembayaran, Anak & orang tua, Guru, Harga & rekening,
   Lembaga, Konten, Kurikulum, Pengaturan layanan, Riwayat, Laporan). Daftar sakelar dan
-  nilainya di [katalog sakelar](katalog-sakelar.md); siapa melihat apa di
+  nilainya di [katalog sakelar](katalog-sakelar.md). Laporan memuat juga corong per keluarga akun orang tua (7 dan 30
+  hari, per sumber tautan dan tujuan) dan hasil Cek per materi; kunjungan halaman depan dan daftar dihitung per hari
+  tanpa cookie, IP, atau jenis perangkat, dan tidak tampil di sisi murid atau orang tua; siapa melihat apa di
   [matriks akses](matriks-akses.md). Ketersediaan guru menghitung izin, perubahan jadwal tetap dan sesi tanpa pengganti. ID event lomba dibuat dari nama dengan akhiran angka bila diperlukan.
 - Akses awal **nonkomersial**. Fondasi paket/pembayaran tidak berarti trial,
   kampanye, checkout v2, refund atau penegakan paket telah dibuka.

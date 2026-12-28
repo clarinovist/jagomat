@@ -11,6 +11,8 @@ import time
 import admin_http as h
 import admin_laporan_baca as baca
 import admin_laporan_pages as ui
+import pantauan_corong
+import pantauan_pages
 
 RUTE = ui.RUTE
 
@@ -29,7 +31,9 @@ def tangani_get(penangan, jalur) -> bool:
         return True
     path_admin = h._path_admin()
     sekarang = time.time()
-    isi = ui.halaman(baca.kartu_pemasukan(path_admin, sekarang), baca.kartu_honor(path_admin, sekarang))
+    pantauan = pantauan_pages.bagian(pantauan_corong.kartu_corong(path_admin, sekarang),
+                                     pantauan_corong.kartu_materi(sekarang))
+    isi = ui.halaman(baca.kartu_pemasukan(path_admin, sekarang), baca.kartu_honor(path_admin, sekarang), pantauan)
     h._kirim_privat(
         penangan,
         h._halaman_admin(principal, ui.SECTION, isi, penangan=penangan,

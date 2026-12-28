@@ -5,6 +5,7 @@ import pytest
 
 import akun_ortu_gate
 import akun_ortu_store as ortu
+import akun_ortu_teks
 import database
 import funnel_pages
 import landing
@@ -92,3 +93,25 @@ def test_syarat_dan_lupa_sandi_menambah_bagian_tanpa_menghapus_yang_lama():
         lama, baru = teks(buat()), teks(buat(akun_ortu=True))
         assert "Ayah/Bunda dipakai" not in lama and len(baru) > len(lama)
     assert "Untuk akun anak" in teks(landing.halaman_lupa_sandi(akun_ortu=True))
+
+
+def test_kebijakan_menjelaskan_hitungan_pantauan_di_dua_keadaan_akun():
+    for halaman in (landing.halaman_kebijakan(), landing.halaman_kebijakan(akun_ortu=True)):
+        isi = teks(halaman)
+        assert "Diperbarui 28 Desember 2026" in isi and "jagomat-2026-10-18-v2" in isi
+        assert "menghitung kunjungan kedua halaman itu per hari dan per sumber tautan" in isi
+        assert "tidak memakai cookie dan tidak memuat alamat IP atau jenis perangkat" in isi
+        assert "per materi, kelas, dan bulan, tanpa nama atau pengenal akun, tetap disimpan" in isi
+
+
+def test_kebijakan_catatan_terikat_akun_hanya_saat_akun_orang_tua_dikenal():
+    lama, baru = teks(landing.halaman_kebijakan()), teks(landing.halaman_kebijakan(akun_ortu=True))
+    for potongan in ("pilihan tujuan belajar, sumber tautan saat datang, dan tanggal anak mulai cek",
+                     "paling lama 2 hari setelah akunnya dihapus", "salinan cadangan bertahan paling lama 30 hari"):
+        assert potongan in baru and potongan not in lama, potongan
+
+
+def test_faq_data_anak_tidak_lagi_mengaku_hanya_isian_sendiri():
+    jawab = akun_ortu_teks.FAQ_DATA_ANAK
+    assert "hanya menyimpan data yang Bunda isi" not in jawab
+    assert "tanggal mulai cek" in jawab and "asal tautan" in jawab

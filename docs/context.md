@@ -35,7 +35,10 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `sandi.json` ikut bundle backup. Riset konsumen dicabut seluruhnya (5 Des 2026; K3 tahap 2 menghapus kodenya); berkas `riset-konsumen.db` sisa di volume sudah dihapus (5 Des 2026, izin Pemilik) dan tidak lagi dicadangkan.
   Sesi/transient bukan pengganti state durable; detail inventaris di runbook.
   Pantauan (`pantauan.db` terpisah, `pantauan_dasar`/`pantauan_harian`) diisi `cek_retensi` sebelum sapuan; galatnya
-  tidak menahan sapuan. Dipisah supaya tidak mengubah berkas kontrak rilis.
+  tidak menahan sapuan. Dipisah supaya tidak mengubah berkas kontrak rilis. Tujuan dan sumber tautan pendaftaran
+  orang tua ditulis `pantauan_asal` sesudah pendaftaran sukses (di luar saga); `funnel_http` meneruskan `?dari=` ke
+  tautan funnel. `pantauan_kunjungan` menghitung kunjungan halaman sesudah respons terkirim; `pantauan_corong` +
+  `pantauan_pages` membacanya untuk `/admin/laporan` (galat hanya menjatuhkan kartunya).
   `scripts/operational_backup.py` menambahkan envelope core+lampiran
   (+ `sakelar.db`/`kurikulum.db`/`cetakan.db` opsional, manifest v2) saat quiescent dan transfer privat tervalidasi; `mesin/cadangkan.sh` fetch-only, tanpa prune.
   Off-site dari VPS (terpasang 21 Nov 2026): `scripts/backup_offsite_vps.py` (enkripsi hibrida kunci publik, klien SigV4 `r2_s3.py`, format `offsite_kripto.py`, retensi/penanda/tar `offsite_retensi.py`, `offsite_penanda.py`, `offsite_kerja.py`) dan `scripts/pulihkan_offsite.py` (Mac, kunci privat); kunci dekripsi tidak pernah di VPS. Monitor kesehatannya jalan di Mac: `scripts/pantau_offsite_vps.py` (job Hermes pagi, alert Telegram).

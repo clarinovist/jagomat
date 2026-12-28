@@ -56,6 +56,12 @@ GAYA_ALUR = f"""
 .funnel-kelas-pil-st:nth-child(5) span {{ background: {T.ANAK_BAIK_LATAR}; }}
 .funnel-kelas-pil-st input:checked + span {{ border-color: {T.TEKS_JUDUL}; box-shadow: 0 4px 0 {T.TEKS_JUDUL}; transform: rotate(-3deg); }}
 .funnel-kelas-pil-st input:focus-visible + span {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 3px; }}
+.funnel-tujuan-grid-st {{ display: grid; gap: {T.SP_2}; }}
+.funnel-tujuan-pil-st {{ position: relative; display: block; cursor: pointer; }}
+.funnel-tujuan-pil-st input {{ position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }}
+.funnel-tujuan-pil-st span {{ display: flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; border: {T.TEBAL_FOKUS} solid {T.ANAK_BORDER}; border-radius: 16px; background: {T.LATAR_KARTU}; font: 700 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_BODY}; color: {T.TEKS_JUDUL}; }}
+.funnel-tujuan-pil-st input:checked + span {{ border-color: {T.TEKS_JUDUL}; box-shadow: 0 4px 0 {T.TEKS_JUDUL}; }}
+.funnel-tujuan-pil-st input:focus-visible + span {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 3px; }}
 .funnel-alur-st .daftar-persetujuan-st {{ padding: {T.SP_3}; background: {T.LATAR_CATATAN}; border: {T.TEBAL_GARIS} solid {T.BORDER_CATATAN}; border-radius: 14px; }}
 .funnel-alur-st .koreksi-centang-st {{ align-items: flex-start; gap: {T.SP_3}; margin: 0; font: 400 {T.UKURAN_TEKS_BANTUAN}/1.5 {T.FONT_BODY}; color: {T.TEKS_VARIAN}; cursor: pointer; }}
 .funnel-alur-st .koreksi-centang-st input {{ width: 1.5rem; height: 1.5rem; margin: 2px 0 0; flex: none; accent-color: {T.AKSEN_TEAL_TUA}; }}

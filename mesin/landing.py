@@ -72,7 +72,7 @@ def halaman_daftar(
     analitik: str = "", kesepakatan: str = "", nama_anak: str = "", kelas_sekolah=None,
     profil_parameter: str = "", jalur_cek: bool = False, wa: str = "",
     mode_anak: bool = False, nama_lengkap: str = "", mode_guru: bool = False,
-    mode_ortu: bool = False, nomor_terdaftar: bool = False,
+    mode_ortu: bool = False, nomor_terdaftar: bool = False, tujuan=None, sumber: str = "langsung",
 ) -> bytes:
     """Form pendaftaran mandiri pendamping (orang tua / guru / les).
 
@@ -131,6 +131,7 @@ def halaman_daftar(
         return _halaman_publik_stitch(f"Daftar — {T.NAMA_PRODUK}", daftar_ortu_pages.isi_daftar_ortu(
             kotak=kotak, deskripsi=deskripsi, token=token, nama_lengkap=nama_lengkap,
             kelas_sekolah=kelas_sekolah, wa=wa, jalur_cek=jalur_cek, nomor_terdaftar=nomor_terdaftar,
+            tujuan=tujuan, sumber=sumber,
         ))
     if mode_anak:
         import daftar_anak_pages
@@ -367,6 +368,13 @@ Anda menuliskannya sendiri di chat Pendamping.</li>
 pribadi lainnya.</li>
 </ul>
 
+<h2>Hitungan kunjungan dan hasil cek</h2>
+<p>Untuk mengetahui apakah halaman depan dan halaman daftar membantu, Jagomat menghitung kunjungan kedua halaman itu
+per hari dan per sumber tautan (misalnya Instagram atau WhatsApp). Hitungan ini tidak memakai cookie dan tidak memuat
+alamat IP atau jenis perangkat. Log teknis server web, yang terpisah, mencatat alamat IP, jenis peramban, dan halaman
+yang dibuka untuk keamanan, dan terhapus otomatis setelah sekitar 15 hari. Jumlah hasil Cek Kemampuan per materi, kelas, dan bulan, tanpa nama atau pengenal akun, tetap disimpan
+setelah bahan cek dihapus. Hitungan ini terpisah dari analitik opsional di bawah dan tidak dikirim ke pihak ketiga.</p>
+{teks.PANTAUAN[akun_ortu]}
 <h2>Kesepakatan awal dan sensor perbaikan</h2>
 <p>Pada pendaftaran atau kunjungan awal setelah perubahan kebijakan, Anda dapat menyetujui
 syarat dan memilih penggunaan tambahan dalam satu layar. Tombol Setuju dan lanjut hanya

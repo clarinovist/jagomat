@@ -12,6 +12,8 @@ Semua respons funnel membawa `Content-Security-Policy` berhash (`web.csp_tautan`
 hash dihitung dari skrip inline yang benar-benar ada di respons, jadi skrip laporan
 playful (`peta_browser`) dan skrip kerangka halaman publik dikenali, dan skrip lain
 diblokir. Perilaku `Penangan._kirim` untuk rute lain tidak berubah.
+
+`?dari=<kode>` diteruskan ke tautan funnel dan daftar (`pantauan_asal`); tanpa itu respons tidak diubah.
 """
 from __future__ import annotations
 
@@ -75,7 +77,10 @@ def _profil_guru() -> tuple:
 
 def _kirim_funnel(penangan, isi: bytes, kode: int = 200) -> None:
     """Kirim halaman funnel + CSP berhash dari skrip inline di `isi`."""
+    import pantauan_asal
     import web
+
+    isi = pantauan_asal.teruskan_sumber(isi, pantauan_asal.sumber_dari_jalur(penangan.path))
 
     penangan.send_response(kode)
     penangan.send_header("Content-Type", "text/html; charset=utf-8")
@@ -83,6 +88,13 @@ def _kirim_funnel(penangan, isi: bytes, kode: int = 200) -> None:
     penangan.send_header("Content-Security-Policy", web.csp_tautan(isi))
     penangan.end_headers()
     penangan.wfile.write(isi)
+
+
+def _catat_kunjungan(penangan) -> None:
+    """Sesudah halaman depan terkirim; `catat` menelan galatnya sendiri."""
+    import pantauan_kunjungan
+
+    pantauan_kunjungan.catat(penangan, pantauan_kunjungan.HALAMAN_LANDING)
 
 
 def _harga_mini_aktif():
@@ -149,6 +161,8 @@ def tangani_beranda(penangan) -> bool:
     if not funnel_flag.funnel_aktif():
         return False
     _kirim_funnel(penangan, _halaman("/cek-kemampuan", _dukungan()))
+    if penangan._identitas() is None:  # beranda hanya dihitung untuk pengunjung yang belum masuk
+        _catat_kunjungan(penangan)
     return True
 
 
@@ -168,4 +182,6 @@ def tangani_get(penangan, jalur: str) -> bool:
         _kirim_funnel(penangan, funnel_pages.halaman_belum_dibuka(dukungan))
         return True
     _kirim_funnel(penangan, _halaman(jalur, dukungan))
+    if jalur == "/cek-kemampuan":
+        _catat_kunjungan(penangan)
     return True

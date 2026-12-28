@@ -69,7 +69,7 @@ baris: live 24 Des 2026 (rilis c18430fe).
 
 | Layar (mockup) | Rute | Modul |
 | --- | --- | --- |
-| Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages` |
+| Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
 | Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages` |
 | Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
@@ -125,6 +125,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Konten: kurikulum, CP, label, cetakan | `/admin/kurikulum…` | `admin_kurikulum_*_http` | — | Live |
 | Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA` (unggah contoh: —) | Live |
 | Sistem: sakelar fitur, pengaturan les | `/admin/sakelar`, `/admin/kelas/pengaturan-les` | `admin_sakelar_http`, `pengaturan_les_admin_http` | — | Live |
+| Lainnya: Laporan (uang, corong keluarga, Cek per materi) | `/admin/laporan` | `admin_laporan_http` → `admin_laporan_pages`, `pantauan_corong`, `pantauan_pages` | — | Kartu pantauan belum rilis |
 
 ## Mockup yang belum dibangun
 

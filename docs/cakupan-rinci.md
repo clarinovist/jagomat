@@ -281,6 +281,9 @@ Satu guard
   baca-saja untuk enam bulan WIB terakhir: "Pemasukan per bulan" (pembayaran lunas semua jenis) dan "Honor guru
   per bulan" (total per bulan tanpa nama guru; mati bila sakelar honor mati). Galat baca menjadi pesan di kartu
   itu, halaman tetap 200. "Ruang tumbuh" tidak dibangun (belum ada sumber data). `?section=laporan` mengalihkan 303.
+  Di bawah dua kartu itu (kode lokal, belum rilis; plan lokal `docs/plan/2026-12-28-pantauan-perjalanan-pengguna.md`):
+  corong keluarga akun orang tua 7 dan 30 hari, rincian 30 hari per sumber tautan (termasuk kunjungan halaman) dan per
+  tujuan, serta hasil Cek per materi bulan ini dan bulan lalu (catatan "Data masih sedikit" bila kurang dari 5 anak).
   Rute baru 404 identik untuk anonim/guru/murid.
 - Admin melihat **Pemakaian guru** (`/admin/pemakaian`, baca-saja; satu butir menu **Guru**, K8, plus tab
   Pemakaian di detail tiap guru): per akun guru per minggu

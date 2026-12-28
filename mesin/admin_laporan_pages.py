@@ -1,5 +1,7 @@
 """Renderer halaman Laporan: dua kartu baca-saja "Pemasukan per bulan" dan "Honor guru per bulan", berdampingan.
 
+Kartu pantauan (`pantauan_pages`) dirender di bawah keduanya.
+
 Tabel memakai pola `admin-tabel-kartu` (setiap sel punya `data-l` untuk tampilan kartu di HP). Galat baca tampil
 sebagai kartu galat (`admin_pola.galat_kartu`); pemasukan nol enam bulan tampil sebagai keadaan kosong. Pemasukan
 punya grafik batang HTML/CSS (tinggi dari bulan terbesar, angka sama dengan tabel). Tanpa JavaScript dan tanpa warna hex.
@@ -17,8 +19,8 @@ from pesanan_transfer_pages import rupiah
 RUTE = "/admin/laporan"
 SECTION = "laporan"
 JUDUL = "Laporan"
-SUBJUDUL = ("Rekap lintas fitur, enam bulan terakhir (WIB). Fitur yang butuh rekap menambah satu kartu di sini, "
-            "bukan dasbor sendiri.")
+SUBJUDUL = ("Rekap lintas fitur; uang memakai enam bulan terakhir (WIB). Fitur yang butuh rekap menambah satu kartu "
+            "di sini, bukan dasbor sendiri.")
 JUDUL_PEMASUKAN = "Pemasukan per bulan"
 JUDUL_HONOR = "Honor guru per bulan"
 JUDUL_GALAT_PEMASUKAN = "Laporan tidak bisa dimuat"
@@ -126,7 +128,7 @@ def _kartu(judul: str, kartu: baca.Kartu, dengan_jumlah: bool) -> str:
     return _tabel(judul, kartu, dengan_jumlah)
 
 
-def halaman(pemasukan: baca.Kartu, honor: baca.Kartu) -> str:
-    """Isi <main> Laporan: dua kartu berdampingan (grid), tanpa tombol tulis."""
-    return ('<div class="admin-laporan" style="%s">%s%s</div>'
-            % (GAYA_HALAMAN, _kartu(JUDUL_PEMASUKAN, pemasukan, True), _kartu(JUDUL_HONOR, honor, False)))
+def halaman(pemasukan: baca.Kartu, honor: baca.Kartu, tambahan: str = "") -> str:
+    """Isi <main> Laporan: dua kartu uang berdampingan (grid), lalu `tambahan` (kartu lain) di bawahnya."""
+    return ('<div class="admin-laporan" style="%s">%s%s</div>%s'
+            % (GAYA_HALAMAN, _kartu(JUDUL_PEMASUKAN, pemasukan, True), _kartu(JUDUL_HONOR, honor, False), tambahan))

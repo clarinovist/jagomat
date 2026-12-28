@@ -4,6 +4,9 @@ Dipanggil `registration_http` hanya bila `akun_ortu_gate.pendaftaran_aktif(keada
 yang sama dengan pendaftaran akun anak (`registration_anak_http`); penulisan sepenuhnya lewat
 `akun_ortu_layanan.daftar`, lalu sesi orang tua dan alihan ke pembuatan PIN.
 
+Tujuan dan sumber tautan (`pantauan_asal`) dicatat sesudah pendaftaran sukses, di luar saga; gagal mencatat tidak
+mengubah hasil pendaftaran.
+
 Validasi server otoritatif dan sebelum menulis apa pun. Sandi tidak pernah dikembalikan ke halaman; nomor WhatsApp
 hanya di-echo ke atribut value (di-escape) dan tidak masuk kunci laju, log, atau URL.
 """
@@ -12,6 +15,7 @@ from __future__ import annotations
 import sqlite3
 import time
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from typing import Optional
 
 import akun_ortu_layanan as layanan
@@ -19,11 +23,15 @@ import akun_ortu_store as ortu
 import auth
 import ip_klien
 import laju_masuk
+import pantauan_asal
+import pantauan_kunjungan
 import registration_anak_http as daftar_anak
 import sessions
+from cek_gratis_skor import FORMAT_WAKTU
 
 TUJUAN_SETELAH_DAFTAR = "/orang-tua/pin"
-KUNCI_FORM = frozenset({"wa", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur"})
+KUNCI_FORM = frozenset(
+    {"wa", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur", "tujuan", "dari"})
 # Kunci laju tetap per IP untuk percobaan "nomor sudah terdaftar"; nomornya sendiri tidak pernah jadi kunci.
 KUNCI_LAJU_NOMOR = "daftar:ortu"  # titik dua tidak sah di nama login, jadi tidak bisa bertabrakan
 SANDI_MIN = 8
@@ -53,6 +61,8 @@ def _baca_isian(data) -> _Isian:
     if set(data) - KUNCI_FORM or not {"wa", "sandi"} <= set(data):
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
     if "jalur" in data and data["jalur"] != registration_contact.JALUR_FUNNEL:
+        raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
+    if "tujuan" in data and pantauan_asal.tujuan_sah(data["tujuan"]) is None:
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
     return _Isian(
         wa_echo=registration_contact.echo_wa(data), wa=registration_contact.normalisasi_dari_form(data),
@@ -84,15 +94,18 @@ def _periksa_isian(isian: _Isian, mode) -> tuple:
     return "", bersih
 
 
-def _kirim_form(penangan, isian, pesan, token_form, status=200, **kunci):
+def _kirim_form(penangan, data, isian, pesan, token_form, status=200, **kunci):
+    """Render ulang form. Tujuan dan sumber dibaca dari `data` mentah supaya bertahan walau isiannya ditolak."""
     import landing
+    asal = pantauan_asal.dari_form(data)
     kelas = None
     if isian is not None and isian.kelas_mentah in ("1", "2", "3", "4", "5", "6"):
         kelas = int(isian.kelas_mentah)
     penangan._kirim(landing.halaman_daftar(
         pesan, galat=True, mode_ortu=True, token_form=token_form,
         nama_lengkap=isian.nama_lengkap if isian else "", kelas_sekolah=kelas,
-        wa=isian.wa_echo if isian else "", jalur_cek=bool(isian and isian.jalur_cek), **kunci), status)
+        wa=isian.wa_echo if isian else "", jalur_cek=bool(isian and isian.jalur_cek),
+        tujuan=asal.tujuan, sumber=asal.sumber, **kunci), status)
 
 
 def tangani_get(penangan, keadaan) -> None:
@@ -112,7 +125,10 @@ def tangani_get(penangan, keadaan) -> None:
         return
     penangan._kirim(landing.halaman_daftar(
         pendaftaran_dibuka=status.dibuka, token_form=token_form, mode_ortu=True,
-        jalur_cek=registration_contact.jalur_funnel_di_query(penangan.path)))
+        jalur_cek=registration_contact.jalur_funnel_di_query(penangan.path),
+        sumber=pantauan_asal.sumber_dari_jalur(penangan.path)))
+    if status.dibuka:
+        pantauan_kunjungan.catat(penangan, pantauan_kunjungan.HALAMAN_DAFTAR)
 
 
 def _permintaan(isian: _Isian, token_mentah: str, keadaan) -> layanan.PermintaanDaftar:
@@ -135,12 +151,19 @@ def _pesan_dari_galat(galat) -> tuple:
     return daftar_anak.PESAN_TIDAK_DAPAT_DIGUNAKAN, 400
 
 
-def _selesai(penangan, hasil, isian) -> None:
-    """Terbitkan sesi orang tua lalu 303 ke pembuatan PIN; sesi gagal (akun berubah) = 409 tanpa kuki."""
+def _catat_asal(data, id_akun: str) -> None:
+    asal = pantauan_asal.dari_form(data)
+    waktu = datetime.now(timezone.utc).strftime(FORMAT_WAKTU)
+    pantauan_asal.simpan(id_akun, asal.tujuan, asal.sumber, waktu)
+
+
+def _selesai(penangan, hasil, data, isian) -> None:
+    """Catat asal, terbitkan sesi orang tua, lalu 303 ke PIN; sesi gagal (akun berubah) = 409 tanpa kuki."""
     import admin_http
+    _catat_asal(data, hasil.principal.id_akun)
     token = sessions.buat_dari_principal(hasil.principal)
     if token is None:
-        _kirim_form(penangan, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)
+        _kirim_form(penangan, data, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)
         return
     penangan.send_response(303)
     penangan.send_header("Location", TUJUAN_SETELAH_DAFTAR)
@@ -169,10 +192,10 @@ def tangani_post(penangan, keadaan) -> None:
         mode = admin_registration.ModeAnak(lembaga_id=keadaan.lembaga_id, setuju=True)
         pesan, isian = _periksa_isian(isian, mode)
         if pesan:
-            _kirim_form(penangan, isian, pesan, token_baru)
+            _kirim_form(penangan, data, isian, pesan, token_baru)
             return
         if laju_masuk.sedang_diblokir(KUNCI_LAJU_NOMOR, kunci_ip):
-            _kirim_form(penangan, isian, daftar_anak.PESAN_LAJU, data.get("token_form", token_baru), 429)
+            _kirim_form(penangan, data, isian, daftar_anak.PESAN_LAJU, data.get("token_form", token_baru), 429)
             return
         permintaan = _permintaan(isian, data.get("token_form", ""), keadaan)
         hasil = layanan.daftar(permintaan, int(time.time()))
@@ -181,19 +204,19 @@ def tangani_post(penangan, keadaan) -> None:
     # NomorSudahTerdaftar subclass ValueError: harus lebih dulu dari klausa ValueError.
     except ortu.NomorSudahTerdaftar:
         laju_masuk.catat_gagal(KUNCI_LAJU_NOMOR, kunci_ip)
-        _kirim_form(penangan, isian, "", data["token_form"], nomor_terdaftar=True)
+        _kirim_form(penangan, data, isian, "", data["token_form"], nomor_terdaftar=True)
     # PermissionError subclass OSError: harus lebih dulu dari klausa OSError.
     except PermissionError as galat:
         ditutup = "ditutup" in str(galat)
-        _kirim_form(penangan, isian,
+        _kirim_form(penangan, data, isian,
                     daftar_anak.PESAN_DITUTUP if ditutup else daftar_anak.PESAN_FORM_KEDALUWARSA,
                     "" if ditutup else admin_http.buat_token_pendaftaran(), 403,
                     **({"pendaftaran_dibuka": False} if ditutup else {}))
     except (admin_registration.RegistrasiBelumSelesai, admin_store.StoreBelumSiap, OSError,
             auth.AkunTakTerbaca, sqlite3.Error):
-        _kirim_form(penangan, isian, daftar_anak.PESAN_BELUM_SELESAI, data.get("token_form", ""), 503)
+        _kirim_form(penangan, data, isian, daftar_anak.PESAN_BELUM_SELESAI, data.get("token_form", ""), 503)
     except (ValueError, KontrakTidakSah, DomainAkunTidakSah) as galat:
         pesan, status = _pesan_dari_galat(galat) if isian else (daftar_anak.PESAN_FORM_TIDAK_SAH, 400)
-        _kirim_form(penangan, isian, pesan, data.get("token_form") or admin_http.buat_token_pendaftaran(), status)
+        _kirim_form(penangan, data, isian, pesan, data.get("token_form") or admin_http.buat_token_pendaftaran(), status)
     else:
-        _selesai(penangan, hasil, isian)
+        _selesai(penangan, hasil, data, isian)

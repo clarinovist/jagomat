@@ -16,7 +16,6 @@ from auth import id_akun_sah
 from cek_gratis_skor import FORMAT_WAKTU, waktu_baku
 from cek_ringkasan_admin import per_materi
 
-SELISIH_WIB = timedelta(hours=7)
 TENGGANG_ASAL_DAFTAR = timedelta(days=1)
 _GALAT_SATU_CEK = (ValueError, LookupError, TypeError, sqlite3.IntegrityError)
 
@@ -92,7 +91,7 @@ def _catat_materi(kon, pk, akun_hidup) -> tuple:
 
 def _catat_mulai(kon, pk, akun_hidup) -> int:
     """Simpan tanggal mulai cek (WIB) paling awal per akun orang tua; baris cek belum selesai hilang setelah 7 hari."""
-    baru = [(id_akun, (waktu_baku(dibuat) + SELISIH_WIB).date().isoformat())
+    baru = [(id_akun, (waktu_baku(dibuat) + pantauan_dasar.SELISIH_WIB).date().isoformat())
             for id_akun, dibuat in kon.execute(_SQL_MULAI).fetchall() if id_akun in akun_hidup]
     with pantauan_dasar.transaksi(pk):
         return sum(pk.execute(_SQL_SIMPAN_MULAI, butir).rowcount for butir in baru)
@@ -103,10 +102,15 @@ def _hapus_akun(pk, tabel: str, daftar_id) -> int:
     return pk.executemany("DELETE FROM %s WHERE id_akun = ?" % tabel, [(i,) for i in daftar_id]).rowcount
 
 
-def _rekonsiliasi(pk, akun_hidup, waktu) -> dict:
-    """Buang baris akun mati. `asal_daftar` diberi tenggang: pendaftaran yang sedang berjalan belum terlihat."""
+def _rekonsiliasi(kon, pk, akun_hidup, waktu) -> dict:
+    """Buang baris akun mati dan penanda cek yang barisnya sudah dihapus (id cek AUTOINCREMENT, tidak dipakai ulang).
+
+    `asal_daftar` diberi tenggang: pendaftaran yang sedang berjalan belum terlihat."""
     batas = (waktu - TENGGANG_ASAL_DAFTAR).strftime(FORMAT_WAKTU)
+    cek_ada = {r[0] for r in kon.execute("SELECT id FROM cek_gratis")}
     with pantauan_dasar.transaksi(pk):
+        yatim = [(r[0],) for r in pk.execute("SELECT DISTINCT cek_id FROM materi_tercatat") if r[0] not in cek_ada]
+        pk.executemany("DELETE FROM materi_tercatat WHERE cek_id = ?", yatim)
         mulai = [r[0] for r in pk.execute("SELECT id_akun FROM mulai_cek") if r[0] not in akun_hidup]
         asal = [r[0] for r in pk.execute("SELECT id_akun FROM asal_daftar WHERE dibuat < ?", (batas,))
                 if r[0] not in akun_hidup]
@@ -122,7 +126,7 @@ def jalankan(kon, akun_hidup, sekarang, *, path=None) -> dict:
     _periksa_akun_hidup(akun_hidup)
     waktu = waktu_baku(sekarang)
     with pantauan_dasar.buka_tulis(path) as pk:
+        dihapus = _rekonsiliasi(kon, pk, akun_hidup, waktu)  # lebih dulu: janji hapus tidak bergantung pencatatan
         dicatat, gagal = _catat_materi(kon, pk, akun_hidup)
         mulai = _catat_mulai(kon, pk, akun_hidup)
-        dihapus = _rekonsiliasi(pk, akun_hidup, waktu)
     return {"cek_dicatat": dicatat, "cek_gagal": gagal, "mulai_dicatat": mulai, **dihapus}

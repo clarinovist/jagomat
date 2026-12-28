@@ -224,7 +224,9 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   F12): dua kartu baca-saja dari `admin_laporan_baca.py` ("Pemasukan per bulan" lewat `admin_pemasukan.baca_lunas`,
   "Honor guru per bulan" lewat `guru_honor_hitung.hitung_semua` per periode, total saja). Enam bulan WIB terakhir;
   galat baca atau data terpotong (satu jenis mencapai batas baca) jadi pesan di kartu, bukan angka nol. Query apa
-  pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik.
+  pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik. Di bawahnya kartu pantauan
+  (`pantauan_corong` → `pantauan_pages`): corong per akun orang tua lewat `wali_anak` aktif (tanggal WIB), rincian per
+  sumber dan tujuan, dan hasil Cek per materi. Sumber pembayaran gagal atau terpotong tampil "—".
 - Riwayat admin (P9-5): `admin_riwayat_gabungan.py` menggabung delapan jurnal (Akun, Pembayaran, Sakelar, Harga,
   Jadwal, Status guru, Batch, AI; baca-saja, maks 200 per sumber) lalu `saring` (Jenis, pengelola, tanggal WIB, halaman 25)
   dan `alamat_lama` (303 untuk `sumber=panel|batch|ai|guru` tanpa `id`). `admin_riwayat_pages.render_riwayat_gabungan`

@@ -310,6 +310,30 @@ def test_rekonsiliasi_membuang_akun_mati_dengan_tenggang_satu_hari(kon):
     assert (hasil["asal_dihapus"], hasil["mulai_dihapus"]) == (1, 1)
 
 
+def test_penanda_dibuang_setelah_baris_cek_dihapus_tetapi_agregat_tetap(kon):
+    anak, _sesi = _cek(kon)
+    _jalankan(kon)
+    sebelum = _materi()
+    kon.execute("DELETE FROM cek_gratis WHERE siswa_id = ?", (anak,))
+
+    _jalankan(kon)
+
+    assert _penanda() == [] and _materi() == sebelum != []
+
+
+def test_akun_mati_tetap_dibuang_walau_pencatatan_gagal(kon, monkeypatch):
+    with pantauan_dasar.buka_tulis() as pk:
+        pk.execute("INSERT INTO asal_daftar VALUES (?, NULL, 'ig', '2026-10-01T00:00:00')", (ID_ORTU,))
+
+    def _gagal(*_a):
+        raise RuntimeError("rusak")
+    monkeypatch.setattr(pantauan_harian, "_catat_materi", _gagal)
+    with pytest.raises(RuntimeError):
+        _jalankan(kon)
+
+    assert _isi("SELECT * FROM asal_daftar") == []
+
+
 # --- pantauan gagal tidak menahan sapuan ------------------------------------
 
 def _siapkan_cli(db, tmp_path):

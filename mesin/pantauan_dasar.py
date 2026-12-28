@@ -14,6 +14,7 @@ import os
 import sqlite3
 import stat
 from contextlib import closing, contextmanager
+from datetime import timedelta
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -33,6 +34,7 @@ HALAMAN_SAH = ("landing", "daftar")
 KELAS_TAK_DIKETAHUI = 0
 KELAS_MAKS = 6
 PANJANG_MATERI_MAKS = 80
+SELISIH_WIB = timedelta(hours=7)
 
 _PESAN_TULIS = "Pantauan tidak bisa ditulis."
 _PESAN_BACA = "Pantauan tidak bisa dibaca."

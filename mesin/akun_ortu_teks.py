@@ -5,8 +5,15 @@ Tiap pasangan berisi teks lama dan penggantinya. Halaman memakai teks lama persi
 """
 
 TANGGAL_KEBIJAKAN = {
-    False: "Diperbarui 25 Desember 2026 (video Tonton caranya bisa dari YouTube atau penyimpanan video Jagomat).",
-    True: "Diperbarui 25 Desember 2026 (video Tonton caranya bisa dari YouTube atau penyimpanan video Jagomat).",
+    False: "Diperbarui 28 Desember 2026 (hitungan kunjungan halaman dan catatan hasil cek).",
+    True: "Diperbarui 28 Desember 2026 (hitungan kunjungan halaman, tujuan belajar, dan sumber tautan).",
+}
+PANTAUAN = {
+    False: "",
+    True: """<p>Untuk akun Ayah/Bunda, pilihan tujuan belajar, sumber tautan saat datang, dan tanggal anak mulai cek
+disimpan bersama pengenal akun acak Ayah/Bunda. Ketiganya tidak tampil ke anak dan dihapus paling lama 2 hari setelah
+akunnya dihapus; salinan cadangan bertahan paling lama 30 hari.</p>
+""",
 }
 NOMOR = {
     False: """<li>Nomor WhatsApp orang tua pada pendaftaran akun anak dan jalur cek kemampuan.
@@ -51,5 +58,6 @@ LUPA_SANDI = {
 }
 LANGKAH_DAFTAR = ("Daftarkan anak",
                   "Isi nomor WhatsApp dan sandi Bunda, lalu nama dan kelas anak. Setujui sebagai orang tua atau wali.")
-FAQ_DATA_ANAK = ("Kami hanya menyimpan data yang Bunda isi sendiri saat daftar, ditambah jawaban cek anak. Hasil anak "
-                 "tampil di akun Bunda dan hanya dilihat tim Jagomat. Saat anak belajar, halaman Bunda tertutup PIN.")
+FAQ_DATA_ANAK = ("Kami menyimpan data yang Bunda isi saat daftar, jawaban cek anak, serta tanggal mulai cek dan asal "
+                 "tautan saat Bunda datang. Hasil anak tampil di akun Bunda dan hanya dilihat tim Jagomat. Saat anak "
+                 "belajar, halaman Bunda tertutup PIN.")
