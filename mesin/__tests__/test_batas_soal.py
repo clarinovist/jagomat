@@ -69,6 +69,7 @@ INTI_SOAL = frozenset({
     "combinatorics_visual_data",
     "generator",
     "generator_version",
+    "langkah_hitung",
     "measurement_combinatorics_visual_data",
     "measurement_scale_data",
     "measurement_versions",

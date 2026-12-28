@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import random
 
+import langkah_hitung
 from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 from catalog_versions import parameter_baru, soal_berversi
@@ -346,10 +347,7 @@ def soal_uang(total: int, k: int, tanya: str) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: nyatakan yang satu sebagai kelipatan yang lain, "
-            f"jumlahkan bagiannya, lalu bagi. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.soal_uang(total, k, tanya),
         bagian="B",
     )
 

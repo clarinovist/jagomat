@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 
+import langkah_hitung
 from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 from assessment_revision import soal_berrevisi
@@ -223,10 +224,7 @@ def volume_kubus_balok(varian: str, s: int = 0, p: int = 0,
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: volume kubus = rusuk x rusuk x rusuk; "
-            f"volume balok = panjang x lebar x tinggi. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.volume_kubus_balok(varian, s, p, l, t, V),
         bagian="A",
     )
 
@@ -516,10 +514,7 @@ def kubus_dicat(n: int, tanya: str, n_kubus: int = 1) -> Soal:
             teks,
             kunci,
             saring_malrule(kunci, mal),
-        pembahasan=(
-            f"Langkah: kubus besar dipotong; yang di POJOK kena cat 3 sisi, "
-            f"di RUSUK 2 sisi, di TENGAH sisi 1, di dalam 0. Jawabannya {kunci}."
-        ),
+            pembahasan=langkah_hitung.kubus_dicat(n, tanya_asli, dasar, n_kubus, beberapa=True),
             bagian="C",
         )
     else:
@@ -568,10 +563,7 @@ def kubus_dicat(n: int, tanya: str, n_kubus: int = 1) -> Soal:
         teks,
         kunci,
         saring_malrule(kunci, mal),
-        pembahasan=(
-            f"Langkah: hitung nilai dasarnya dulu, lalu kalikan sebanyak "
-            f"yang diminta soal. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.kubus_dicat(n, tanya, int(kunci)),
         bagian="C",
     )
 

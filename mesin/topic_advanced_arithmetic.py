@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 
+import langkah_hitung
 from templates import Malrule, Soal, putar, saring_malrule
 from topics import Topik, daftarkan
 from assessment_revision import soal_berrevisi
@@ -139,10 +140,7 @@ def kecepatan_jarak_waktu(varian: str, s: int, t: int, v: int) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: jarak = kecepatan x waktu; kecepatan = jarak : waktu; "
-            f"waktu = jarak : kecepatan. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.kecepatan_jarak_waktu(varian, s, t, v),
         bagian="A",
     )
 
@@ -277,10 +275,7 @@ def debit(
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: debit = volume : waktu, jadi volume = debit x waktu "
-            f"dan waktu = volume : debit. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.debit(varian, volume, waktu, d),
         bagian="A",
     )
 

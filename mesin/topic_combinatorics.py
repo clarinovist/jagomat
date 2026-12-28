@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import random
 
+import langkah_hitung
 from templates import Malrule, Soal, putar, saring_malrule
 from topics import Topik, daftarkan
 
@@ -82,10 +83,7 @@ def aturan_tambah(m: int, n: int) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: memilih SATU dari kelompok ini ATAU itu -> DITAMBAH. "
-            f"Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.aturan_tambah(m, n),
         bagian="A",
     )
 
@@ -137,10 +135,7 @@ def aturan_kali(m: int, n: int) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: memilih satu ini DAN satu itu -> DIKALI. "
-            f"Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.aturan_kali(m, n),
         bagian="A",
     )
 
@@ -340,10 +335,8 @@ def susun_bilangan_syarat(varian: str, angka: tuple[int, ...], N: int | None = N
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: penuhi syaratnya dulu (digit terakhir/awal), "
-            f"baru hitung sisa digitnya lalu kalikan. Hasilnya {kunci}."
-        ),
+        pembahasan=(langkah_hitung.susun_bilangan_genap(angka) if varian == "genap"
+                    else langkah_hitung.susun_bilangan_lebih_dari(angka, N)),
         bagian="B",
     )
 
@@ -387,10 +380,7 @@ def permutasi_urutan(n: int, r: int, objek: list[str]) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: URUTAN penting, jadi pakai permutasi: "
-            f"kalikan pilihan yang tersisa tiap posisi. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.permutasi_urutan(n, r),
         bagian="C",
     )
 
@@ -435,10 +425,7 @@ def permutasi_blok(n: int, k: int, objek: list[str]) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: yang harus berdampingan dianggap SATU blok dulu, "
-            f"lalu kalikan dengan susunan di dalam blok. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.permutasi_blok(n, k),
         bagian="C",
     )
 
@@ -479,10 +466,7 @@ def kombinasi_pilih(n: int, r: int, objek: list[str]) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: urutan TIDAK penting, jadi kombinasi: "
-            f"permutasi dibagi banyaknya susunan yang sama. Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.kombinasi_pilih(n, r),
         bagian="C",
     )
 
@@ -678,10 +662,7 @@ def inklusi_eksklusi_2(a: int, b: int, c: int) -> Soal:
         str(kunci),
         saring_malrule(str(kunci), mal),
         minta_restatement=True,
-        pembahasan=(
-            f"Langkah: yang suka setidaknya satu = A + B - keduanya. "
-            f"Hasilnya {kunci}."
-        ),
+        pembahasan=langkah_hitung.inklusi_eksklusi_2(a, b, c),
         bagian="D",
     )
 

@@ -15,6 +15,7 @@ yang ditulis LLM. Malrule lulus `saring_malrule` dengan jalur K dan H
 
 from __future__ import annotations
 
+import langkah_hitung
 from templates import Malrule, Soal, putar, saring_malrule
 from topics import Topik, daftarkan
 from topic_plane_geometry_param import _parameter
@@ -950,10 +951,8 @@ def luas_arsiran(varian: str, **nilai: int) -> Soal:
         kunci,
         saring_malrule(kunci, mal),
         minta_restatement=True,
-        pembahasan=(
-            "Langkah: luas yang diarsir = luas seluruhnya dikurangi luas "
-            "bagian yang tidak diarsir. Hasilnya " + str(kunci) + "."
-        ),
+        pembahasan=(langkah_hitung.arsiran_persegi_lingkaran(r) if varian == "persegi_titik_tengah"
+                    else langkah_hitung.arsiran_jalan_pinggir(luar, dalam)),
         bagian="D",
     )
 
