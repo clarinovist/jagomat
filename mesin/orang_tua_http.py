@@ -371,7 +371,7 @@ def _tampilkan_peta(penangan, kon, ctx: _Konteks) -> None:
         _kirim(penangan, halaman.halaman_pin())
         return
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id)
-    _kirim(penangan, halaman.halaman_peta(data))
+    _kirim(penangan, halaman.halaman_peta(data, nomor_wa=_nomor_wa() if data.peta is not None else ""))
 
 
 def tangani_get_peta(penangan, kon, siswa_id: int) -> bool:

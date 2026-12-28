@@ -124,6 +124,10 @@ HARI_SINGKAT = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 PEMISAH_WAKTU = " · "
 COPY_PIN_MASUK_JUDUL = "Masukkan PIN"
 COPY_PIN_MASUK_TEKS = "Halaman ini ditutup dengan PIN. Masukkan 4 angka PIN Ayah/Bunda untuk membukanya."
+COPY_KONSULTASI_JUDUL = "Konsultasi 20 menit dengan Guru"
+COPY_KONSULTASI_ISI = ("Sudah termasuk dalam Peta Kemampuan. Untuk mengatur waktunya, chat tim Jagomat lewat WhatsApp "
+                       "dan sebutkan nama anak serta hari yang cocok.")
+COPY_KONSULTASI_TOMBOL = "Atur waktu lewat WhatsApp"
 COPY_PIN_LUPA = "Lupa PIN? Hubungi admin Jagomat lewat WhatsApp. Admin bisa menghapus PIN, lalu Ayah/Bunda memasang PIN baru."
 COPY_PIN_SALAH = "PIN belum cocok. Coba lagi."
 COPY_PIN_DIBLOKIR = "Coba lagi beberapa menit lagi."
@@ -577,6 +581,15 @@ def _kode_di_peta(data) -> str:
     return f'<p class="ortu-kaki-st">Kode murid untuk laporan ini: <strong>{_e(kode)}</strong></p>'
 
 
+def _kartu_konsultasi(nomor_wa: str = "") -> str:
+    """Cara mengatur konsultasi yang termasuk dalam Peta (uji 28 Des 2026). Di luar blok Peta: tidak ikut cetak, PDF, atau panel guru.
+    `nomor_wa` = URL wa.me dukungan; kosong = kalimat tanpa tautan."""
+    tombol = (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(nomor_wa)}" target="_blank" '
+              f'rel="noopener noreferrer">{_e(COPY_KONSULTASI_TOMBOL)}</a>') if nomor_wa else ""
+    return (f'<section class="ortu-kartu-st" id="ortu-konsultasi"><h2>{_e(COPY_KONSULTASI_JUDUL)}</h2>'
+            f'<p>{_e(COPY_KONSULTASI_ISI)}</p>{tombol}</section>')
+
+
 def _kaki() -> str:
     return (f'<p class="ortu-kaki-st">{_e(COPY_PIN_CATATAN)}</p><p class="ortu-kaki-st">{_e(COPY_KALIMAT)}</p>')
 
@@ -670,7 +683,7 @@ def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: st
                           kelas=data.kelas)
 
 
-def halaman_peta(data) -> bytes:
+def halaman_peta(data, nomor_wa: str = "") -> bytes:
     """Halaman tersendiri untuk laporan Peta Kemampuan lengkap (`/murid/orang-tua/peta`)."""
     if data.peta is None:
         badan = (
@@ -681,7 +694,8 @@ def halaman_peta(data) -> bytes:
             '</section></div>'
         )
     else:
-        badan = '<div class="funnel-alur-st">' + _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta) + "</div>"
+        badan = ('<div class="funnel-alur-st">' + _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)
+                 + _kartu_konsultasi(nomor_wa) + "</div>")
     return _dokumen(badan, ceria=True, kembali_href=RUTE, judul=COPY_PESANAN_JUDUL)
 
 
@@ -718,7 +732,8 @@ def halaman_isi(data, ada_pin: Optional[bool], kabar: str = "", galat: str = "",
                            selesai if tautan_paket else None, nomor_wa, baca_saja)
     paket_aktif = _paket_aktif(les, masa_paket, tagihan_paket, belum_pilih) if tautan_paket else None
     tujuan_peta = f"#{peta_laporan_ortu_pages.ID_BLOK}" if sertakan_peta else RUTE_PETA
-    blok_peta_isi = (_kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)) if sertakan_peta else ""
+    blok_peta_isi = (_kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)
+                     + (_kartu_konsultasi(nomor_wa) if data.peta else "")) if sertakan_peta else ""
     badan = (
         '<div class="funnel-alur-st">' + _pesan(kabar, galat)
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)

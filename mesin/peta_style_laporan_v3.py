@@ -12,6 +12,9 @@ KONTEINER_V3 = "ortu-peta-v3"
 LEBAR_SEMPIT_V3 = "40rem"
 LEBAR_SEDANG_V3 = "52rem"
 LEBAR_LAYAR_LEBAR = "72rem"
+GESER_PULAU_GENAP = "22px"
+JARAK_BARIS_PULAU = "40px"  # geseran pulau genap (22) + bayangan (6) + lencana nomor (10): baris kedua tidak tertimpa
+LEBAR_MAKS_PULAU = "200px"  # pulau sisa di baris terakhir tidak melar selebar peta
 
 GAYA_PETA_V3 = f"""
 .ortu-peta-v3-st {{ color: {T.TEKS_JUDUL}; font-family: {T.FONT_BODY}; }}
@@ -74,13 +77,14 @@ GAYA_PETA_V3 = f"""
   font: 800 1rem {T.FONT_HEADLINE}; padding: {T.SP_2} {T.SP_4}; border-radius: {T.RADIUS_SEDANG};
   box-shadow: 0 4px 0 {T.LAPORAN_V3_PAPAN_TEPI}; transform: rotate(-2deg); margin-bottom: {T.SP_3}; }}
 .ortu-peta-v3-urut-teks-st {{ font-size: .85rem; color: {T.TEKS_VARIAN}; margin-bottom: {T.SP_4}; }}
-.ortu-peta-v3-jalur-st {{ position: relative; display: flex; flex-wrap: wrap; gap: {T.SP_3}; list-style: none; align-items: stretch; }}
+.ortu-peta-v3-jalur-st {{ position: relative; display: flex; flex-wrap: wrap; gap: {JARAK_BARIS_PULAU} {T.SP_3}; list-style: none; align-items: stretch;
+  justify-content: center; }}
 .ortu-peta-v3-jalur-st::before {{ content: ""; position: absolute; left: 4%; right: 4%; top: 50%; border-top: 4px dashed {T.LAPORAN_V3_JALUR}; z-index: 0; }}
-.ortu-peta-v3-pulau-st {{ position: relative; z-index: 1; flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column;
+.ortu-peta-v3-pulau-st {{ position: relative; z-index: 1; flex: 1 1 120px; min-width: 0; max-width: {LEBAR_MAKS_PULAU}; display: flex; flex-direction: column;
   align-items: center; gap: 6px; text-align: center; background: {T.LATAR_KARTU}; border-radius: {T.RADIUS_KARTU_BESAR};
   padding: {T.SP_3} {T.SP_2}; border: 2px solid transparent;
   box-shadow: 0 8px 0 -2px {T.LAPORAN_V3_PULAU_BAYANG}, {T.LAPORAN_BAYANGAN_TIMBUL}; }}
-.ortu-peta-v3-pulau-st:nth-child(even) {{ transform: translateY(22px); }}
+.ortu-peta-v3-pulau-st:nth-child(even) {{ transform: translateY({GESER_PULAU_GENAP}); }}
 .ortu-peta-v3-urut-st {{ position: absolute; top: -10px; left: -6px; width: 26px; height: 26px; border-radius: {T.RADIUS_BULAT};
   display: grid; place-items: center; font: 800 .78rem {T.FONT_HEADLINE}; background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH};
   border: 2px solid {T.TEKS_PUTIH}; }}
@@ -193,9 +197,9 @@ GAYA_PETA_V3 = f"""
   .ortu-peta-v3-judul-st {{ grid-column: 1 / -1; grid-row: 2; text-align: left; }}
   .ortu-peta-v3-skor-st {{ grid-template-columns: 1fr; justify-items: center; }}
   .ortu-peta-v3-skor-st .ortu-peta-v3-skor-teks-st {{ width: 100%; }}
-  .ortu-peta-v3-jalur-st {{ flex-direction: column; }}
+  .ortu-peta-v3-jalur-st {{ flex-direction: column; flex-wrap: nowrap; gap: {T.SP_3}; }}
   .ortu-peta-v3-jalur-st::before {{ left: 50%; right: auto; top: 20px; bottom: 20px; border-top: 0; border-left: 4px dashed {T.LAPORAN_V3_JALUR}; }}
-  .ortu-peta-v3-pulau-st {{ flex: none; width: 62%; flex-direction: row; text-align: left; padding: 10px 12px; }}
+  .ortu-peta-v3-pulau-st {{ flex: none; width: 62%; max-width: none; flex-direction: row; text-align: left; padding: 10px 12px; }}
   .ortu-peta-v3-pulau-st:nth-child(even) {{ transform: none; align-self: flex-end; }}
   .ortu-peta-v3-pulau-st .ortu-peta-v3-teks-st {{ align-items: flex-start; }}
   .ortu-peta-v3-ujung-st {{ width: auto; align-self: center; }}

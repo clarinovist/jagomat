@@ -57,6 +57,8 @@ SKRIP_PAPAN = """<script>
     papan.hidden = !papan.hidden;
     tombol.setAttribute('aria-expanded', String(!papan.hidden));
   });
+  // iOS: ketukan beruntun di kanvas jangan memulai seleksi teks; pointer event tetap jalan.
+  kanvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, {passive: false});
   kanvas.addEventListener('pointerdown', function (e) {
     turun = true;
     kanvas.setPointerCapture(e.pointerId);

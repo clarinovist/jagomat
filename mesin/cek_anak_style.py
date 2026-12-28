@@ -188,7 +188,7 @@ body.cek-anak {{
   border-radius: {T.RADIUS_PIL}; border: 2px dashed {T.AKSEN_TEAL_TUA}; background: {T.LATAR_KARTU};
   color: {T.AKSEN_TEAL_TUA}; font-family: inherit; font-weight: 700; font-size: {T.UKURAN_TEKS_LABEL}; cursor: pointer; flex: none;
 }}
-.papan {{ position: relative; border: 2px dashed {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.papan {{ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; border: 2px dashed {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
 .papan canvas {{ display: block; width: 100%; height: 160px; touch-action: none; cursor: crosshair; }}
 .papan .hapus {{
   position: absolute; right: {T.SP_2}; top: {T.SP_2}; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3};

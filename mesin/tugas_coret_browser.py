@@ -14,7 +14,8 @@ GAYA_PAPAN_TUGAS = f"""
 .tugas-coret {{ margin-block-start: {T.SP_2}; }}
 .tugas-coret-buka, .tugas-coret-hapus {{ font: inherit; font-weight: 700; padding: {T.SP_1} {T.SP_3};
   border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_KARTU}; cursor: pointer; }}
-.tugas-papan {{ margin-block-start: {T.SP_2}; display: flex; flex-direction: column; gap: {T.SP_2}; }}
+.tugas-papan {{ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  margin-block-start: {T.SP_2}; display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .tugas-papan[hidden] {{ display: none; }}
 .tugas-papan canvas {{ width: 100%; height: auto; touch-action: none; background: {T.ANAK_ABU_HANGAT};
   border: {T.TEBAL_GARIS} dashed {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU}; }}
@@ -45,6 +46,8 @@ SKRIP_PAPAN_TUGAS = """<script>
       papan.hidden = !papan.hidden;
       tombol.setAttribute('aria-expanded', String(!papan.hidden));
     });
+    // iOS: ketukan beruntun di kanvas jangan memulai seleksi teks; pointer event tetap jalan.
+    kanvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, {passive: false});
     kanvas.addEventListener('pointerdown', function (e) {
       turun = true;
       if (!dicoret) { isian.dispatchEvent(new Event('input', {bubbles: true})); }
