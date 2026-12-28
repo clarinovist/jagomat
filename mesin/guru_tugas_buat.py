@@ -33,6 +33,7 @@ import guru_tugas_dasar as dasar
 import guru_tugas_pertemuan as gtp
 import jadwal_store as js
 import teacher_pages
+import tingkat_soal
 import topics
 
 _log = logging.getLogger(__name__)
@@ -105,10 +106,9 @@ def siswa_tertaut(guru_akun: str, kini: str) -> Set[int]:
 # --- tingkat dan topik -------------------------------------------------------------------------
 
 def tingkat_anak(siswa_id: int) -> Optional[str]:
-    """Tingkat anak dari latihan.db (ro). None bila anak tak ada; galat baca melempar ke pemanggil."""
+    """Level soal anak (`tingkat_soal`, ro). None bila anak tak ada, "" bila kelasnya belum diisi; galat baca melempar."""
     with jadwal_http._buka_belajar_baca() as kon:
-        baris = kon.execute("SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
-    return baris[0] if baris else None
+        return tingkat_soal.efektif(kon, siswa_id)
 
 
 def topik_untuk_tingkat(id_topik: str, tingkat: Optional[str]) -> bool:
@@ -245,7 +245,13 @@ def _seed_belum_dipakai(kon, siswa_id: int, seed: Optional[int]) -> int:
 
 def _buat_sesi_latihan(kon, siswa_id: int, topik: str, level: Optional[str], jumlah_soal: Optional[int],
                        seed: Optional[int], urutan: Optional[Tuple[str, ...]]) -> int:
-    """Sesi latihan biasa (`urutan` None, jalur lama) atau sesi dengan urutan template tetap (kompetensi)."""
+    """Sesi latihan biasa (`urutan` None, jalur lama) atau sesi dengan urutan template tetap (kompetensi).
+
+    `level` None diselesaikan di sini, sama dengan validasi dan pratinjau: `buat_sesi_seed_baru` hanya membaca
+    `siswa.tingkat`, dan tingkat kosong akan jatuh diam-diam ke level pertama paket.
+    """
+    if level is None:
+        level = tingkat_soal.efektif(kon, siswa_id)
     if urutan is None:
         return teacher_pages.buat_sesi_seed_baru(kon, siswa_id, level=level, topik=topik,
                                                  jumlah_soal=jumlah_soal, seed=seed)

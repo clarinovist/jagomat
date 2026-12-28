@@ -9,7 +9,6 @@ import pytest
 
 import guru_tugas_penilaian_http as tp_http
 import guru_tugas_dasar as tugas_dasar
-import guru_tugas_http as gth
 import guru_tugas_kesulitan as gtk
 import admin_store
 import jadwal_store as js
@@ -146,7 +145,7 @@ def test_topik_tanpa_level_target_ditolak_tanpa_efek(server, jadwal, jam, v2_hid
     kode, isi, _ = kirim_buat(server, token, {"untuk": "privat:" + jadwal["ord_beta"],
                                               "topik": topik_tanpa("P2"), "jumlah": "5", "kesulitan": "mudah"})
 
-    assert kode == 400 and gth.TEKS_TOPIK_TIDAK_SAH in isi
+    assert kode == 400 and "belum punya soal untuk level Kelas" in isi
     assert sesi_anak(server, beta) == [] and keadaan() == sebelum
 
 

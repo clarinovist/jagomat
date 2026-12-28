@@ -36,6 +36,7 @@ import guru_tugas_pratinjau as pratinjau
 import jadwal_store as js
 import kontak_http
 import lembaga_http
+import tingkat_soal
 from learning_cycle_http import GalatForm, _batasi_laju
 from support_pages import halaman_pesan
 
@@ -68,6 +69,8 @@ TEKS_SEED_TERPAKAI = "Soal pratinjau ini sudah dipakai. Klik Ganti semua soal."
 TEKS_PRATINJAU_GAGAL = "Soal belum bisa dipratinjau sekarang. Coba lagi sebentar."
 TEKS_KESULITAN_TAK_SAH = "Pilih tingkat kesulitan Mudah, Sedang, atau Sulit."
 TEKS_KESULITAN_TIDAK_TERSEDIA = "Tingkat kesulitan ini tidak tersedia untuk kelas anak."
+TEKS_KELAS_BELUM_DIISI = "Kelas anak ini belum diisi. Minta admin mengisinya dulu."
+TEKS_TOPIK_TANPA_SOAL = "Topik ini belum punya soal untuk level Kelas %s. Topik yang tersedia: %s."
 TEKS_KOMPETENSI_TIDAK_SAH = "Kompetensi tidak sah untuk topik ini."
 TEKS_KOMPETENSI_TIDAK_TERSEDIA = "Kompetensi ini belum tersedia untuk tingkat anak itu."
 
@@ -121,13 +124,11 @@ def _level_sesi_banyak(sesi_ids: List[int]) -> Dict[int, str]:
 
 
 def _tingkat_siswa_banyak(siswa_ids: List[int]) -> Dict[int, str]:
-    """`{siswa_id: tingkat}` dari latihan.db mode ro. Baca saja."""
+    """`{siswa_id: level soal}` dari latihan.db mode ro. Baca saja."""
     if not siswa_ids:
         return {}
-    tanda = ",".join("?" * len(siswa_ids))
     with jadwal_http._buka_belajar_baca() as kon:
-        rows = kon.execute(f"SELECT id, tingkat FROM siswa WHERE id IN ({tanda})", tuple(siswa_ids)).fetchall()
-    return {int(r[0]): r[1] for r in rows}
+        return tingkat_soal.efektif_banyak(kon, siswa_ids)
 
 
 def _label_kesulitan(valid: List[dict]) -> Dict[int, Optional[str]]:
@@ -321,17 +322,25 @@ def _target_siswa(guru_id: str, untuk: str, kini: str) -> Optional[List[int]]:
     return None
 
 
+def _teks_topik_tanpa_soal(level: Optional[str]) -> str:
+    """Alasan penolakan yang menyebut topik yang tersedia di level itu; teks umum bila daftarnya tidak ada."""
+    label = [nama for _id, nama in gtb.opsi_topik(level) or ()]
+    return TEKS_TOPIK_TANPA_SOAL % (level[1:], ", ".join(label)) if label else gth.TEKS_TOPIK_TIDAK_SAH
+
+
 def _level_anak(tingkat: Optional[str], topik: str, kesulitan: str) -> Tuple[Optional[str], Optional[str]]:
     """(level, teks_tolak) untuk satu anak. `sedang` memakai jalur lama: level None, topik diperiksa pada kelas anak."""
+    if tingkat == "":
+        return None, TEKS_KELAS_BELUM_DIISI
     if kesulitan == gtk.BAWAAN:
         if not gtb.topik_untuk_tingkat(topik, tingkat):
-            return None, gth.TEKS_TOPIK_TIDAK_SAH
+            return None, _teks_topik_tanpa_soal(tingkat)
         return None, None
     target = gtk.level_target(tingkat, kesulitan)
     if target is None:
         return None, TEKS_KESULITAN_TIDAK_TERSEDIA
     if not gtb.topik_untuk_tingkat(topik, target):
-        return None, gth.TEKS_TOPIK_TIDAK_SAH
+        return None, _teks_topik_tanpa_soal(target)
     return target, None
 
 
