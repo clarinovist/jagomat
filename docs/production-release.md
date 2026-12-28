@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 28 Des 2026 15:23 WIB: 2f3fe2a6** (`2f3fe2a6d4f8f70fa8be48cd701d500764dd1183`, digest `sha256:12354192…e2cd`): rilis rutin menggantikan
+9626a47d. Tugas dan "Buat sesi" guru untuk anak pendaftar memakai kelas sekolah bila `siswa.tingkat` kosong, Topik di Buat tugas
+disaring menurut level, papan coret iPhone tidak terseleksi, baris kartu Peta tidak bertumpuk, dan kartu konsultasi di laporan Peta.
+Kontrak skema dan sakelar tetap. Izin push dan deploy Pemilik 28 Des. CI push 52254974337 dan dispatch 52254979122 hijau pada SHA
+yang sama, recovery `sha256:906c8017…e4d3`, backup online `20261228-152144`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat,
+smoke publik lulus), restart 0. Cek baca-saja: 10 siswa ber-tingkat kosong kini terbaca P2 (6) dan P5 (4). Image sebelumnya
+`sha256:1b6ea62c…1192`. Belum diuji: papan coret di iPhone dan pembuatan tugas/sesi dengan akun guru di produksi.
+
 **Live 28 Des 2026 14:47 WIB: 9626a47d** (`9626a47d52e073ffd5c322e6e4994e3209e37670`, digest `sha256:1b6ea62c…1192`): rilis
 rutin menggantikan 14e6bfb1. Tujuan belajar di form daftar orang tua, sumber tautan `?dari=`, corong keluarga dan hasil Cek per
 materi di `/admin/laporan`, ringkasan Cek sebelum sapuan 30 hari, pembahasan 13 jenis soal, dan Kebijakan Privasi per 28 Desember
