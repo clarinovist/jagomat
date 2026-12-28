@@ -107,7 +107,7 @@ def test_kebijakan_menjelaskan_hitungan_pantauan_di_dua_keadaan_akun():
 def test_kebijakan_catatan_terikat_akun_hanya_saat_akun_orang_tua_dikenal():
     lama, baru = teks(landing.halaman_kebijakan()), teks(landing.halaman_kebijakan(akun_ortu=True))
     for potongan in ("pilihan tujuan belajar, sumber tautan saat datang, dan tanggal anak mulai cek",
-                     "paling lama 2 hari setelah akunnya dihapus", "salinan cadangan bertahan paling lama 30 hari"):
+                     "paling lama 2 hari setelah akunnya dihapus", "cadangan khusus sebelum pembaruan besar disimpan terpisah"):
         assert potongan in baru and potongan not in lama, potongan
 
 

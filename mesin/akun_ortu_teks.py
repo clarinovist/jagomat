@@ -12,7 +12,8 @@ PANTAUAN = {
     False: "",
     True: """<p>Untuk akun Ayah/Bunda, pilihan tujuan belajar, sumber tautan saat datang, dan tanggal anak mulai cek
 disimpan bersama pengenal akun acak Ayah/Bunda. Ketiganya tidak tampil ke anak dan dihapus paling lama 2 hari setelah
-akunnya dihapus; salinan cadangan bertahan paling lama 30 hari.</p>
+akunnya dihapus. Salinan di cadangan harian terhapus otomatis paling lama 30 hari; cadangan khusus sebelum pembaruan
+besar disimpan terpisah sampai dihapus pengelola.</p>
 """,
 }
 NOMOR = {
