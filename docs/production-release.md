@@ -125,6 +125,15 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 28 Des 2026 14:47 WIB: 9626a47d** (`9626a47d52e073ffd5c322e6e4994e3209e37670`, digest `sha256:1b6ea62c…1192`): rilis
+rutin menggantikan 14e6bfb1. Tujuan belajar di form daftar orang tua, sumber tautan `?dari=`, corong keluarga dan hasil Cek per
+materi di `/admin/laporan`, ringkasan Cek sebelum sapuan 30 hari, pembahasan 13 jenis soal, dan Kebijakan Privasi per 28 Desember
+2026. Data baru di `pantauan.db`; kontrak skema tetap. Izin push dan deploy Pemilik 28 Des. CI push 52249801019 dan dispatch
+52249800732 hijau pada SHA yang sama, recovery `sha256:1b831bd9…f33d`, backup online `20261228-144510`,
+`rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus), restart 0. Sebelum deploy, `backup_harian.py`,
+`operational_backup.py`, dan `pantauan_bentuk.py` di host diperbarui; dua berkas lama ada di `/opt/osn/cadangan/alat-20261228`.
+Image sebelumnya `sha256:77537223…fa28`. Belum diuji: pendaftaran sungguhan dan `/admin/laporan` lewat browser dengan akun admin.
+
 **Live 25 Des 2026 21:28 WIB: 14e6bfb1** (`14e6bfb183f5b96739f2d63d491fd143083621a1`, digest `sha256:77537223…fa28`): rilis
 rutin menggantikan 9df50c16. Pencarian Admin > Lomba > Video mengenal nomor dan judul video 201-287, dan sepuluh video lama yang
 juga dipakai soal OSN (1, 2, 27, 44, 71, 73, 81, 108, 109, 111) menunjuk ke jenis OSN-nya. Hanya data statis dan tes; tanpa
