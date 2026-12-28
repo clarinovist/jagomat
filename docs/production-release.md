@@ -125,6 +125,12 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 28 Des 2026 20:07 WIB: 13ad92a4** (`13ad92a41cca68b7cd94b04c0bd146d2ddfdd2a8`, digest `sha256:32258743…ac9f`): rilis rutin menggantikan
+2f3fe2a6. "Cek Kemampuan" keluar dari topik tugas guru, dan pesan sandi admin salah dibedakan dari form yang tidak sah. Kontrak
+skema dan sakelar tetap. Izin deploy Pemilik 28 Des. CI push 52258130854 dan dispatch 52300426117 hijau pada SHA yang sama, recovery
+`sha256:78a99088…e962`, backup online `20261228-200530`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus),
+restart 0. Image sebelumnya `sha256:12354192…e2cd`. Belum diuji: form tugas dan pesan sandi dengan akun sungguhan di produksi.
+
 **Live 28 Des 2026 15:23 WIB: 2f3fe2a6** (`2f3fe2a6d4f8f70fa8be48cd701d500764dd1183`, digest `sha256:12354192…e2cd`): rilis rutin menggantikan
 9626a47d. Tugas dan "Buat sesi" guru untuk anak pendaftar memakai kelas sekolah bila `siswa.tingkat` kosong, Topik di Buat tugas
 disaring menurut level, papan coret iPhone tidak terseleksi, baris kartu Peta tidak bertumpuk, dan kartu konsultasi di laporan Peta.
