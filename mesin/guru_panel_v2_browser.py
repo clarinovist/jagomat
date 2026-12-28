@@ -193,6 +193,53 @@ Array.prototype.forEach.call(daftar, function (kom) {
 
 HASH_KOMPETENSI_TOPIK = _hash(SKRIP_KOMPETENSI_TOPIK)
 
+
+def memiliki_topik_level(isi: bytes) -> bool:
+    return bool(re.search(rb'<select\b[^>]*\bdata-urutan-level=', isi))
+
+
+# 7. `SKRIP_TOPIK_LEVEL` (Pemilik 28 Des 2026): Topik di Buat tugas hanya menawarkan topik yang punya soal di level anak
+#    (`data-tingkat` opsi Untuk) digeser Tingkat kesulitan (`data-geser`). Kelompok, kelas kosong, atau level di luar
+#    urutan: semua topik tampil dan server yang memutuskan. Hanya atribut opsi, tanpa network/storage.
+SKRIP_TOPIK_LEVEL = r"""(function () {
+'use strict';
+var topik = document.querySelector('select[data-urutan-level]');
+var form = topik && topik.form;
+var untuk = form && form.querySelector('select[name="untuk"]');
+if (!untuk) return;
+var urutan = topik.getAttribute('data-urutan-level').split(' ');
+function levelTarget() {
+  var opsi = untuk.options[untuk.selectedIndex];
+  var posisi = urutan.indexOf(opsi ? opsi.getAttribute('data-tingkat') : '');
+  var radio = form.querySelector('input[name="kesulitan"]:checked');
+  if (posisi < 0) return '';
+  return urutan[posisi + (radio ? parseInt(radio.getAttribute('data-geser'), 10) : 0)] || '';
+}
+function perbarui() {
+  var level = levelTarget();
+  var pertama = null;
+  var cocok = false;
+  Array.prototype.forEach.call(topik.options, function (opsi) {
+    var tampil = !level || opsi.getAttribute('data-level').split(' ').indexOf(level) >= 0;
+    opsi.hidden = !tampil;
+    opsi.disabled = !tampil;
+    if (tampil && !pertama) pertama = opsi;
+    if (tampil && opsi.value === topik.value) cocok = true;
+  });
+  if (cocok || !pertama) return;
+  topik.value = pertama.value;
+  topik.dispatchEvent(new Event('change'));
+}
+untuk.addEventListener('change', perbarui);
+Array.prototype.forEach.call(form.querySelectorAll('input[name="kesulitan"]'), function (r) {
+  r.addEventListener('change', perbarui);
+});
+perbarui();
+})();"""
+
+HASH_TOPIK_LEVEL = _hash(SKRIP_TOPIK_LEVEL)
+
+
 def memiliki_draf_tugas(isi: bytes) -> bool:
     return bool(re.search(rb'<(?:form|table)\b[^>]*\bdata-draf-akun(?:\s|=|>)', isi))
 
@@ -312,12 +359,12 @@ function setRadio(formEl, nama, nilai) {
 function pulihkanForm(formEl, draf) {
   var untuk = formEl.querySelector('[name="untuk"]');
   var topik = formEl.querySelector('[name="topik"]');
+  setRadio(formEl, 'kesulitan', draf.kesulitan);
   untuk.value = draf.untuk;
   untuk.dispatchEvent(new Event('change'));
   topik.value = draf.topik;
   topik.dispatchEvent(new Event('change'));
   formEl.querySelector('[name="kompetensi"]').value = draf.kompetensi;
-  setRadio(formEl, 'kesulitan', draf.kesulitan);
   setRadio(formEl, 'jumlah', draf.jumlah);
   formEl.querySelector('[name="tenggat"]').value = draf.tenggat;
 }

@@ -10,6 +10,7 @@ Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan la
 hanya untuk panel guru. Campur tidak dibangun dan tidak ditampilkan (keputusan Pemilik 7 Des 2026).
 Kompetensi memakai `guru_tugas_kompetensi`: opsi tiap topik membawa `data-topik`, dan skrip
 `guru_panel_v2_browser.SKRIP_KOMPETENSI_TOPIK` menyembunyikan opsi topik lain. Server tetap memvalidasi.
+Topik disaring `SKRIP_TOPIK_LEVEL` menurut level anak dan Tingkat kesulitan; kelompok tetap melihat semua topik.
 Kelas hanya tampilan: diisi dari `data-kelas`
 opsi Untuk yang dipilih (`guru_panel_v2_browser.SKRIP_KELAS_UNTUK`); nilai awal dari opsi terpilih, jadi tanpa JS
 pun benar untuk pilihan awal.
@@ -20,6 +21,8 @@ from typing import Mapping, Optional, Sequence
 
 import guru_tugas_kesulitan as gtk
 import guru_v2_shell as S
+import templates
+import topics
 
 P = S.P
 _e = S._e
@@ -34,8 +37,8 @@ ID_STATUS_DRAF = "bt-draf-status"
 
 def _opsi_untuk(opsi: Sequence[Mapping], terpilih: str) -> str:
     return "".join(
-        '<option value="%s" data-kelas="%s"%s>%s</option>'
-        % (_e(o["kode"]), _e(o["kelas"]), " selected" if o["kode"] == terpilih else "", _e(o["label"]))
+        '<option data-tingkat="%s" value="%s" data-kelas="%s"%s>%s</option>'
+        % (_e(o.get("tingkat") or ""), _e(o["kode"]), _e(o["kelas"]), " selected" if o["kode"] == terpilih else "", _e(o["label"]))
         for o in opsi
     )
 
@@ -55,7 +58,8 @@ def _jumlah(terpilih: str = str(JUMLAH_BAWAAN)) -> str:
 
 def _opsi_topik(topik: Sequence[tuple], terpilih: str) -> str:
     return "".join(
-        '<option value="%s"%s>%s</option>' % (_e(k), " selected" if k == terpilih else "", _e(lbl))
+        '<option data-level="%s" value="%s"%s>%s</option>'
+        % (" ".join(topics.ambil(k).komposisi), _e(k), " selected" if k == terpilih else "", _e(lbl))
         for k, lbl in topik
     )
 
@@ -72,8 +76,8 @@ def _opsi_kompetensi(pilihan: Sequence[tuple], terpilih: str) -> str:
 
 def _kesulitan(terpilih: str = gtk.BAWAAN) -> str:
     pil = "".join(
-        '<label class="%spil %spil-r"><input type="radio" name="kesulitan" value="%s"%s>%s <small>%s</small></label>'
-        % (P, P, kode, " checked" if kode == terpilih else "", gtk.LABEL_FORM[kode],
+        '<label class="%spil %spil-r"><input type="radio" data-geser="%d" name="kesulitan" value="%s"%s>%s <small>%s</small></label>'
+        % (P, P, gtk.GESERAN_LEVEL[kode], kode, " checked" if kode == terpilih else "", gtk.LABEL_FORM[kode],
            gtk.LABEL_PER_SELISIH[gtk.GESERAN_LEVEL[kode]])
         for kode in gtk.KODE_SAH
     )
@@ -123,7 +127,7 @@ def form(*, aksi: str, token: str, akun_draf: str, opsi: Sequence[Mapping], topi
         '<div class="%sform-t">'
         '<label>Untuk<select name="untuk" required data-kelas-ke="%s">%s</select></label>'
         '<label>Kelas<input id="%s" value="%s" readonly aria-readonly="true"></label>'
-        '<label>Topik<select id="%s" name="topik" required>%s</select></label>'
+        '<label>Topik<select data-urutan-level="%s" id="%s" name="topik" required>%s</select></label>'
         '<label>Kompetensi<select name="kompetensi" data-topik-ke="%s">%s</select></label>'
         '%s'
         '<div class="%sf">Jumlah soal<div class="%spil-grup" role="radiogroup" aria-label="Jumlah soal">%s</div></div>'
@@ -131,7 +135,7 @@ def form(*, aksi: str, token: str, akun_draf: str, opsi: Sequence[Mapping], topi
         '<small>Pengingat tenggat ke anak dan orang tua masuk antrean WhatsApp admin.</small></label>'
         '</div>%s%s</form>'
         % (_e(aksi), _e(akun_draf), _e(token), P, ID_KELAS, _opsi_untuk(opsi, terpilih), ID_KELAS,
-           _e(_kelas_awal(opsi, terpilih)), ID_TOPIK, _opsi_topik(topik, nilai.get("topik", "")),
+           _e(_kelas_awal(opsi, terpilih)), " ".join(templates.LEVEL), ID_TOPIK, _opsi_topik(topik, nilai.get("topik", "")),
            ID_TOPIK, _opsi_kompetensi(kompetensi, nilai.get("kompetensi", "")),
            _kesulitan(nilai.get("kesulitan", gtk.BAWAAN)),
            P, P, _jumlah(nilai.get("jumlah", str(JUMLAH_BAWAAN))), P,

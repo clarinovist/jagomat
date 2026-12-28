@@ -243,9 +243,9 @@ def test_prefill_setelah_pratinjau_mengisi_ulang_nilai_form(server, jadwal, jam,
     isi_p = _pratinjau(server, jadwal, TOPIK_LAIN, SULIT, 10, tenggat=TENGGAT_BARU)
     assert 'value="10" checked required>' in isi_p
     assert 'value="sulit" checked>' in isi_p
-    assert '<option value="%s" selected>' % TOPIK_LAIN in isi_p
+    assert ' value="%s" selected>' % TOPIK_LAIN in isi_p
     assert 'value="%s">' % TENGGAT_BARU in isi_p
-    assert re.search(r'<option value="privat:%s"[^>]* selected>' % jadwal["ord_beta"], isi_p)
+    assert re.search(r'<option [^>]*value="privat:%s"[^>]* selected>' % jadwal["ord_beta"], isi_p)
 
 
 def test_tenggat_tidak_diikat_token_pratinjau(server, jadwal, jam, v2_hidup):

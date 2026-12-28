@@ -15,6 +15,7 @@ import learning_cycle
 import peta_laporan_store
 import peta_v3_aturan
 import profile_history
+import tingkat_soal
 
 _log = logging.getLogger(__name__)
 MAKS_FOKUS = 2
@@ -126,9 +127,8 @@ def _persen(materi) -> int:
 
 
 def tingkat_anak(kon, siswa_id: int) -> str:
-    """Tingkat anak (P1..P6) untuk pilihan level form; kosong bila anak tidak ada."""
-    baris = kon.execute("SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
-    return baris["tingkat"] if baris else ""
+    """Level anak (P1..P6) untuk pilihan level form, dari tingkat atau kelas sekolah; kosong bila belum diketahui."""
+    return tingkat_soal.efektif(kon, siswa_id) or ""
 
 
 def data_tab(kon, siswa_id: int, kini) -> dict:

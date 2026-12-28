@@ -169,11 +169,11 @@ def _buat_sesi(siswa_id: int, rencana: aturan.Rencana) -> Tuple[int, str]:
 
 
 def _tingkat_anak(siswa_id: int) -> str:
-    """Tingkat anak dari pembaca RO; dibaca setelah guard lolos. ValueError bila anak tidak ada."""
+    """Level anak dari pembaca RO; dibaca setelah guard lolos. ValueError bila anak atau kelasnya tidak ada."""
     with closing(baca._belajar_ro()) as kon_b:
         tingkat = diag.tingkat_anak(kon_b, siswa_id)
     if not tingkat:
-        raise ValueError("anak tidak ditemukan")
+        raise ValueError("level anak belum diketahui")
     return tingkat
 
 

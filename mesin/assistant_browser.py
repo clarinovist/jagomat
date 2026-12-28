@@ -520,6 +520,10 @@ def lengkapi_respons(isi: bytes):
     if memiliki_kompetensi_topik(isi):
         skrip.append(SKRIP_KOMPETENSI_TOPIK)
         hash_skrip.append(HASH_KOMPETENSI_TOPIK)
+    from guru_panel_v2_browser import HASH_TOPIK_LEVEL, SKRIP_TOPIK_LEVEL, memiliki_topik_level
+    if memiliki_topik_level(isi):
+        skrip.append(SKRIP_TOPIK_LEVEL)
+        hash_skrip.append(HASH_TOPIK_LEVEL)
     from guru_panel_v2_browser import HASH_DRAF_TUGAS, SKRIP_DRAF_TUGAS, memiliki_draf_tugas
     if memiliki_draf_tugas(isi):
         skrip.append(SKRIP_DRAF_TUGAS)

@@ -203,7 +203,7 @@ def _opsi_untuk(guru_id: str, kini: str) -> List[Tuple[str, str]]:
 
 
 def _dengan_kelas(opsi: List[dict]) -> List[dict]:
-    """Tambahkan label kelas sekolah (tampilan saja) untuk form v2; galat baca = "–"."""
+    """Tambahkan label kelas sekolah (tampilan saja) untuk form v2 dan level untuk menyaring topik; galat baca = "–" dan ""."""
     import guru_murid_baca
     import guru_murid_profil
     import guru_tugas_buat_v2 as buat_v2
@@ -215,8 +215,13 @@ def _dengan_kelas(opsi: List[dict]) -> List[dict]:
                     kelas[o["kode"]] = guru_murid_profil.kelas_sekolah(kon, o["siswa_id"]) or "–"
     except (sqlite3.Error, OSError) as galat:
         _log.warning("buat tugas v2: kelas tidak terbaca: %s", type(galat).__name__)
-    return [{**o, "kelas": buat_v2.KELAS_KELOMPOK if o["siswa_id"] is None else kelas.get(o["kode"], "–")}
-            for o in opsi]
+    try:
+        tingkat = _tingkat_siswa_banyak([o["siswa_id"] for o in opsi if o["siswa_id"] is not None])
+    except (sqlite3.Error, OSError) as galat:
+        _log.warning("buat tugas v2: level tidak terbaca: %s", type(galat).__name__)
+        tingkat = {}
+    return [{**o, "kelas": buat_v2.KELAS_KELOMPOK if o["siswa_id"] is None else kelas.get(o["kode"], "–"),
+             "tingkat": tingkat.get(o["siswa_id"]) or ""} for o in opsi]
 
 
 def _isian_form(isian: Optional[dict]) -> Optional[dict]:

@@ -72,7 +72,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   atau `guru_murid_baca.guru_ganti_per_order`; riwayat ganti guru tak terbaca = tanpa nama, bukan nama awal.
   Per pertemuan: cek bentrok dan jam sibuk memakai guru efektif dari `kapasitas_baca.sesi_dari_kon` (`guru`), izin memakai `pemegang`,
   dan tanda bentrok `jadwal_store` ditimpa `jadwal_bentrok_baca` (`jadwal_store` terikat kontrak rilis).
-- Level soal tugas guru dibaca lewat `tingkat_soal.efektif`: `siswa.tingkat` bila terisi, selain itu kelas sekolah di profil
+- Level soal tugas dan "Buat sesi" guru dibaca lewat `tingkat_soal.efektif`: `siswa.tingkat` bila terisi, selain itu kelas sekolah di profil
   (kelas n = Pn, keputusan Pemilik 28 Des 2026). `siswa.tingkat` anak pendaftar sengaja tetap kosong: siklus belajar memakainya
   sebagai tanda pemetaan pertama belum disiapkan, jadi jangan diisi dari pendaftaran atau tugas.
 - Id angka dari URL wajib ASCII dan muat di SQLite (`batas_id.di_luar_jangkauan`), supaya isian aneh berakhir 404/400, bukan 500.

@@ -305,7 +305,7 @@ def test_form_kompetensi_tampil_per_topik_dengan_skrip_berhash_csp(server, jadwa
     jam.nilai = JAM
     kode, isi, hdr = minta_mentah(server, "/guru/tugas-penilaian?tab=buat", AKUN_A)
     assert kode == 200
-    assert '<select id="bt-topik" name="topik" required>' in isi
+    assert ' id="bt-topik" name="topik" required>' in isi
     assert '<select name="kompetensi" data-topik-ke="bt-topik">' in isi
     assert '<option value="" selected>Semua kompetensi</option>' in isi
     assert '<option value="perkalian_dasar" data-topik="berhitung-sekolah">Perkalian bilangan dasar</option>' in isi
