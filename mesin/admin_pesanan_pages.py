@@ -119,6 +119,8 @@ COPY_TIDAK_SIAP = "Data pesanan belum siap di server ini. Tidak ada yang diubah;
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk memeriksa atau mencatat refund."
 
 COPY_GALAT_FORM = "Form atau autentikasi ulang tidak sah. Buka ulang halaman tadi, lalu coba lagi."
+COPY_GALAT_SANDI = ("Sandi admin salah. Tidak ada yang diubah. Kembali ke halaman tadi dan ketik ulang sandi Anda. "
+                    "Setelah 5 kali salah, tunggu 15 menit sebelum mencoba lagi.")
 COPY_GALAT_ISIAN = "Isian pesanan tidak sah. Tidak ada yang diubah."
 COPY_GALAT_KONFLIK = (
     "Tindakan ini tidak bisa dilakukan pada keadaan pesanan sekarang, misalnya belum ada pembayaran tercatat, "

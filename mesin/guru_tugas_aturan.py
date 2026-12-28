@@ -1,7 +1,8 @@
 """Aturan murni tugas guru: tanpa I/O berkas, tanpa DB. Gerbang rilis, validasi tenggat, dan daftar topik tugas.
 
 Tenggat berupa tanggal `YYYY-MM-DD` menurut kalender WIB. Pemanggil yang memberi `hari_ini` (tanggal WIB), karena
-modul ini tidak membaca jam. Topik yang boleh ditugaskan adalah semua topik terdaftar, tanpa paket sintetis `campuran`.
+modul ini tidak membaca jam. Topik yang boleh ditugaskan adalah semua topik terdaftar, tanpa paket sintetis `campuran`
+dan tanpa wadah soal Cek Kemampuan.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import List, Optional, Tuple
 
 import guru_pertemuan_aturan as pertemuan
 import topics
+from materi_topik import TOPIK_WADAH_BLUEPRINT
 
 # Gerbang rilis tugas guru: permanen hidup (sakelar adminnya dipensiunkan 15 Des 2026). MATI = rute tugas tidak ada
 # (404 identik); hanya bisa dimatikan lewat rilis.
@@ -109,11 +111,12 @@ def tenggat_bentuk_sah(nilai) -> bool:
 # --- topik ------------------------------------------------------------------------------
 
 def _topik_bisa_ditugaskan() -> List[str]:
-    """Id topik yang boleh ditugaskan, urut id (tanpa paket sintetis `campuran`)."""
+    """Id topik yang boleh ditugaskan, urut id: tanpa paket sintetis `campuran` dan tanpa wadah soal Cek Kemampuan
+    (keputusan Pemilik 28 Des 2026: paket tes pendaftar, bukan materi latihan)."""
     return [
         id_topik
         for id_topik in topics.daftar_topik()
-        if id_topik != pertemuan.TOPIK_SINTETIS
+        if id_topik not in (pertemuan.TOPIK_SINTETIS, TOPIK_WADAH_BLUEPRINT)
     ]
 
 

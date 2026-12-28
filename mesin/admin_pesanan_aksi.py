@@ -63,6 +63,8 @@ def jalankan_aman(penangan, aksi, *, copy_konflik: str, copy_isian: str = ui.COP
         aksi()
     except jendela.SandiPerluDiketik as galat:
         h._galat(penangan, 403, str(galat))
+    except h.ReauthSalah:  # form dan tinjauan sudah lolos; hanya sandinya yang salah (atau sedang dibatasi)
+        h._galat(penangan, 403, ui.COPY_GALAT_SANDI)
     except PermissionError:
         h._galat(penangan, 403, ui.COPY_GALAT_FORM)
     except (LookupError, pesanan.PesananTidakDitemukan):

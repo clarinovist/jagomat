@@ -446,7 +446,10 @@ def test_csrf_salah_403_tanpa_efek(transfer, admin, jalur):
 def test_sandi_ulang_salah_atau_hilang_403_tanpa_efek(transfer, admin, jalur):
     order_id = order_menunggu(transfer)
     sebelum = stempel_putusan()
-    assert kirim_putusan(transfer, admin, jalur, order_id, ganti={"reauth": "salah-sandi"})[0] == 403
+    kode, isi, _ = kirim_putusan(transfer, admin, jalur, order_id, ganti={"reauth": "salah-sandi"})
+    assert kode == 403 and "Sandi admin salah. Tidak ada yang diubah." in isi and "Form atau" not in isi
+    _, rusak, _ = kirim_putusan(transfer, admin, jalur, order_id, ganti={"reauth": "salah-sandi", "csrf": "rusak"})
+    assert "Form atau autentikasi ulang tidak sah" in rusak and "Sandi admin salah" not in rusak
     assert kirim_putusan(transfer, admin, jalur, order_id, hapus=("reauth",))[0] == 403
     assert stempel_putusan() == sebelum
 

@@ -126,6 +126,20 @@ def test_daftar_topik_tugas_tanpa_paket_sintetis_campuran():
     assert "campuran" not in ids
 
 
+def test_wadah_cek_kemampuan_tidak_bisa_ditugaskan():
+    """Terdaftar saat modul Cek dimuat, tetapi bukan materi latihan (keputusan Pemilik 28 Des 2026)."""
+    # Arrange
+    import topic_cek_blueprint  # noqa: F401
+    import topics
+
+    # Act
+    ids = [id_topik for id_topik, _ in A.daftar_topik_tugas()]
+
+    # Assert
+    assert "cek-blueprint" in topics.daftar_topik()
+    assert "cek-blueprint" not in ids and A.topik_tugas_sah("cek-blueprint") is False
+
+
 def test_materi_dasar_selalu_boleh_ditugaskan():
     # Act
     ids = [id_topik for id_topik, _ in A.daftar_topik_tugas()]
