@@ -82,6 +82,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `guru-pengganti.db` | Tawaran guru pengganti | `guru_pengganti_tawar` |
 | `guru-panel-v2.db` | Notifikasi dibaca, WA ke guru, serah terima | `guru_notifikasi_*` |
 | `guru-kontak-jurnal.db`, `guru-status-jurnal.db` | Jurnal sunting WA guru, jurnal aktif/nonaktif guru | `guru_kontak_jurnal`, `guru_status_jurnal` (append-only) |
+| `pantauan.db` (`PANTAUAN_DB`) | Hitungan tanpa identitas anak: total Cek per materi, tanggal mulai cek per akun; tabel tujuan/sumber daftar dan kunjungan sudah ada tetapi belum ditulis | `pantauan_dasar`, `pantauan_harian` (dipanggil `cek_retensi` sebelum sapuan) |
 | `lomba-contoh.db` + `/data/contoh-lomba/` | Contoh soal Lomba (hapus otomatis 180 hari) | `lomba_contoh_*` |
 
 ## Backup

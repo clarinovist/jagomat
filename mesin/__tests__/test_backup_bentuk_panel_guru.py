@@ -1,4 +1,4 @@
-"""DB Panel Guru v2 + jurnal guru di backup operasional dan backup harian; data sintetis."""
+"""DB Panel Guru v2, jurnal guru, dan pantauan di backup operasional dan backup harian; data sintetis."""
 import importlib.util
 from pathlib import Path
 import sqlite3
@@ -17,6 +17,8 @@ import guru_pengganti_bentuk
 import guru_pengganti_tawar
 import guru_status_jurnal
 import guru_status_jurnal_bentuk
+import pantauan_bentuk
+import pantauan_dasar
 
 SCRIPT_HARIAN = Path(__file__).resolve().parents[2] / "scripts" / "backup_harian.py"
 _spec = importlib.util.spec_from_file_location("backup_harian_bentuk_uji", SCRIPT_HARIAN)
@@ -29,6 +31,7 @@ BENTUK = {
     'guru-panel-v2.db': guru_panel_v2_bentuk,
     'guru-kontak-jurnal.db': guru_kontak_jurnal_bentuk,
     'guru-status-jurnal.db': guru_status_jurnal_bentuk,
+    'pantauan.db': pantauan_bentuk,
 }
 LABEL = {
     'guru-honor.db': 'honor guru',
@@ -36,6 +39,7 @@ LABEL = {
     'guru-panel-v2.db': 'panel guru v2',
     'guru-kontak-jurnal.db': 'jurnal kontak guru',
     'guru-status-jurnal.db': 'jurnal status guru',
+    'pantauan.db': 'pantauan',
 }
 
 
@@ -49,6 +53,9 @@ def _buat_lewat_aplikasi(nama, path):
         guru_notifikasi_dasar._buka_tulis(path).close()
     elif nama == 'guru-kontak-jurnal.db':
         guru_kontak_jurnal._buka_tulis(path).close()
+    elif nama == 'pantauan.db':
+        with pantauan_dasar.buka_tulis(path):
+            pass
     else:
         kon = sqlite3.connect(path)
         guru_status_jurnal._pastikan_skema(kon)
@@ -77,14 +84,14 @@ def test_bentuk_sama_dengan_skema_modul_aplikasi(nama, tmp_path):
     assert tabel == set(bentuk.TABEL_SKEMA)
 
 
-def test_kedua_skrip_backup_mendaftarkan_lima_db_baru():
+def test_kedua_skrip_backup_mendaftarkan_db_bentuk_baru():
     for nama in BENTUK:
         assert nama in backup.OPSIONAL
         assert nama in harian.OPSIONAL
     assert set(harian.OPSIONAL) == set(backup.OPSIONAL)
 
 
-def test_capture_lima_db_baru_tercatat_dan_skema_lolos(sumber, tmp_path):
+def test_capture_db_bentuk_baru_tercatat_dan_skema_lolos(sumber, tmp_path):
     for nama in BENTUK:
         _buat_lewat_aplikasi(nama, sumber / nama)
     target = buat(sumber, tmp_path)

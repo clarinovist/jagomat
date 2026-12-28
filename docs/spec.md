@@ -117,6 +117,9 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   sapuan berkala di pemeliharaan server menghapus sisa yatim dan yang kedaluwarsa, dan ditahan bila akan
   menghapus yatim melebihi batas aman (peringatan agregat tanpa id/nomor). Hapus keluarga memerlukan verifikasi,
   preview/backup/cutover; bukan sekadar menghapus login atau bukti immutable.
+- Sebelum sapuan retensi cek gratis, sistem menyimpan total benar/soal per materi, bulan (WIB), dan kelas tanpa
+  identitas anak, serta tanggal mulai cek per akun orang tua (dibuang bila akunnya dihapus). Total per materi tetap ada sesudah bahan cek
+  dihapus ([skema data](skema-data.md)).
 - Funnel publik, Paket Coba, pembayaran transfer, deposit/voucher Peta, serta perilaku Panel Guru v2 dan
   Latihan Harian per fitur: lihat [cakupan fitur rinci](cakupan-rinci.md#kontrak-per-fitur-rinci).
 - [Backup operasional](operational-backup.md) manual mencakup core dan foto (store Riset konsumen dicabut 5 Des 2026 pada K3 tahap 2; bundle baru tidak memuat `riset-konsumen.db`, salinan di backup lama tetap sampai terotasi, dan berkas sisa di volume dihapus lewat operasi terpisah berizin);

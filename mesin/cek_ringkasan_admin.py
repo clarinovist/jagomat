@@ -72,7 +72,7 @@ def _apa_adanya(nama: str) -> str:
     return nama
 
 
-def _per_materi(kon, sesi_id: int):
+def per_materi(kon, sesi_id: int):
     """(per_materi, dinilai): hitungan benar/total per topik cek; dinilai False bila ada jawaban tanpa diagnosis."""
     baris = kon.execute(_SQL_PER_SOAL, {"sesi_id": sesi_id}).fetchall()
     if not baris or any(b["dijawab"] and b["benar"] is None for b in baris):
@@ -121,6 +121,6 @@ def ringkasan_untuk_order(kon, siswa_id, cek_id, id_akun, sekarang) -> Optional[
     ringkasan = _urai_ringkasan(row["ringkasan"])
     if row["sesi_id"] is None:
         return _hasil(row, kelas, ringkasan, [], BAHAN_DIHAPUS, None)
-    per_materi, dinilai = _per_materi(kon, row["sesi_id"])
+    rincian, dinilai = per_materi(kon, row["sesi_id"])
     hari = _hari_tersisa(row["selesai_pada"], sekarang)
-    return _hasil(row, kelas, ringkasan, per_materi, BAHAN_ADA if dinilai else BAHAN_BELUM_DINILAI, hari)
+    return _hasil(row, kelas, ringkasan, rincian, BAHAN_ADA if dinilai else BAHAN_BELUM_DINILAI, hari)

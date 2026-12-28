@@ -34,7 +34,8 @@ VERSI = 1
 WAJIB = ("latihan.db", "admin-control.db", "ai-control.db", "pendamping.db")
 OPSIONAL = ("sakelar.db", "kurikulum.db", "cetakan.db", "cetakan_ai.db", "guru-pertemuan.db", "guru-tautan.db",
             "guru-tugas.db", "guru-jadwal-tetap.db", "jadwal-private.db", "guru-catatan.db", "tautan-ortu.db",
-            "guru-honor.db", "guru-pengganti.db", "guru-panel-v2.db", "guru-kontak-jurnal.db", "guru-status-jurnal.db")
+            "guru-honor.db", "guru-pengganti.db", "guru-panel-v2.db", "guru-kontak-jurnal.db", "guru-status-jurnal.db",
+            "pantauan.db")
 SANDI = "sandi.json"
 # (nama di bundle, jalur sumber); dilewati bila berkasnya tidak ada.
 TAMBAHAN = (("kelas-daftar.db", "/var/lib/kelas-daftar/daftar.db"),)

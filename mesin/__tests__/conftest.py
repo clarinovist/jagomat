@@ -87,6 +87,14 @@ def jurnal_status_guru_sintetis(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def pantauan_sintetis(monkeypatch):
+    """Setiap test memakai DB pantauan sendiri (belum ada); tidak pernah /data."""
+    with tempfile.TemporaryDirectory(prefix="osn-pantauan-test-") as direktori:
+        monkeypatch.setenv("PANTAUAN_DB", str(Path(direktori) / "pantauan.db"))
+        yield
+
+
+@pytest.fixture(autouse=True)
 def jadwal_private_sintetis(monkeypatch):
     """Setiap test memakai DB jadwal private sendiri; tidak pernah /data."""
     with tempfile.TemporaryDirectory(prefix="osn-jadwal-private-test-") as direktori:

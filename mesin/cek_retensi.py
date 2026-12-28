@@ -7,6 +7,8 @@ Dijalankan operator atau cron di dalam container, misalnya:
 Aturan retensi ada di `cek_gratis_sapu`; modul ini hanya menyiapkan target,
 daftar akun hidup, dan waktu, lalu mencetak agregat jumlah (tanpa nama anak,
 id akun, atau isi jawaban). Aman diulang: sapuan kedua tanpa perubahan = nol.
+Sebelum sapuan, `pantauan_harian` menyalin hitungan tanpa identitas; galatnya
+hanya dicetak (nama tipe) dan tidak menahan sapuan.
 
 Fail-closed: berkas akun tidak terbaca/daftar akun kosong, DB tidak ada, atau
 tabel cek belum siap -> exit 2 tanpa menghapus apa pun. Cron dijalankan saat
@@ -51,6 +53,18 @@ def _ringkasan(hasil: dict) -> str:
                hasil["yatim"], hasil["terlindungi"]))
 
 
+def _catat_pantauan(kon, hidup, sekarang: str) -> None:
+    """Salin hitungan pantauan sebelum sapuan menghapus bahan; galat APA PUN tidak boleh menahan sapuan."""
+    try:
+        import pantauan_harian  # di dalam try: gagal impor pun tidak menahan sapuan
+
+        gagal = pantauan_harian.jalankan(kon, hidup, sekarang)["cek_gagal"]
+        if gagal:
+            print("Pantauan: %d cek tidak bisa dicatat." % gagal, file=sys.stderr)
+    except Exception as galat:
+        print("Pantauan dilewati: %s." % type(galat).__name__, file=sys.stderr)
+
+
 def main(argv=None, *, sekarang: Optional[str] = None) -> int:
     """Satu sapuan retensi; `sekarang` hanya untuk uji (UTC naif)."""
     parser = argparse.ArgumentParser(description="Sapu retensi cek kemampuan gratis")
@@ -63,8 +77,10 @@ def main(argv=None, *, sekarang: Optional[str] = None) -> int:
         return EXIT_SIAP
     try:
         hidup = akun_hidup(args.sandi)
+        waktu = sekarang or _sekarang_utc()
         with database.buka(path_db) as kon:
-            hasil = cek_gratis_sapu.sapu_cek_gratis(kon, sekarang or _sekarang_utc(), hidup)
+            _catat_pantauan(kon, hidup, waktu)
+            hasil = cek_gratis_sapu.sapu_cek_gratis(kon, waktu, hidup)
     except ValueError as galat:
         print("Target retensi tidak siap: %s. Tidak ada yang diubah." % galat, file=sys.stderr)
         return EXIT_SIAP
