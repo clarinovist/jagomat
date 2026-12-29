@@ -178,9 +178,9 @@ def _prasyarat(belum: Sequence[str]) -> str:
 
 
 def _kolom_terkunci(belum: Sequence[str]) -> str:
-    """Tombol Hidupkan yang nonaktif dengan teks prasyarat di bawahnya, rata kanan."""
-    return ('<span style="display:flex;flex-direction:column;align-items:flex-end;gap:%s">%s%s</span>'
-            % (T.SP_1, _tombol_terkunci("Hidupkan fitur ini"), _prasyarat(belum)))
+    """Tombol Hidupkan yang nonaktif dengan teks prasyarat di bawahnya; rata kanan, di HP turun ke bawah baris."""
+    return ('<span class="admin-sakelar-terkunci">%s%s</span>'
+            % (_tombol_terkunci("Hidupkan fitur ini"), _prasyarat(belum)))
 
 
 def _chip_ubah() -> str:

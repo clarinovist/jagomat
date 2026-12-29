@@ -335,7 +335,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-area-simpan label {{ display: grid; gap: {T.SP_1}; justify-items: start; }}
 .admin-area-simpan .admin-tombol {{ justify-self: start; }}
 .admin-daftar-area {{ display: grid; gap: {T.SP_4}; }}
-.admin-sakelar-info {{ display: inline-grid; place-items: center; box-sizing: border-box; width: {T.TARGET_SENTUH}; height: {T.TARGET_SENTUH}; min-height: 0; margin: calc((26px - {T.TARGET_SENTUH}) / 2); padding: 0; border: 0; border-radius: {T.RADIUS_BULAT}; background: none; color: var(--admin-redup); vertical-align: middle; cursor: pointer; }}
+.admin-sakelar-info {{ position: relative; display: inline-grid; place-items: center; box-sizing: border-box; width: {T.TARGET_SENTUH}; height: {T.TARGET_SENTUH}; min-height: 0; margin: calc((26px - {T.TARGET_SENTUH}) / 2); padding: 0; border: 0; border-radius: {T.RADIUS_BULAT}; background: none; color: var(--admin-redup); vertical-align: middle; cursor: pointer; }}
 .admin-sakelar-info > span {{ display: grid; place-items: center; box-sizing: border-box; width: {T.UKURAN_INFO}; height: {T.UKURAN_INFO}; border: 1px solid currentColor; border-radius: {T.RADIUS_BULAT}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; line-height: 1; }}
 .admin-sakelar-info[aria-expanded="true"] {{ color: var(--admin-aksen-teks); }}
 .admin-sakelar-info:hover {{ color: var(--admin-teks); }}
@@ -381,6 +381,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-area .admin-sakelar-aksi {{ max-width: 22rem; }}
 /* HP: penjelasan tombol "i" selebar kartu di bawah nama dan saklarnya, tidak terjepit di kolom nama. */
 @media (max-width: 32rem) {{ .admin-sakelar-area .admin-sakelar-aksi {{ max-width: 10rem; }} .admin-sakelar-area .admin-sakelar-baris {{ display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }} .admin-sakelar-area .admin-sakelar-isi {{ display: contents; }} .admin-sakelar-area .admin-sakelar-ket {{ grid-row: 2; grid-column: 1 / -1; }} }}
+/* Baris terkunci di HP: status dan alasannya turun ke bawah teks supaya kalimat dampak tidak terjepit. */
+.admin-sakelar-terkunci {{ display: flex; flex-direction: column; align-items: flex-end; gap: {T.SP_1}; }}
+@media (max-width: 32rem) {{ .admin-sakelar-area .admin-sakelar-aksi:has(> .admin-sakelar-terkunci, > .admin-meta) {{ grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; max-width: none; margin: {T.SP_3} 0 0; }} .admin-sakelar-terkunci {{ align-items: flex-start; }} }}
 .admin-sakelar-anak-tanda {{ display: inline-block; width: {T.SP_5}; margin-left: -{T.SP_5}; color: var(--admin-redup); }}
 .admin-sakelar-dampak {{ max-width: 44rem; margin: {T.SP_1} 0 0; }}
 .admin-sakelar-dampak b {{ font-weight: 500; }}
