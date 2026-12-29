@@ -76,7 +76,7 @@ GAYA_PETA_V3 = f"""
 .ortu-peta-v3-peta-st > h3 {{ display: inline-block; background: {T.LAPORAN_V3_PAPAN}; color: {T.LAPORAN_V3_PAPAN_TEKS};
   font: 800 1rem {T.FONT_HEADLINE}; padding: {T.SP_2} {T.SP_4}; border-radius: {T.RADIUS_SEDANG};
   box-shadow: 0 4px 0 {T.LAPORAN_V3_PAPAN_TEPI}; transform: rotate(-2deg); margin-bottom: {T.SP_3}; }}
-.ortu-peta-v3-urut-teks-st {{ font-size: .85rem; color: {T.TEKS_VARIAN}; margin-bottom: {T.SP_4}; }}
+.ortu-peta-v3-st .ortu-peta-v3-urut-teks-st {{ font-size: .85rem; color: {T.TEKS_VARIAN}; margin-bottom: {T.SP_4}; }}
 .ortu-peta-v3-jalur-st {{ position: relative; display: flex; flex-wrap: wrap; gap: {JARAK_BARIS_PULAU} {T.SP_3}; list-style: none; align-items: stretch;
   justify-content: center; }}
 .ortu-peta-v3-jalur-st::before {{ content: ""; position: absolute; left: 4%; right: 4%; top: 50%; border-top: 4px dashed {T.LAPORAN_V3_JALUR}; z-index: 0; }}
@@ -104,7 +104,8 @@ GAYA_PETA_V3 = f"""
 .ortu-peta-v3-dikuasai-st .ortu-peta-v3-label-st {{ background: {T.ANAK_BAIK_LATAR}; color: {T.TEKS_TERSIMPAN}; }}
 .ortu-peta-v3-perlu-st .ortu-peta-v3-label-st {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.AKSEN_AMBER_TUA}; }}
 .ortu-peta-v3-belum-st .ortu-peta-v3-label-st {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
-.ortu-peta-v3-ujung-st {{ background: transparent; box-shadow: none; border: 0; justify-content: center; }}
+.ortu-peta-v3-ujung-st {{ position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: {T.SP_2};
+  background: {T.LATAR_KARTU}; border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_2} {T.SP_3}; }}
 .ortu-peta-v3-bawah-st {{ display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
 .ortu-peta-v3-ujung-st .ortu-peta-v3-teks-st span {{ font-size: .75rem; color: {T.TEKS_VARIAN}; }}
 .ortu-peta-v3-kolom-st {{ display: flex; flex-direction: column; gap: {T.SP_4}; min-width: 0; }}

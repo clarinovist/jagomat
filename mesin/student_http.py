@@ -225,7 +225,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
 
     if len(bagian) == 5 and bagian[2] == "tugas":
         kode_foto = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query).get("foto", [""])[0]
-        _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4], pesan_foto=KODE_FOTO.get(kode_foto))
+        _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4], pesan_foto=KODE_FOTO.get(kode_foto),
+                   foto_tersimpan=kode_foto == KODE_FOTO_TERSIMPAN)
         return
 
     if len(bagian) >= 3 and bagian[2] == "kerjakan":
@@ -493,7 +494,8 @@ def _cek_ulang_href(kon, akun_id: str, siswa_id: int):
     return cek_ulang_http.href_untuk(kon, akun_id, siswa_id)
 
 
-def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_foto=None) -> None:
+def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_foto=None,
+               foto_tersimpan: bool = False) -> None:
     """GET /murid/tugas/<sesi>/kirim|terkirim. Gerbang mati, id rusak, bukan tugas anak ini = 404 identik."""
     import guru_tugas_aturan
     import tugas_anak_pages
@@ -505,7 +507,7 @@ def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_f
     if layar == "terkirim":
         isi = tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id)
     elif layar == "kirim":
-        isi = tugas_anak_pages.halaman_kirim(kon, siswa_id, sesi_id, pesan_foto=pesan_foto)
+        isi = tugas_anak_pages.halaman_kirim(kon, siswa_id, sesi_id, pesan_foto=pesan_foto, foto_tersimpan=foto_tersimpan)
         if isi is None and tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id) is not None:
             _alihkan(penangan, f"/murid/tugas/{sesi_id}/terkirim")
             return
@@ -517,7 +519,8 @@ def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_f
     penangan._kirim(isi)
 
 
-KODE_FOTO = {"ok": "Foto tersimpan.", "kosong": "Belum ada foto yang dipilih.",
+KODE_FOTO_TERSIMPAN = "ok"
+KODE_FOTO = {KODE_FOTO_TERSIMPAN: "Foto tersimpan.", "kosong": "Belum ada foto yang dipilih.",
              "besar": "Fotonya terlalu besar (maksimal 8 MB).", "jenis": "Foto harus berupa gambar JPEG atau PNG.",
              "rusak": "Fotonya tidak bisa dibaca. Coba foto ulang, ya.", "batas": "Fotonya sudah cukup untuk tugas ini."}
 _POLA_FOTO_TUGAS = __import__("re").compile(r"/murid/tugas/([0-9]{1,12})/foto")
@@ -551,7 +554,7 @@ def _post_foto_tugas(penangan, sesi_id: int) -> None:
         terurai = lampiran_mod._parsing_multipart(tubuh, m.group(1)) if m else None
         try:
             tugas_lampiran.simpan_foto(kon, sesi_id, terurai[2] if terurai else b"")
-            kode = "ok"
+            kode = KODE_FOTO_TERSIMPAN
         except tugas_lampiran.LampiranDitolak as galat:
             kode = galat.kode if galat.kode in KODE_FOTO else "rusak"
     _alihkan(penangan, f"/murid/tugas/{sesi_id}/kirim?foto={kode}#cara-mengerjakan")

@@ -27,6 +27,8 @@ PESAN_GANTI_MINI = "Halo Admin Jagomat, saya ingin ganti ke Mini Class untuk ana
 PESAN_JEDA = "Halo Admin Jagomat, saya ingin jeda atau berhenti dulu untuk anak dengan kode murid %s%s."
 LABEL_GANTI_GURU = "Minta ganti guru"
 PESAN_GANTI_GURU = "Halo Admin Jagomat, saya ingin minta ganti guru untuk anak dengan kode murid %s%s."
+PESAN_KONSULTASI = ("Halo Admin Jagomat, saya ingin mengatur waktu Konsultasi 20 menit dengan Guru untuk anak dengan kode murid "
+                    "%s. Hari dan jam yang cocok: ")
 COPY_PILIHAN = "Pilihan lain"
 COPY_LUNAS = "Lunas"
 COPY_BERLANGSUNG = "Sedang berlangsung"
@@ -143,6 +145,13 @@ def _tautan_pindah(href: str, paket_kode: str) -> str:
         return ""
     return (f'<p><a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href)}" target="_blank" '
             f'rel="noopener noreferrer">{_e(LABEL_PINDAH[paket_kode])} →</a></p>')
+
+
+def href_wa_konsultasi(nomor_url: str, kode_murid) -> str:
+    """Tautan WhatsApp admin untuk konsultasi Peta; tanpa kode murid = chat kosong supaya pintunya tetap ada."""
+    if not nomor_url or not kode_murid:
+        return nomor_url
+    return f"{nomor_url}?text={urllib.parse.quote(PESAN_KONSULTASI % kode_murid, safe='')}"
 
 
 def href_wa_ganti_guru(nomor_url: str, kode_murid, *, kelas, paket_nama: str) -> str:

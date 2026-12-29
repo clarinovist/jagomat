@@ -180,10 +180,11 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-thumb li {{ background: {T.ANAK_ABU_HANGAT}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: {T.RADIUS_SEDANG}; padding: {T.SP_2} {T.SP_3}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};
   color: {T.TEKS_JUDUL}; }}
-.la-galat-foto {{ display: flex; gap: {T.SP_2}; align-items: center; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
+.la-galat-foto, .la-baik-foto {{ display: flex; gap: {T.SP_2}; align-items: center; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
   background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; }}
-.la-galat-foto b {{ font-size: {T.UKURAN_TEKS_LABEL}; }}
-.la-galat-foto svg {{ flex: none; width: 20px; height: 20px; }}
+.la-baik-foto {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.la-galat-foto b, .la-baik-foto b {{ font-size: {T.UKURAN_TEKS_LABEL}; }}
+.la-galat-foto svg, .la-baik-foto svg {{ flex: none; width: 20px; height: 20px; }}
 .la-foto-form {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}
 .la-foto {{ position: relative; display: flex; align-items: center; justify-content: center; gap: {T.SP_2};
   min-height: {T.TINGGI_KONTROL}; border-radius: {T.RADIUS_SEDANG}; border: 1.5px dashed {T.AKSEN_TEAL_TUA};

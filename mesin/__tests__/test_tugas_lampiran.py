@@ -399,6 +399,7 @@ def test_foto_tugas_tersimpan_tanpa_exif_dan_tampil_di_kirim(tmp_path, monkeypat
         server.berhenti()
     assert kode == 303 and tajuk["Location"].endswith("/kirim?foto=ok#cara-mengerjakan")
     assert "Foto tersimpan." in halaman and "Foto kertas 1" in halaman
+    assert 'class="la-baik-foto"' in halaman and 'class="la-galat-foto"' not in halaman
     berkas = tmp_path / "lampiran" / str(d["sesi"]) / nama[0]
     assert b"Exif" not in berkas.read_bytes()
 

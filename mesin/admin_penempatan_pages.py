@@ -27,6 +27,8 @@ AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", 
 CONTOH_CARI = ("k7p4qx", "Tara", "2290", "JM-P2X-7KB")
 KODE_TERTERA = ("Tagihan dan bukti bayar", "Halaman orang tua", "Laporan Perkembangan", "Ruang Anak", "Panel Guru")
 MAKS_CHIP_PILIHAN = 8
+COPY_GANTI_TANPA_CALON = ("Ganti guru belum bisa: tidak ada guru lain yang cocok kelasnya dan kosong di semua pertemuan "
+                          "yang tersisa. Periksa Ketersediaan guru dan izin guru.")
 MAKS_JAM_CALON = 2  # jam per calon yang disebut; sisanya "+N lainnya" agar label calon tetap pendek
 SATU_JUTA = 1000000
 BULAN_SINGKAT = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
@@ -128,7 +130,9 @@ def _petak(judul: str, utama: str, kecil: str = "") -> str:
 def _aksi_murid(m: dict) -> str:
     isi = _form(m["token_kode"], AKSI_KODE, "", "Buat kode murid", sekunder=True)
     ganti = m["ganti"]
-    if ganti is not None:
+    if ganti is not None and not ganti["calon"]:
+        isi += '<p class="admin-meta">%s</p>' % _e(COPY_GANTI_TANPA_CALON)
+    elif ganti is not None:
         opsi = "".join('<option value="%s">%s</option>' % (_e(g), _e(nama)) for g, nama in ganti["calon"])
         isi += _form(ganti["token"], AKSI_GANTI,
                      '<label>Guru baru<select name="guru_id" required>%s</select></label>' % opsi,
@@ -169,7 +173,7 @@ def _hasil_cari(cari: dict) -> str:
 def _bagian_cari(cari: dict) -> str:
     return ('<section class="admin-kartu pen-kartu" aria-labelledby="h-cari"><h2 id="h-cari">Cari murid</h2>'
             '<p class="admin-meta">Ketik kode murid, nama anak, atau 4 angka terakhir WhatsApp orang tua. Huruf kecil '
-            'dan tanpa strip tetap ketemu.</p>%s%s%s</section>' % (_form_cari(cari["q"]), _contoh_cari(), _hasil_cari(cari)))
+            'dan tanpa strip tetap ketemu. Untuk mengganti guru Private, cari dulu muridnya.</p>%s%s%s</section>' % (_form_cari(cari["q"]), _contoh_cari(), _hasil_cari(cari)))
 
 
 # --- antrean Perlu admin -------------------------------------------------------------------------

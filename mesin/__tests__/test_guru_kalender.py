@@ -50,6 +50,7 @@ def test_kalender_minggu_bulan_filter_dan_sesi_asing_404(server, jadwal, jam):
 
     k_d, isi_d, _ = server.minta("/guru/jadwal-mengajar?minggu=2026-W48&sesi=%d" % pid_a, auth=AKUN_A)
     assert k_d == 200 and "Detail sesi" in isi_d and ("/guru/pertemuan/%d" % pid_a in isi_d or "Private: Anak Sintetis Beta" in isi_d)
+    assert "Pertemuan belum dimulai." in isi_d and "Isi laporan sesi" not in isi_d  # alasan tampil, bukan tautan yang hilang diam-diam
 
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
     for bad in (pid_b, 999999, "abc"):

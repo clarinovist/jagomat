@@ -403,6 +403,8 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
         blok.append(("Ringkasan kemampuan", "%s · %s/100" % (p.get("kategori", "–"), p.get("skor", "–"))))
     if detail.get("laporan_href"):
         blok.append(("Laporan", "Laporan sesi perlu diisi."))
+    elif detail.get("laporan_alasan"):
+        blok.append(("Laporan", detail["laporan_alasan"]))
     isi_blok = "".join('<div class="%sblokinfo"><b>%s</b><br>%s</div>' % (P, _e(j), _e(isi)) for j, isi in blok)
     aksi = []
     if detail.get("masuk"):

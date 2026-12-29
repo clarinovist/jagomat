@@ -581,10 +581,10 @@ def _kode_di_peta(data) -> str:
     return f'<p class="ortu-kaki-st">Kode murid untuk laporan ini: <strong>{_e(kode)}</strong></p>'
 
 
-def _kartu_konsultasi(nomor_wa: str = "") -> str:
+def _kartu_konsultasi(nomor_wa: str = "", kode_murid=None) -> str:
     """Cara mengatur konsultasi yang termasuk dalam Peta (uji 28 Des 2026). Di luar blok Peta: tidak ikut cetak, PDF, atau panel guru.
     `nomor_wa` = URL wa.me dukungan; kosong = kalimat tanpa tautan."""
-    tombol = (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(nomor_wa)}" target="_blank" '
+    tombol = (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(kartu_les.href_wa_konsultasi(nomor_wa, kode_murid))}" target="_blank" '
               f'rel="noopener noreferrer">{_e(COPY_KONSULTASI_TOMBOL)}</a>') if nomor_wa else ""
     return (f'<section class="ortu-kartu-st" id="ortu-konsultasi"><h2>{_e(COPY_KONSULTASI_JUDUL)}</h2>'
             f'<p>{_e(COPY_KONSULTASI_ISI)}</p>{tombol}</section>')
@@ -695,7 +695,7 @@ def halaman_peta(data, nomor_wa: str = "") -> bytes:
         )
     else:
         badan = ('<div class="funnel-alur-st">' + _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)
-                 + _kartu_konsultasi(nomor_wa) + "</div>")
+                 + _kartu_konsultasi(nomor_wa, getattr(data, "kode_murid", None)) + "</div>")
     return _dokumen(badan, ceria=True, kembali_href=RUTE, judul=COPY_PESANAN_JUDUL)
 
 
@@ -733,7 +733,7 @@ def halaman_isi(data, ada_pin: Optional[bool], kabar: str = "", galat: str = "",
     paket_aktif = _paket_aktif(les, masa_paket, tagihan_paket, belum_pilih) if tautan_paket else None
     tujuan_peta = f"#{peta_laporan_ortu_pages.ID_BLOK}" if sertakan_peta else RUTE_PETA
     blok_peta_isi = (_kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)
-                     + (_kartu_konsultasi(nomor_wa) if data.peta else "")) if sertakan_peta else ""
+                     + (_kartu_konsultasi(nomor_wa, getattr(data, "kode_murid", None)) if data.peta else "")) if sertakan_peta else ""
     badan = (
         '<div class="funnel-alur-st">' + _pesan(kabar, galat)
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)

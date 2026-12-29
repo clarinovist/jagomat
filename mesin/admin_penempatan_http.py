@@ -118,7 +118,9 @@ def _calon_ganti(kon, order_id: str, guru_kini: Optional[str], kini: str) -> Lis
         return []
     awal = jd.tanggal_wib(sesi[0]["mulai"])
     akhir = jd.tanggal_wib(sesi[-1]["mulai"]) + timedelta(days=1)
-    peta, _gm, _s = kb.baca(awal, akhir, kon=kon)
+    # Pertemuan order ini sendiri bukan bentrok: guru yang sudah menggantikan satu sesinya tetap boleh mengambil semuanya.
+    lain = [s for s in kb.sesi_semua(kon) if s["order_id"] != order_id]
+    peta, _gm, _s = kb.baca(awal, akhir, sesi=lain, kon=kon)
     calon = kapasitas.guru_kosong_semua(peta, [s["mulai"] for s in sesi], sesi[0]["menit"])
     rentang, kelas = guru_kelas.rentang_semua(), guru_kelas.kelas_order(kon, order_id)
     return sorted(g for g in calon if g != guru_kini and guru_kelas.cocok(rentang, g, kelas))
@@ -168,9 +170,11 @@ def _ganti_vm(ctx: dict, o: dict) -> Optional[dict]:
     guru_kini = _guru_kini(ctx["pemegang"], o["order_id"], p["guru_id"])
     if guru_kini is None:  # riwayat tak terbaca: pemegang tidak pasti, alat ganti tidak ditawarkan
         return None
+    if not pb.sesi_mendatang_order(ctx["kon"], o["order_id"], ctx["kini"]):
+        return None
     calon = _calon_ganti(ctx["kon"], o["order_id"], guru_kini, ctx["kini"])
     if not calon:
-        return None
+        return {"token": None, "calon": []}  # halaman menyebut alasannya, bukan menyembunyikan alat ganti
     token = _token(ctx["penangan"], ctx["principal"], AKSI_GANTI, {"target_id": o["order_id"]})
     return {"token": token, "calon": [(g, ctx["guru"].get(g, "Guru")) for g in calon]}
 

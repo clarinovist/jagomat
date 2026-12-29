@@ -101,6 +101,8 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
                     % _e(detail["masuk"]))
     if detail.get("laporan_href"):
         aksi.append('<a class="pg-tombol" href="%s">Isi laporan sesi</a>' % _e(detail["laporan_href"]))
+    elif detail.get("laporan_alasan"):
+        aksi.append('<p class="pg-meta">%s</p>' % _e(detail["laporan_alasan"]))
     if detail.get("profil_href"):
         aksi.append('<a class="pg-tombol pg-tombol-garis" href="%s">Buka profil</a>' % _e(detail["profil_href"]))
     peta = ""

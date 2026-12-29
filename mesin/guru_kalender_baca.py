@@ -215,7 +215,9 @@ def detail_sesi(kon, guru_id: str, pertemuan_id: int, kini: str) -> Optional[dic
 
     import guru_murid_http
     import guru_panel_http
-    boleh_catat = aturan.boleh_catat(milik["mulai"], milik["menit"], milik["dibatalkan"], kini) is None and bool(milik["anggota"])
+    from guru_pertemuan_http import _keterangan
+    laporan_alasan = _keterangan(milik, kini)  # kalimat yang sama dengan halaman laporan; None = boleh diisi
+    boleh_catat = laporan_alasan is None
     import masuk_kelas as mk
     keadaan = mk.keadaan(milik["mulai"], milik["menit"], kini, mk.menit_buka())
     tautan_masuk = None
@@ -263,6 +265,7 @@ def detail_sesi(kon, guru_id: str, pertemuan_id: int, kini: str) -> Optional[dic
         "topik": topik_label,
         "masuk": tautan_masuk,
         "laporan_href": "/guru/pertemuan/%d" % milik["id"] if boleh_catat else None,
+        "laporan_alasan": laporan_alasan,
         "profil_href": profil_href,
         "peta_ringkas": peta_ringkas,
         "info_pengganti": info_pengganti,

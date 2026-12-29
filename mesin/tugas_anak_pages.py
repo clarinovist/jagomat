@@ -130,7 +130,8 @@ SKRIP_FOTO_LANGSUNG = """<script>
 </script>"""
 
 
-def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], sapaan: str = "gurumu") -> str:
+def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], sapaan: str = "gurumu",
+                     foto_tersimpan: bool = False) -> str:
     """Coretan yang tersimpan + form foto kertas (multipart, terunggah saat dipilih, tanpa AI). Boleh dilewati."""
     coretan = sorted(lampiran["coretan"].items())
     daftar = "".join(
@@ -150,7 +151,8 @@ def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], s
         for i, lid in enumerate(lampiran["foto"], 1)
     )
     isi_daftar = f'<ul class="la-thumb">{daftar}</ul>' if daftar else '<p class="la-redup">Belum ada lampiran.</p>'
-    kabar = (f'<p class="la-galat-foto" role="status">{ikon_murid("tutup")}<b>{_e(pesan_foto)}</b></p>'
+    kelas_kabar, ikon_kabar = ("la-baik-foto", "centang") if foto_tersimpan else ("la-galat-foto", "tutup")
+    kabar = (f'<p class="{kelas_kabar}" role="status">{ikon_murid(ikon_kabar)}<b>{_e(pesan_foto)}</b></p>'
              if pesan_foto else "")
     form = (f'<form class="la-foto-form" method="post" action="/murid/tugas/{sesi_id}/foto" '
             'enctype="multipart/form-data">'
@@ -173,7 +175,8 @@ def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], s
             f'{form}</section>')
 
 
-def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = None) -> Optional[bytes]:
+def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = None,
+                  foto_tersimpan: bool = False) -> Optional[bytes]:
     """Layar Kirim tugas, atau None bila sesi bukan tugas anak ini atau sudah dikirim (pemanggil memberi 404/303)."""
     item = tab.tugas_satu(kon, siswa_id, sesi_id)
     if item is None or item["selesai"]:
@@ -192,7 +195,7 @@ def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = 
            f'{_ajakan_kosong(sesi_id, kosong)}{_ajakan_cara(sesi_id, tab.nomor_tanpa_cara(kon, siswa_id, sesi_id))}'
            f'{_ajakan_ragu(sesi_id, ragu)}'
            '</section>'
-           f'{_cara_mengerjakan(sesi_id, tugas_lampiran.daftar(kon, sesi_id), pesan_foto, sapaan)}'
+           f'{_cara_mengerjakan(sesi_id, tugas_lampiran.daftar(kon, sesi_id), pesan_foto, sapaan, foto_tersimpan)}'
            f'<section class="la-aksi-kirim" aria-label="Kirim">{_tombol_ragu(sesi_id, ragu)}'
            f'{_form_kirim(kon, sesi_id, sapaan)}'
            f'<p class="la-catatan-tengah">{TEKS_TIDAK_BISA_DIUBAH}</p>'

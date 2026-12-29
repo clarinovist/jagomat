@@ -140,3 +140,14 @@ def test_komentar_soal_yang_tidak_tampil_tidak_terhapus_saat_disimpan_ulang(serv
     assert _kirim(server, sesi, data)[0] == 303
 
     assert tinjauan_dasar.terkini(sesi)[1]["komentar"] == KOMENTAR
+
+
+def test_sesudah_selesai_diperiksa_tombol_selesai_hilang_dan_tanda_tetap_bisa_diperbaiki(server, periksa):
+    """Temuan uji C11 29 Des 2026: tombol "Selesai diperiksa" masih tampil setelah tugas ditandai selesai."""
+    sesi = _tugas_mini_selesai(periksa)
+    assert 'value="selesai"' in _simpan(server, sesi, "simpan")
+
+    isi = _simpan(server, sesi, "selesai")
+
+    assert 'value="selesai"' not in isi and "Sudah ditandai selesai diperiksa." in isi
+    assert "Simpan perubahan" in isi and 'value="selesai"' not in _simpan(server, sesi, "simpan")

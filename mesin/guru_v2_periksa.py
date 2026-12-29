@@ -6,10 +6,11 @@ from typing import Mapping, Sequence
 
 import guru_diagnosis_pages as diagnosis
 import guru_v2_shell as S
-from guru_periksa_pages import COPY_BELUM_SELESAI, RUTE_PERIKSA
+from guru_periksa_pages import COPY_BELUM_SELESAI, COPY_SUDAH_DIPERIKSA, RUTE_PERIKSA
 
 P = S.P
 JENIS_PRIVATE = "Private"
+COPY_SIMPAN_PERUBAHAN = "Simpan perubahan"
 
 
 def _e(nilai) -> str:
@@ -57,14 +58,22 @@ def _komentar_tersembunyi(soal: Sequence[Mapping], tinjauan: Mapping) -> str:
         for s in soal)
 
 
+def _tombol_form(sudah_diperiksa: bool) -> str:
+    """Sesudah ditandai selesai, tombol selesai diganti status; tanda dan komentar masih bisa diperbaiki."""
+    if sudah_diperiksa:
+        return ('<div class="%sbaris-aksi">%s<button class="%st %st-garis" type="submit" name="aksi" value="simpan">%s</button></div>'
+                % (P, S.chip(COPY_SUDAH_DIPERIKSA, "hijau"), P, P, _e(COPY_SIMPAN_PERUBAHAN)))
+    return ('<div class="%sbaris-aksi"><button class="%st %st-garis" type="submit" name="aksi" value="simpan">Simpan tanda</button>'
+            '<button class="%st %st-koral" type="submit" name="aksi" value="selesai">Selesai diperiksa</button></div>'
+            % (P, P, P, P, P))
+
+
 def _form(tampilan: Mapping, isi_soal: str) -> str:
     if tampilan.get("token") is None:
         return isi_soal
     return (
-        '<form method="post" action="%s"><input type="hidden" name="token" value="%s">%s'
-        '<div class="%sbaris-aksi"><button class="%st %st-garis" type="submit" name="aksi" value="simpan">Simpan tanda</button>'
-        '<button class="%st %st-koral" type="submit" name="aksi" value="selesai">Selesai diperiksa</button></div></form>'
-        % (_e(tampilan["aksi_form"]), _e(tampilan["token"]), isi_soal, P, P, P, P, P))
+        '<form method="post" action="%s"><input type="hidden" name="token" value="%s">%s%s</form>'
+        % (_e(tampilan["aksi_form"]), _e(tampilan["token"]), isi_soal, _tombol_form(bool(tampilan.get("sudah_diperiksa")))))
 
 
 def _foto_kertas(tampilan: Mapping) -> str:

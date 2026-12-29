@@ -26,6 +26,7 @@ GAYA_TUGAS_GELAP = media(dasar(_B) + kartu_les(_B) + f"""
   {_I} .la-btn.garis {{ background: {T.MALAM_KARTU}; border-color: {T.MALAM_AKSEN}; color: {T.MALAM_AKSEN}; }}
   {_I} .la-ch.netral {{ background: {T.MALAM_LENCANA}; color: {T.MALAM_TEKS}; }}
   {_I} .la-galat-foto {{ background: {T.MALAM_SALAH_LATAR}; color: {T.MALAM_SALAH_TEKS}; }}
+  {_I} .la-baik-foto {{ background: {T.MALAM_BAIK_LATAR}; color: {T.MALAM_BAIK_TEKS}; }}
   {_I} .la-foto {{ background: {T.MALAM_AKSEN_LATAR}; border-color: {T.MALAM_AKSEN}; color: {T.MALAM_AKSEN}; }}
   {_I} .la-bintang-kosong {{ fill: {T.MALAM_LENCANA}; stroke: {T.MALAM_BATAS_PILIHAN}; }}
   {_I} :is(.la-riwayat, .la-komentar, .la-lencana-grid) li b, {_I} .la-skor-angka b {{ color: {T.MALAM_TEKS}; }}
