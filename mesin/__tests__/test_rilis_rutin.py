@@ -20,7 +20,7 @@ RECOVERY = "sha256:" + "d" * 64
 ID_JALAN = "sha256:" + "9" * 64
 KONTRAK = "e" * 64
 REVISI_RECOVERY = "f" * 40
-HOST = "nugrohopramono"
+HOST = "biznet-sekolahdesain"
 BACKUP_OK = (0, '{"id": "sintetis-1", "status": "ok"}')
 RUN_SUKSES = {"databaseId": 101, "headSha": SHA, "conclusion": "success", "status": "completed"}
 
@@ -39,6 +39,13 @@ def manifest_sah(**perubahan):
 
 def run(run_id, sha=SHA, kesimpulan="success", status="completed"):
     return {"databaseId": run_id, "headSha": sha, "conclusion": kesimpulan, "status": status}
+
+
+def perintah_di_host(argv):
+    """Perintah yang dijalankan di host; wajib lewat `sudo -n` karena login host bukan root."""
+    bagian = shlex.split(argv[-1])
+    assert bagian[:2] == ["sudo", "-n"]
+    return bagian[2:]
 
 
 def _selesai(argv, kode=0, keluaran=""):
@@ -77,7 +84,7 @@ class RunnerPalsu:
         return _selesai(argv)
 
     def _ssh(self, argv):
-        perintah = shlex.split(argv[-1])
+        perintah = perintah_di_host(argv)
         if perintah[:2] == ["docker", "pull"]:
             return _selesai(argv, 1 if self.pull_gagal else 0)
         if perintah[:2] == ["docker", "inspect"]:
@@ -117,7 +124,7 @@ def argv_tercatat(runner_palsu):
 
 def remote_tercatat(runner_palsu):
     """Perintah di host (argumen terakhir ssh) sudah di-split seperti shell host."""
-    return [shlex.split(argv[-1]) for argv in argv_tercatat(runner_palsu) if argv[0] == "ssh"]
+    return [perintah_di_host(argv) for argv in argv_tercatat(runner_palsu) if argv[0] == "ssh"]
 
 
 PELANGGARAN = [
@@ -252,10 +259,10 @@ def test_terapkan_mengirim_satu_argumen_deploy_rutin_ke_osn_deploy(runner, smoke
 
     # Assert
     ke_deploy = [argv for argv in argv_tercatat(runner)
-                 if argv[0] == "ssh" and shlex.split(argv[-1])[0] == rr.OSN_DEPLOY]
+                 if argv[0] == "ssh" and perintah_di_host(argv)[0] == rr.OSN_DEPLOY]
     assert len(ke_deploy) == 1
     assert ke_deploy[0][:4] == ["ssh", "-o", "BatchMode=yes", HOST]
-    assert shlex.split(ke_deploy[0][-1]) == [rr.OSN_DEPLOY, "deploy-rutin-v1 " + KANDIDAT + " " + RECOVERY]
+    assert perintah_di_host(ke_deploy[0]) == [rr.OSN_DEPLOY, "deploy-rutin-v1 " + KANDIDAT + " " + RECOVERY]
 
 
 def test_perintah_ssh_mengutip_setiap_argumen_untuk_shell_host():
@@ -267,7 +274,7 @@ def test_perintah_ssh_mengutip_setiap_argumen_untuk_shell_host():
 
     # Assert
     assert len(perintah) == 5
-    assert shlex.split(perintah[-1]) == argv_remote
+    assert shlex.split(perintah[-1]) == ["sudo", "-n", *argv_remote]
 
 
 @pytest.mark.parametrize(("kode_deploy", "kode_akhir", "smoke_dipanggil"), [

@@ -21,7 +21,7 @@ import sys
 import tempfile
 from typing import Callable, List, Optional, Sequence, Tuple
 
-HOST_BAWAAN = "nugrohopramono"
+HOST_BAWAAN = "biznet-sekolahdesain"
 REPO = "clarinovist/jagomat"
 WORKFLOW = "CI Hybrid"
 KONTAINER = "osn-mesin"
@@ -120,8 +120,11 @@ def baca_argumen(argv: Optional[Sequence[str]]) -> argparse.Namespace:
 
 
 def perintah_ssh(host: str, argv_remote: Sequence[str]) -> List[str]:
-    """ssh menyambung argumen jadi satu string untuk shell host; tiap argumen di-quote."""
-    return ["ssh", "-o", "BatchMode=yes", host, shlex.join(argv_remote)]
+    """ssh menyambung argumen jadi satu string untuk shell host; tiap argumen di-quote.
+
+    Login host produksi bukan root, jadi Docker, backup, dan osn-deploy lewat `sudo -n`.
+    """
+    return ["ssh", "-o", "BatchMode=yes", host, shlex.join(["sudo", "-n", *argv_remote])]
 
 
 def baca_json(teks: str, konteks: str) -> object:
@@ -278,7 +281,7 @@ def jalankan_deploy(runner: Runner, host: str, kandidat: str, recovery: str) -> 
     if hasil.returncode == KELUAR_GAGAL_RECOVERY:
         raise Berhenti(KELUAR_GAGAL_RECOVERY,
                        "Kandidat gagal; recovery sehat (situs jalan versi recovery). "
-                       f"Periksa log: ssh {host} docker logs --tail 80 {KONTAINER}")
+                       f"Periksa log: ssh {host} sudo docker logs --tail 80 {KONTAINER}")
     raise Berhenti(KELUAR_DITOLAK,
                    "Ditolak/perlu intervensi manual; cek docker ps di host "
                    f"(exit {hasil.returncode}). Jangan ulangi sebelum status host dicek.")

@@ -109,7 +109,7 @@ Dari akar repo:
 bash mesin/cadangkan.sh <id-bundle-operasional>
 ```
 
-Script memakai interpreter proyek, alias `nugrohopramono` (override
+Script memakai interpreter proyek, alias `biznet-sekolahdesain` (override
 `OSN_HOST_VPS` hanya target yang telah diverifikasi), SSH batch existing. Destination
 mengikuti lokasi repo/alias, bukan cwd/home lama:
 `mesin/cadangan/operasional/<id>`. File privat tidak masuk log/chat atau Git.
@@ -180,7 +180,7 @@ Bukti lokal ignored: `docs/plan/backup-operation-retry-20261025/`.
 
 ## Backup harian otomatis (Tahap 0, mulai 20 Nov 2026)
 
-- **Host `nugrohopramono`** (dipasang ulang 14 Des 2026 setelah pindah dari `biznet-sekolahdesain`),
+- **Host `biznet-sekolahdesain`** (kembali 29 Des 2026; 14–29 Des di `nugrohopramono`),
   cron `/etc/cron.d/osn-backup-harian` pukul 21:45 WIB:
   `/usr/bin/python3 /opt/osn/backup-harian/backup_harian.py` menulis
   `/opt/osn/backup-harian/<YYYYMMDD-HHMMSS>/`, retensi 14 salinan. Log di

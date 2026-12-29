@@ -527,6 +527,20 @@ menyajikan `502.html`. Kit lama (`tahan_akses.py`, `operations.py`) menulis Cadd
 job `pasang` literal false, `OSN_DEPLOY_RUTIN_SIAP` 0, secret `VPS_*` tidak dipakai. Pencabutan: hapus policy atau
 pulihkan deployer lama `/opt/osn/osn-deploy.bak-87854d90`.
 
+## Kembali ke `biznet-sekolahdesain` — 29 Desember 2026
+
+**Keadaan:** Biznet (103.150.101.11) di-rebuild Pemilik (Ubuntu 24.04, disk lama hilang) lalu Jagomat dipindah dari `nugrohopramono`
+±15.59–16.01 WIB atas izin Pemilik, jeda maksimal ±2 menit. Image tetap **6bc7db38** (`sha256:e755c379…2452`), tanpa rilis atau migrasi.
+Data disalin setelah app sumber berhenti: 47 berkas, sha256 cocok, termasuk `lampiran/` dan `bukti-transfer/`. Gladi sebelumnya memakai
+bundle `20261229-141612`. Tata letak `/opt/osn`, deployer `e82e98cf…`, enam cron `osn-*`, off-site R2, dan rotasi log sama seperti host lama.
+
+**Beda dari host lama:** login `sekolahdesain` + `sudo -n` (bukan root), vhost `/etc/nginx/sites-available/jagomat`, service `kelas-daftar`
+tidak dipasang (kelas.jagomat.id hanya redirect; `daftar.db` tetap ikut backup). Login GHCR root memakai token `gh` Pemilik.
+
+**Host lama:** `osn-mesin` berhenti (`restart=no`), data dan cron disimpan (`/opt/osn`, `/root/osn-pindah-20261229`), vhost `jagomat-standby`
+meneruskan ke Biznet untuk DNS yang belum berubah. `tim.jagomat.id` dan `uji.jagomat.id` tetap di sana. **Rollback:** app Biznet sudah
+menerima input, jadi hentikan dulu dan salin balik datanya sebelum menghidupkan yang lama; jangan hanya membalik DNS.
+
 ## Pindah VPS ke `nugrohopramono` — 14 Desember 2026
 
 **Keadaan:** host lama `biznet-sekolahdesain` (103.150.101.11) tidak bisa diakses (SSH timeout di banner). Failover ke
