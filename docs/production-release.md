@@ -125,6 +125,12 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 29 Des 2026 19:00 WIB: 6ab9b2f8** (`6ab9b2f86d707ff6c126ada2fc228b84599408f8`, digest `sha256:c9c7a6c3…e8e0`): rilis rutin menggantikan
+6bc7db38. Tampilan `/admin/sakelar` saja: kotak cari, tab, kalimat dampak per baris, tombol "i", dan baris terkunci di HP. Kontrak skema
+dan sakelar tetap. Izin push dan deploy Pemilik 29 Des. CI push 52515327467 dan dispatch 52515326110 hijau pada SHA yang sama, recovery
+`sha256:c779dc43…de8f`, backup online `20261229-185952`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Image
+sebelumnya `sha256:e755c379…2452`. Belum diuji: halaman itu dengan akun admin sungguhan di produksi.
+
 **Live 29 Des 2026 14:19 WIB: 6bc7db38** (`6bc7db38436661f2e5e0265d48cdd5c3835678f2`, digest `sha256:e755c379…2452`): rilis rutin menggantikan
 13ad92a4. Enam temuan daftar uji Mutia: ganti guru sesudah guru yang sama jadi pengganti satu sesi (C18), kabar foto tugas (C10), tombol
 "Selesai diperiksa" (C11), alasan laporan belum bisa diisi (C13), tumpukan di Peta (B12), dan pesan WhatsApp konsultasi (B16). Kontrak skema
