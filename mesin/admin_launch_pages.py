@@ -344,14 +344,14 @@ def _kartu_pembayaran(r,form_pembayaran):
                        baris_aksi(judul,keterangan,'Ubah status',panel))
 
 
-def _tab_sakelar(jumlah_sakelar):
+def _tab_sakelar():
     """Dua tab (role=tab). Bar tab disembunyikan sampai skrip berjalan; tanpa JS kedua panel tampil berurutan."""
     return ('<div class="admin-tab-sakelar" role="tablist" aria-label="Bagian Pengaturan layanan" hidden>'
-            '<button class="admin-sakelar-pil" type="button" role="tab" id="tab-sakelar" '
-            'aria-controls="panel-sakelar" aria-selected="true" aria-pressed="true" data-tab="sakelar">Sakelar (%d)</button>'
-            '<button class="admin-sakelar-pil" type="button" role="tab" id="tab-layanan" '
-            'aria-controls="panel-layanan" aria-selected="false" aria-pressed="false" data-tab="layanan">Pembayaran dan layanan</button>'
-            '</div>' % jumlah_sakelar)
+            '<button class="admin-sakelar-tab" type="button" role="tab" id="tab-sakelar" '
+            'aria-controls="panel-sakelar" aria-selected="true" data-tab="sakelar">Sakelar</button>'
+            '<button class="admin-sakelar-tab" type="button" role="tab" id="tab-layanan" '
+            'aria-controls="panel-layanan" aria-selected="false" data-tab="layanan">Pembayaran dan layanan</button>'
+            '</div>')
 
 
 def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
@@ -374,4 +374,4 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',p
     panel_layanan=('<div class="admin-tab-panel" id="panel-layanan" role="tabpanel" aria-labelledby="tab-layanan">'
                    +status+umpan_pendaftaran+_kartu_kesiapan(r,kesiapan_rekening)+_kartu_pembayaran(r,form_pembayaran)
                    +hg.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+'</div>')
-    return _tab_sakelar(len(sak.URUTAN))+panel_sakelar+panel_layanan
+    return _tab_sakelar()+panel_sakelar+panel_layanan

@@ -278,7 +278,7 @@ def test_operasional_dua_panel_sakelar_dan_layanan():
     assert 'id="sakelar"' in panel_sakelar and 'id="kesiapan"' not in panel_sakelar
     for id_ in ("kesiapan", "pembayaran", "pendaftaran", "dukungan"):
         assert 'id="%s"' % id_ in panel_layanan and 'id="%s"' % id_ not in panel_sakelar, id_
-    assert isi.count('role="tab"') == 2 and "Sakelar (%d)" % len(ui.URUTAN) in isi
+    assert isi.count('role="tab"') == 2 and ">Sakelar</button>" in isi
     assert 'class="admin-tab-sakelar" role="tablist"' in isi and 'aria-label="Bagian Pengaturan layanan" hidden' in isi
 
 

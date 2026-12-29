@@ -335,10 +335,12 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-area-simpan label {{ display: grid; gap: {T.SP_1}; justify-items: start; }}
 .admin-area-simpan .admin-tombol {{ justify-self: start; }}
 .admin-daftar-area {{ display: grid; gap: {T.SP_4}; }}
-.admin-sakelar-info {{ display: inline-grid; place-items: center; box-sizing: border-box; width: {T.TARGET_SENTUH}; height: {T.TARGET_SENTUH}; min-height: 0; padding: 0; border: 1px solid var(--admin-border-kuat); border-radius: {T.RADIUS_BULAT}; background: var(--admin-permukaan); color: var(--admin-redup); font-size: {T.UKURAN_TEKS_LABEL}; font-style: italic; font-weight: 600; cursor: pointer; list-style: none; }}
-.admin-sakelar-info::-webkit-details-marker {{ display: none; }}
+.admin-sakelar-info {{ display: inline-grid; place-items: center; box-sizing: border-box; width: {T.TARGET_SENTUH}; height: {T.TARGET_SENTUH}; min-height: 0; margin: calc((26px - {T.TARGET_SENTUH}) / 2); padding: 0; border: 0; border-radius: {T.RADIUS_BULAT}; background: none; color: var(--admin-redup); vertical-align: middle; cursor: pointer; }}
+.admin-sakelar-info > span {{ display: grid; place-items: center; box-sizing: border-box; width: {T.UKURAN_INFO}; height: {T.UKURAN_INFO}; border: 1px solid currentColor; border-radius: {T.RADIUS_BULAT}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; line-height: 1; }}
+.admin-sakelar-info[aria-expanded="true"] {{ color: var(--admin-aksen-teks); }}
 .admin-sakelar-info:hover {{ color: var(--admin-teks); }}
-.admin-sakelar-info:focus-visible {{ outline: 2px solid var(--admin-aksen); outline-offset: 2px; }}
+.admin-sakelar-info:focus-visible {{ outline: none; }}
+.admin-sakelar-info:focus-visible > span {{ outline: 2px solid var(--admin-aksen); outline-offset: 2px; }}
 /* Sakelar per area (mockup Admin baru): kartu per area, satu baris per sakelar, teks Hidup/Mati dan saklar di kanan. */
 .admin-kartu.admin-sakelar-area {{ padding: 0; overflow: visible; }}
 .admin-kartu.admin-kesiapan {{ padding: 0; overflow: hidden; }}
@@ -374,17 +376,24 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-daftar .admin-sakelar-isi {{ flex: 1 1 auto; overflow-wrap: break-word; }}
 .admin-sakelar-daftar > .admin-sakelar-baris {{ position: relative; }}
 .admin-sakelar-daftar .admin-sakelar-aksi {{ flex: none; }}
-@media (max-width: 32rem) {{ .admin-sakelar-daftar .admin-saklar-label input ~ .admin-sakelar-teks {{ display: none; }} .admin-sakelar-daftar > .admin-sakelar-anak {{ padding-left: {T.SP_6}; }} }}
+@media (max-width: 32rem) {{ .admin-sakelar-daftar .admin-saklar-label input ~ .admin-sakelar-teks {{ display: none; }} }}
 /* Kolom kanan dibatasi supaya kalimat syarat di baris terkunci turun ke bawah, bukan menghimpit nama jadi satu huruf per baris. */
 .admin-sakelar-area .admin-sakelar-aksi {{ max-width: 22rem; }}
 /* HP: penjelasan tombol "i" selebar kartu di bawah nama dan saklarnya, tidak terjepit di kolom nama. */
 @media (max-width: 32rem) {{ .admin-sakelar-area .admin-sakelar-aksi {{ max-width: 10rem; }} .admin-sakelar-area .admin-sakelar-baris {{ display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }} .admin-sakelar-area .admin-sakelar-isi {{ display: contents; }} .admin-sakelar-area .admin-sakelar-ket {{ grid-row: 2; grid-column: 1 / -1; }} }}
-.admin-sakelar-anak-tanda {{ margin-right: {T.SP_2}; color: var(--admin-redup); }}
+.admin-sakelar-anak-tanda {{ display: inline-block; width: {T.SP_5}; margin-left: -{T.SP_5}; color: var(--admin-redup); }}
+.admin-sakelar-dampak {{ max-width: 44rem; margin: {T.SP_1} 0 0; }}
+.admin-sakelar-dampak b {{ font-weight: 500; }}
+.admin-sakelar-ket > p {{ margin: 0; }}
+.admin-sakelar-ket > p + p {{ margin-top: {T.SP_2}; }}
 .admin-sakelar-berubah {{ background: var(--admin-hover); }}
 .admin-sakelar-filter {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
 .admin-sakelar-pil {{ min-height: {T.ADMIN_TINGGI_CHIP}; padding: {T.ADMIN_PADDING_CHIP}; border: 1px solid var(--admin-border-kuat); border-radius: {T.ADMIN_SUDUT_CHIP}; background: var(--admin-permukaan); color: var(--admin-teks); font: inherit; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; cursor: pointer; }}
 .admin-sakelar-pil[aria-pressed="true"] {{ border: 2px solid var(--admin-aksen-border); background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); }}
-.admin-sakelar-cari {{ flex: 1 1 14rem; max-width: 22rem; min-height: {T.TARGET_SENTUH}; }}
+.admin-sakelar-cari {{ display: flex; align-items: center; gap: {T.SP_2}; flex: 1 1 14rem; max-width: 22rem; margin-left: auto; }}
+.admin-sakelar-cari > .admin-cari {{ flex: 1 1 auto; min-width: 0; margin: 0; }}
+.admin-sakelar-cari input::-webkit-search-cancel-button {{ display: none; }}
+@media (max-width: 32rem) {{ .admin-sakelar-cari {{ flex-basis: 100%; max-width: none; }} }}
 .admin-sakelar-bar {{ position: sticky; bottom: {T.SP_3}; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3}; margin: {T.SP_4} 0 0; padding: {T.SP_3} {T.SP_5}; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-bilah-latar); color: var(--admin-bilah-teks); box-shadow: {T.BAYANGAN_MENU}; }}
 .admin-sakelar-bar-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
 .admin-sakelar-tinjau {{ box-sizing: border-box; width: min(32rem, calc(100vw - {T.SP_6})); max-height: calc(100vh - {T.SP_6}); margin: auto; padding: {T.SP_5}; overflow: auto; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-permukaan); color: var(--admin-teks); box-shadow: {T.BAYANGAN_MENU}; }}
@@ -400,8 +409,12 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-dialog-akses h2 {{ margin: 0 0 {T.SP_3}; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
 .admin-dialog-akses .admin-rincian {{ grid-template-columns: 8rem minmax(0,1fr); align-items: center; margin: {T.SP_4} 0 0; }}
 .admin-akses-sandi {{ width: 100%; box-sizing: border-box; font-family: {T.FONT_MONO}; }}
-.admin-tab-sakelar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0 0 {T.SP_4}; }}
-.admin-sakelar-baris[hidden], .admin-sakelar-area[hidden], .admin-sakelar-bar[hidden], .admin-tab-sakelar[hidden] {{ display: none; }}
+.admin-tab-sakelar {{ display: flex; flex-wrap: wrap; gap: {T.SP_5}; margin: 0 0 {T.SP_4}; border-bottom: 1px solid var(--admin-border); }}
+.admin-sakelar-tab {{ min-height: {T.TARGET_SENTUH}; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--admin-redup); font: inherit; font-weight: 600; cursor: pointer; }}
+.admin-sakelar-tab:hover {{ color: var(--admin-teks); }}
+.admin-sakelar-tab[aria-selected="true"] {{ border-bottom-color: var(--admin-aksen); color: var(--admin-aksen-teks); }}
+.admin-sakelar-tab:focus-visible {{ outline: 2px solid var(--admin-aksen); outline-offset: 2px; }}
+.admin-sakelar-baris[hidden], .admin-sakelar-pil[hidden], .admin-sakelar-area[hidden], .admin-sakelar-bar[hidden], .admin-tab-sakelar[hidden] {{ display: none; }}
 /* Kartu bergaya baris (mockup sakelar): kepala judul+badge, baris judul+keterangan, tombol ubah terlipat di kanan. */
 .admin-kartu.admin-kartu-baris {{ padding: 0; overflow: hidden; }}
 .admin-kartu-baris-isi {{ padding: {T.SP_4} {T.SP_5}; }}

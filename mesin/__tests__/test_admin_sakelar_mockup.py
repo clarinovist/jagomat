@@ -55,11 +55,11 @@ def test_judul_area_memakai_nama_pendek_mockup():
     assert "<h2>Fitur belajar</h2>" in isi
 
 
-def test_cari_punya_label_tampak_placeholder_dan_tombol_cari_hapus():
+def test_cari_bergaya_input_admin_berlabel_dan_tanpa_tombol_cari():
     isi = _tabel()
-    assert "Cari sakelar<input" in isi
-    assert 'placeholder="Lomba, transfer, jadwal"' in isi
-    assert 'data-cari-tombol>Cari</button>' in isi
+    assert '<label class="admin-cari"><span class="admin-sr">Cari sakelar</span><input type="search"' in isi
+    assert 'placeholder="Cari sakelar, misalnya transfer"' in isi
+    assert ">Cari</button>" not in isi  # daftar tersaring saat diketik
     assert 'data-cari-hapus style="display:none">Hapus</button>' in isi
 
 
@@ -101,14 +101,31 @@ def test_galat_sakelar_memakai_kartu_galat_dengan_coba_lagi():
     assert "<form" not in isi
 
 
-def test_tab_layanan_memakai_pil_dengan_role_tab_dan_aria_pressed():
-    isi = launch._tab_sakelar(3)
-    assert isi.count('class="admin-sakelar-pil" type="button" role="tab"') == 2
-    assert 'aria-selected="true" aria-pressed="true" data-tab="sakelar"' in isi
-    assert 'aria-selected="false" aria-pressed="false" data-tab="layanan"' in isi
+def test_tab_layanan_punya_gaya_sendiri_bukan_pil_filter():
+    isi = launch._tab_sakelar()
+    assert isi.count('class="admin-sakelar-tab" type="button" role="tab"') == 2
+    assert 'aria-selected="true" data-tab="sakelar">Sakelar</button>' in isi
+    assert 'aria-selected="false" data-tab="layanan"' in isi
+    assert "admin-sakelar-pil" not in isi and "aria-pressed" not in isi
 
 
-KAIT_SKRIP = ("data-kosong", "data-tampil-semua", "data-cari-tombol", "data-cari-hapus", "data-ubah-baris",
+def test_dampak_tampil_di_baris_dan_akibat_mati_di_panel_i():
+    isi = _tabel()
+    for id_ in [ui.id_kartu(nama) for nama in fs.NAMA_SAKELAR] + [ui.id_baris(kunci) for kunci in ui.KUNCI_LES]:
+        baris = isi.split('id="%s"' % id_, 1)[1].split("</li>", 1)[0]
+        tampak, panel = baris.split('<div id="ket-%s" hidden' % id_, 1)
+        assert "<b>Saat hidup:</b>" in tampak and "<b>Saat mati:</b>" not in tampak, id_
+        assert "<b>Saat mati:</b>" in panel and "<b>Saat hidup:</b>" not in panel, id_
+
+
+def test_pil_belum_disimpan_tersembunyi_sampai_ada_perubahan():
+    assert 'data-filter="berubah" aria-pressed="false" hidden>Belum disimpan 0</button>' in _tabel()
+    skrip = ui.SKRIP_KONFIRMASI_SAKELAR
+    assert "BERUBAH_PIL.hidden=n===0" in skrip
+    assert "if(n===0){KEADAAN='semua';}terapkanFilter();" in skrip  # filter tidak tertinggal di pil yang hilang
+
+
+KAIT_SKRIP = ("data-kosong", "data-tampil-semua", "data-cari-hapus", "data-ubah-baris",
                 "data-daftar-ubah", "data-bar-teks", "data-info")
 
 
