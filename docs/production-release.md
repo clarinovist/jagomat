@@ -125,6 +125,13 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 29 Des 2026 14:19 WIB: 6bc7db38** (`6bc7db38436661f2e5e0265d48cdd5c3835678f2`, digest `sha256:e755c379…2452`): rilis rutin menggantikan
+13ad92a4. Enam temuan daftar uji Mutia: ganti guru sesudah guru yang sama jadi pengganti satu sesi (C18), kabar foto tugas (C10), tombol
+"Selesai diperiksa" (C11), alasan laporan belum bisa diisi (C13), tumpukan di Peta (B12), dan pesan WhatsApp konsultasi (B16). Kontrak skema
+dan sakelar tetap. Izin push dan deploy Pemilik 29 Des. CI push 52470635999 dan dispatch 52470635459 hijau pada SHA yang sama, recovery
+`sha256:b9a88106…9783`, backup online `20261229-141612`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Image
+sebelumnya `sha256:32258743…ac9f`. Belum diuji: keenam perbaikan dengan akun uji di produksi dan HP sungguhan.
+
 **Live 28 Des 2026 20:07 WIB: 13ad92a4** (`13ad92a41cca68b7cd94b04c0bd146d2ddfdd2a8`, digest `sha256:32258743…ac9f`): rilis rutin menggantikan
 2f3fe2a6. "Cek Kemampuan" keluar dari topik tugas guru, dan pesan sandi admin salah dibedakan dari form yang tidak sah. Kontrak
 skema dan sakelar tetap. Izin deploy Pemilik 28 Des. CI push 52258130854 dan dispatch 52300426117 hijau pada SHA yang sama, recovery
