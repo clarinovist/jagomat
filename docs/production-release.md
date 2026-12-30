@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 30 Des 2026 21:43 WIB: 620bc216** (`620bc216b0a1a6414a97741373061b9b45fa9e30`, digest `sha256:a8b3049d…98af`): rilis rutin menggantikan
+db005fa9. Isi: Meta Pixel (mati, `META_PIXEL_ID` belum disetel), sumber `?dari=iklan`, Kebijakan Privasi baru, dan tryout TKA yang masih
+tertutup (`/tka*` dijawab sama dengan rute tak dikenal). Kontrak skema dan sakelar tetap; CHECK sumber `pantauan.db` diperluas saat tulis
+pertama. Izin push dan deploy Pemilik 30 Des. CI push 52772084093 dan dispatch 52772083835 hijau pada SHA yang sama, recovery
+`sha256:2634b2ac…cacc4`, backup online `20261230-214308`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus).
+Belum diuji: Pixel dengan Meta sungguhan, TKA di HP sungguhan. Sebelum Pixel dihidupkan: `/orang-tua/selesai-daftar` belum memeriksa
+bahwa pendaftarnya memang dari iklan. Sebelum TKA dibuka: `/tka/bahan` memakai sesi orang tua, belum mode anak.
+
 **Live 30 Des 2026 12:04 WIB: db005fa9** (`db005fa9093f1bd43e44695dc35eec7d0ed810d7`, digest `sha256:4bfa4f28…267f`): rilis rutin menggantikan
 6ab9b2f8. Temuan daftar uji Mutia 30 Des: tautan WhatsApp admin (atur jadwal, kartu tagihan, akun orang tua) membawa pesan siap kirim,
 dan total waktu di laporan Peta (web dan PDF) ditulis termasuk jeda. Kontrak skema dan sakelar tetap. Izin push dan deploy Pemilik 30 Des.
