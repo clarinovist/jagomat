@@ -75,7 +75,7 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
 | Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan` |
-| Selesai daftar dari iklan (hanya saat `META_PIXEL_ID` sah; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |
+| Selesai daftar dari iklan (hanya saat ID Pixel terisi dan akunnya tercatat dari iklan; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |
 | Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
 | Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |
 | Tambah anak, login anak, ganti sandi | `/orang-tua/anak/tambah`, `/orang-tua/anak/<id>/login`, `/orang-tua/sandi` | `akun_ortu_kelola_http` → `akun_ortu_kelola_pages` |
@@ -129,6 +129,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Konten: kurikulum, CP, label, cetakan | `/admin/kurikulum…` | `admin_kurikulum_*_http` | — | Live |
 | Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA` (unggah contoh: —) | Live |
 | Sistem: sakelar fitur, pengaturan les | `/admin/sakelar`, `/admin/kelas/pengaturan-les` | `admin_sakelar_http`, `pengaturan_les_admin_http` | — | Live |
+| Sistem: kartu Meta Pixel (di Pengaturan layanan) | `/admin/sakelar#pixel-iklan`, POST `/admin/iklan/pixel` | `admin_pixel_http`, `admin_pixel_pages`, `meta_pixel_atur` | — | Belum rilis |
 | Lainnya: Laporan (uang, corong keluarga, Cek per materi) | `/admin/laporan` | `admin_laporan_http` → `admin_laporan_pages`, `pantauan_corong`, `pantauan_pages` | — | Kartu pantauan belum rilis |
 
 ## Mockup yang belum dibangun

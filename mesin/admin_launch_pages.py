@@ -354,12 +354,12 @@ def _tab_sakelar():
             '</div>')
 
 
-def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
+def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None,pixel=''):
     """Halaman Pengaturan layanan dua tab (mockup Admin baru). Panel "Sakelar": umpan balik sakelar, catatan, tabel
     sakelar, dan catatan teknis. Panel "Pembayaran dan layanan": status dukungan, umpan pendaftaran, kesiapan layanan,
-    QRIS, tautan pengaturan, pendaftaran mandiri, dan dukungan. Tanpa JS kedua panel tampil berurutan.
+    QRIS, tautan pengaturan, pendaftaran mandiri, dukungan, dan Meta Pixel. Tanpa JS kedua panel tampil berurutan.
 
-    `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` sudah dirender modul pemiliknya.
+    `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` dan `pixel` sudah dirender modul pemiliknya.
     `kesiapan_rekening` = (penting, subjudul) untuk baris Rekening transfer di Kesiapan layanan; None = tanpa baris.
     `status_rekening`/`pendaftaran_dibuka` tetap diterima pemanggil lama walau tidak lagi dipakai render."""
     status='<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>'%e(feedback) if feedback else ''
@@ -373,5 +373,5 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',p
                    +umpan+catatan+tabel+teknis+'</div>')
     panel_layanan=('<div class="admin-tab-panel" id="panel-layanan" role="tabpanel" aria-labelledby="tab-layanan">'
                    +status+umpan_pendaftaran+_kartu_kesiapan(r,kesiapan_rekening)+_kartu_pembayaran(r,form_pembayaran)
-                   +hg.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+'</div>')
+                   +hg.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+pixel+'</div>')
     return _tab_sakelar()+panel_sakelar+panel_layanan

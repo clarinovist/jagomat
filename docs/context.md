@@ -38,7 +38,10 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   tidak menahan sapuan. Dipisah supaya tidak mengubah berkas kontrak rilis. Tujuan dan sumber tautan pendaftaran
   orang tua ditulis `pantauan_asal` sesudah pendaftaran sukses (di luar saga); `funnel_http` meneruskan `?dari=` ke
   tautan funnel. Sumber baru di `SUMBER_SAH` memperluas CHECK di tempat saat tulis pertama (`_perluas_sumber`, satu
-  transaksi) tanpa menaikkan `user_version`, supaya cadangan lama tetap sah. `meta_pixel` menjaga format ID, skrip, dan
+  transaksi) tanpa menaikkan `user_version`, supaya cadangan lama tetap sah. `meta_pixel_atur` menyimpan ID Pixel di
+  `pengaturan_les` (kunci `meta_pixel_id`, sengaja di luar `DEFINISI` supaya tanpa perubahan skema, tidak ikut Aturan
+  les, dan image lama mengabaikannya; format diperiksa saat simpan dan baca), diisi lewat `admin_pixel_http`/
+  `admin_pixel_pages`. `meta_pixel` menjaga skrip dan
   kelonggaran CSP; Pixel mati = respons dan CSP halaman tidak berubah, dan host Meta hanya ada di respons yang memuatnya. `pantauan_kunjungan` menghitung kunjungan halaman sesudah respons terkirim; `pantauan_corong` +
   `pantauan_pages` membacanya untuk `/admin/laporan` (galat hanya menjatuhkan kartunya).
   `scripts/operational_backup.py` menambahkan envelope core+lampiran

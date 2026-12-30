@@ -26,7 +26,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `harian_order`, `harian_tagihan`, `harian_bukti`, `harian_verifikasi`, `harian_akses`, `harian_bukti_hapus`, `harian_refund` | Langganan Latihan Harian | `harian_langganan_store`, `harian_refund` | ledger append-only |
 | `lombapaket_katalog` | Paket Lomba per event (nama, pertemuan, harga, harga upgrade) | `lomba_paket_katalog` | tidak dihapus, hanya diarsipkan |
 | `lombapaket_order`, `lombapaket_tagihan`, `lombapaket_bukti`, `lombapaket_verifikasi`, `lombapaket_bukti_hapus`, `lombapaket_refund` | Pembelian Paket Lomba | `lomba_paket_beli`, `lomba_paket_putusan`, `lomba_paket_retensi` | ledger append-only |
-| `pengaturan_les` | Pengaturan les dan sakelar `*_aktif` | `pengaturan_les` | ya |
+| `pengaturan_les` | Pengaturan les, sakelar `*_aktif`, dan ID Meta Pixel (kunci `meta_pixel_id`: angka atau `mati`) | `pengaturan_les`, `meta_pixel_atur` | ya |
 | `lomba_video` | Video cara mengerjakan per jenis soal (ID YouTube atau `jgm.NNN.vVV` berkas sendiri, tambah-saja; kosong = dicabut) | `lomba_video` | ya |
 | `lomba_akses_manual` | Akses Lomba gratis dari admin (alasan, pemberi, pencabutan) | `lomba_akses_manual` | ikut terhapus bersama anak |
 | `lomba_sesi`, `lomba_soal`, `lomba_jawaban` | Sesi Mode Lomba | `contest_*` | — |

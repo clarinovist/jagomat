@@ -1,7 +1,7 @@
 """Rute admin Pengaturan layanan: GET/POST `/admin/sakelar` (sakelar fitur + sakelar Pengaturan les satu form).
 
 GET menampilkan halaman Sakelar fitur lengkap (kesiapan layanan, satu form berisi semua sakelar per area, tahap
-pembayaran, rekening, pendaftaran mandiri, dukungan); bagian sakelar dirender di sini, bagian lain oleh pemiliknya.
+pembayaran, rekening, pendaftaran mandiri, dukungan, Meta Pixel); bagian sakelar dirender di sini, bagian lain oleh pemiliknya.
 POST menyimpan SEMUA perubahan dari satu kiriman dengan satu sandi. Aksi POST di rute `/admin/kelas/pengaturan-les`
 tetap hanya untuk angka dan teks Aturan les.
 
@@ -29,6 +29,7 @@ import admin_launch_http as launch
 import admin_pages
 import admin_security
 import admin_pesanan_aksi as aksi
+import admin_pixel_http
 import admin_registration
 import admin_rekening_http
 import admin_sakelar_pages as ui
@@ -182,6 +183,7 @@ def _get(penangan, principal) -> None:
             pendaftaran=bagian_pendaftaran(penangan, principal, status_daftar),
             status_rekening=admin_rekening_http.status_keadaan(),
             kesiapan_rekening=admin_rekening_http.kesiapan_rekening(),
+            pixel=admin_pixel_http.kartu(penangan, principal),
             pendaftaran_dibuka=None if status_daftar is None else bool(status_daftar.dibuka))
     except PermissionError:
         return h._galat(penangan, 403, ui.COPY_TANPA_SESI)

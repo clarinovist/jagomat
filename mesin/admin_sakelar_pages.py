@@ -30,6 +30,7 @@ import feature_switch
 import pengaturan_les as pl
 import sakelar_les_teks
 import sakelar_registry
+from admin_pixel_pages import COPY_TERSIMPAN as COPY_PIXEL_TERSIMPAN, HASIL_TERSIMPAN as KODE_PIXEL
 from admin_komponen import badge_aktif, baris_aksi, e, kartu_baris, lipat_aksi, teks_meta
 from admin_pola import KELAS_TOMBOL_BARIS, galat_kartu, kosong
 from admin_rekening_pages import KEADAAN_KOSONG, KEADAAN_TERISI, RUTE_REKENING
@@ -53,6 +54,7 @@ COPY_HASIL = {
     "tersimpan": "Pengaturan tersimpan. Perubahan berlaku dalam beberapa detik.",
     "tetap": "Tidak ada perubahan untuk disimpan. Pengaturan tidak diubah.",
     "pendaftaran_tersimpan": "Pengaturan pendaftaran mandiri tersimpan.",
+    KODE_PIXEL: COPY_PIXEL_TERSIMPAN,
 }
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah pengaturan."
@@ -95,6 +97,7 @@ AREA = (
 KUNCI_LES = pl.KUNCI_SAKELAR_LES
 KODE_SAKELAR = frozenset(("tersimpan", "tetap"))
 KODE_PENDAFTARAN = "pendaftaran_tersimpan"
+KODE_LAYANAN = frozenset((KODE_PENDAFTARAN, KODE_PIXEL))  # umpan baliknya tampil di panel layanan
 AREA_TERBUKA = frozenset(("penjualan", "pendaftaran-layanan"))
 COPY_INFO = "Apa yang terjadi saat mati?"
 # Baris turunan (anak -> induk): hanya tampilan menjorok; server tidak bergantung pada urutan ini.
@@ -142,7 +145,7 @@ class BagianSakelar:
     catatan: str = ""
     catatan_teknis: str = ""
     galat_les: str = ""
-    umpan_pendaftaran: str = ""
+    umpan_pendaftaran: str = ""  # umpan balik untuk panel layanan (pendaftaran atau Meta Pixel)
 
 
 def id_kartu(nama: str) -> str:
@@ -624,7 +627,7 @@ if(TABLIST&&PANEL_SAKELAR&&PANEL_LAYANAN){
   kumpul(TABS).forEach(function(t){
     t.addEventListener('click',function(){pilihTab(t.getAttribute('data-tab'),true);});
   });
-  var dariQuery=/[?&](dukungan=|hasil=pendaftaran_tersimpan)/.test(location.search);
+  var dariQuery=/[?&](dukungan=|hasil=(pendaftaran|pixel)_tersimpan)/.test(location.search);
   pilihTab(tabDariHash()||(dariQuery?'layanan':'sakelar'),false);
   window.addEventListener('hashchange',function(){
     var nama=tabDariHash();
@@ -644,7 +647,7 @@ def bagian(daftar: Sequence[feature_switch.Sakelar], *, boleh: AbstractSet[str] 
     """Bagian sakelar. `boleh` = nama sakelar yang dirender sebagai centang (ikut daftar tinjauan);
     `token` = (csrf, tinjauan) untuk form tunggal, atau None (baca-saja). `les` = nilai berlaku
     Pengaturan les (None = tak terbaca); `prasyarat` = teks belum terpenuhi per sakelar fitur yang mati.
-    Umpan balik pendaftaran dipisah ke `umpan_pendaftaran` agar tampil di panel layanan."""
+    Umpan balik pendaftaran dan Meta Pixel dipisah ke `umpan_pendaftaran` agar tampil di panel layanan."""
     sisa = {} if prasyarat is None else prasyarat
     return BagianSakelar(
         tabel=_tabel(daftar, les, sisa, boleh, token),
@@ -653,7 +656,7 @@ def bagian(daftar: Sequence[feature_switch.Sakelar], *, boleh: AbstractSet[str] 
         catatan='<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if token is None else "",
         catatan_teknis=_catatan_teknis() if token is not None else "",
         galat_les=_galat_les(les),
-        umpan_pendaftaran=_umpan_balik(hasil) if hasil == KODE_PENDAFTARAN else "")
+        umpan_pendaftaran=_umpan_balik(hasil) if hasil in KODE_LAYANAN else "")
 
 
 def _langkah(teks: str, selesai: Optional[bool], keterangan: str) -> str:

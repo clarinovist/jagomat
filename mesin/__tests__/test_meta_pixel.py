@@ -5,6 +5,7 @@ Data sintetis di tmp_path; ID Pixel contoh. Tidak ada jaringan keluar: skrip Met
 import base64
 import hashlib
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -18,12 +19,12 @@ import sessions
 import web
 from akun_ortu_kit import daftarkan, pasang_pin
 from harian_mutasi_kit import uji_mutasi
+from pixel_kit import PIXEL, catat_asal_iklan, pasang_pixel, tanam_mentah
 from test_akun_ortu_http import _identitas, keadaan, minta
 from test_registration_ortu_http import (  # noqa: F401
     NAMA_ANAK, SANDI, WA, WA_NORMAL, _form, _post, _token_kuki, mode_ortu, server,
 )
 
-PIXEL = "123456789012345"
 SELESAI = "/orang-tua/selesai-daftar"
 PEMUAT = "https://connect.facebook.net/en_US/fbevents.js"
 JEJAK_META = ("facebook", "fbq(", "fbevents")
@@ -31,15 +32,10 @@ ANGKA_ARAB = chr(0x661) * 15
 ANGKA_LEBAR = chr(0xff11) * 15
 
 
-@pytest.fixture(autouse=True)
-def tanpa_pixel(monkeypatch):
-    monkeypatch.delenv("META_PIXEL_ID", raising=False)
-    meta_pixel._peringatkan_id_tidak_sah.cache_clear()
-
-
 @pytest.fixture
-def pixel(monkeypatch):
-    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+def pixel(mode_ortu):
+    """ID tersimpan di DB sementara milik server uji."""
+    pasang_pixel()
 
 
 @pytest.fixture
@@ -81,40 +77,49 @@ def _polos(jalur_funnel: str, sumber: str) -> bytes:
 # --- format ID -----------------------------------------------------------------
 
 @pytest.mark.parametrize("nilai", [
-    "", "   ", "123456789", "1" * 21, "12345678901234a", " " + PIXEL, PIXEL + " ", PIXEL + "\n", "-" + PIXEL,
+    "mati", "   ", "123456789", "1" * 21, "12345678901234a", " " + PIXEL, PIXEL + " ", PIXEL + "\n", "-" + PIXEL,
     ANGKA_ARAB, ANGKA_LEBAR, "1234567890');alert(1)//", '"><script>x()</script>',
 ])
-def test_id_tidak_sah_mematikan_pixel(monkeypatch, nilai):
-    monkeypatch.setenv("META_PIXEL_ID", nilai)
+def test_id_tidak_sah_mematikan_pixel(nilai):
+    tanam_mentah(nilai)
     assert meta_pixel.id_pixel() is None
     assert meta_pixel.aktif() is False and meta_pixel.aktif_untuk("iklan") is False
 
 
 @pytest.mark.parametrize("nilai", ["1234567890", "1" * 20, PIXEL])
-def test_id_sah_menyalakan_hanya_untuk_iklan(monkeypatch, nilai):
-    monkeypatch.setenv("META_PIXEL_ID", nilai)
+def test_id_sah_menyalakan_hanya_untuk_iklan(nilai):
+    pasang_pixel(nilai)
     assert meta_pixel.id_pixel() == nilai and meta_pixel.aktif_untuk("iklan") is True
     for sumber in ("ig", "langsung", "lain", "wa", "", "IKLAN"):
         assert meta_pixel.aktif_untuk(sumber) is False, sumber
 
 
-def test_id_tidak_sah_dicatat_sekali_tanpa_nilai(monkeypatch, caplog):
-    monkeypatch.setenv("META_PIXEL_ID", "rahasia-salah-tempel")
+def test_id_tidak_sah_dicatat_tanpa_nilai(caplog):
+    tanam_mentah("rahasia-salah-tempel")
     with caplog.at_level(logging.WARNING):
-        for _ in range(3):
-            assert meta_pixel.id_pixel() is None
-    pesan = [r.getMessage() for r in caplog.records if "META_PIXEL_ID" in r.getMessage()]
-    assert len(pesan) == 1 and "rahasia-salah-tempel" not in caplog.text
+        assert meta_pixel.id_pixel() is None
+    assert "Meta Pixel" in caplog.text and "rahasia-salah-tempel" not in caplog.text
 
 
-def test_id_kosong_tidak_dicatat(monkeypatch, caplog):
-    monkeypatch.setenv("META_PIXEL_ID", "")
-    assert meta_pixel.id_pixel() is None and "META_PIXEL_ID" not in caplog.text
+@pytest.mark.parametrize("keadaan_awal", ["belum_diisi", "dimatikan"])
+def test_id_kosong_tidak_dicatat(caplog, keadaan_awal):
+    if keadaan_awal == "dimatikan":
+        pasang_pixel()
+        pasang_pixel("")
+    with caplog.at_level(logging.WARNING):
+        assert meta_pixel.id_pixel() is None
+    assert "Meta Pixel" not in caplog.text
+
+
+def test_env_lama_tidak_menyalakan_pixel(monkeypatch):
+    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+    assert meta_pixel.id_pixel() is None
 
 
 # --- fungsi penyisip dan CSP ---------------------------------------------------
 
-def test_sisipkan_tanpa_penutup_badan_membiarkan_utuh(pixel):
+def test_sisipkan_tanpa_penutup_badan_membiarkan_utuh():
+    pasang_pixel()
     isi = b"<html><p>tanpa penutup</p>"
     assert meta_pixel.sisipkan_pageview(isi) == isi
 
@@ -163,11 +168,14 @@ def test_pengunjung_iklan_dimuati_pageview(funnel, pixel, jalur):
     assert isi.replace(sisipan, "").encode("utf-8") == _polos("/cek-kemampuan", "iklan")
 
 
-@pytest.mark.parametrize("env", [None, "", "salah"])
+@pytest.mark.parametrize("simpanan", ["belum_diisi", "dimatikan", "salah"])
 @pytest.mark.parametrize("jalur", ["/", "/cek-kemampuan"])
-def test_pixel_mati_byte_dan_csp_identik(funnel, monkeypatch, env, jalur):
-    if env is not None:
-        monkeypatch.setenv("META_PIXEL_ID", env)
+def test_pixel_mati_byte_dan_csp_identik(funnel, simpanan, jalur):
+    if simpanan == "dimatikan":
+        pasang_pixel()
+        pasang_pixel("")
+    elif simpanan == "salah":
+        tanam_mentah("salah")
     kode, isi, header = funnel.minta(jalur + "?dari=iklan", biner=True)
     harap = _polos("/cek-kemampuan", "iklan")
     assert kode == 200 and isi == harap
@@ -299,7 +307,9 @@ def test_halaman_antara_header_dan_csp_ketat(funnel, pixel):
 
 
 def test_halaman_antara_mati_ke_pin(funnel):
-    token = sessions.buat_dari_principal(daftarkan(funnel.lembaga_id).principal)
+    principal = daftarkan(funnel.lembaga_id).principal
+    catat_asal_iklan(principal.id_akun)
+    token = sessions.buat_dari_principal(principal)
     kode, isi, header = _ambil(funnel, SELESAI, token=token)
     assert (kode, header["Location"]) == (303, "/orang-tua/pin") and not isi
 
@@ -307,17 +317,56 @@ def test_halaman_antara_mati_ke_pin(funnel):
 def test_halaman_antara_sudah_punya_pin_ke_beranda(funnel, pixel):
     hasil = daftarkan(funnel.lembaga_id)
     pasang_pin(hasil)
+    catat_asal_iklan(hasil.principal.id_akun)
     kode, isi, header = _ambil(funnel, SELESAI, token=sessions.buat_dari_principal(hasil.principal))
     assert (kode, header["Location"]) == (303, "/orang-tua") and not isi
 
 
+@pytest.mark.parametrize("sumber", ["ig", "langsung", "lain", "wa", "google", "guru"])
+def test_halaman_antara_akun_sumber_lain_tanpa_jejak_meta(funnel, pixel, sumber):
+    principal = daftarkan(funnel.lembaga_id).principal
+    catat_asal_iklan(principal.id_akun, sumber)
+    kode, isi, header = _ambil(funnel, SELESAI, token=sessions.buat_dari_principal(principal))
+    assert (kode, header["Location"]) == (303, "/orang-tua/pin") and not isi
+    _bebas_meta(isi, header)
+
+
+def test_halaman_antara_akun_tanpa_catatan_asal_tanpa_jejak_meta(funnel, pixel):
+    principal = daftarkan(funnel.lembaga_id).principal
+    kode, isi, header = _ambil(funnel, SELESAI, token=sessions.buat_dari_principal(principal))
+    assert (kode, header["Location"]) == (303, "/orang-tua/pin") and not isi
+    _bebas_meta(isi, header)
+
+
+def test_halaman_antara_pantauan_rusak_tanpa_jejak_meta(funnel, pixel, caplog):
+    principal = daftarkan(funnel.lembaga_id).principal
+    catat_asal_iklan(principal.id_akun)
+    Path(os.environ["PANTAUAN_DB"]).write_bytes(b"bukan sqlite " * 64)
+    with caplog.at_level(logging.WARNING):
+        kode, isi, header = _ambil(funnel, SELESAI, token=sessions.buat_dari_principal(principal))
+    assert (kode, header["Location"]) == (303, "/orang-tua/pin") and not isi
+    _bebas_meta(isi, header)
+    assert principal.id_akun not in caplog.text
+
+
+def test_sumber_akun_baca_saja(tmp_path, monkeypatch):
+    berkas = tmp_path / "belum-ada.db"
+    monkeypatch.setenv("PANTAUAN_DB", str(berkas))
+    id_akun = "akun_" + "a" * 32
+    assert pantauan_asal.sumber_akun(id_akun) is None and not berkas.exists()
+    catat_asal_iklan(id_akun)
+    assert pantauan_asal.sumber_akun(id_akun) == "iklan"
+    assert pantauan_asal.sumber_akun("akun_" + "b" * 32) is None
+
+
 @pytest.mark.parametrize("peran", ["anonim", "ortu_basic", "murid", "mode_anak", "guru", "admin"])
 @pytest.mark.parametrize("hidup", [False, True], ids=["mati", "hidup"])
-def test_akses_peran_lain_sama_dengan_pin(funnel, monkeypatch, peran, hidup):
+def test_akses_peran_lain_sama_dengan_pin(funnel, peran, hidup):
     if hidup:
-        monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+        pasang_pixel()
     hasil = daftarkan(funnel.lembaga_id)
     pasang_pin(hasil)
+    catat_asal_iklan(hasil.principal.id_akun)
     identitas = _identitas(hasil, peran)
     awal = keadaan(funnel)
     pin = minta(funnel, "/orang-tua/pin", **identitas)
@@ -328,7 +377,7 @@ def test_akses_peran_lain_sama_dengan_pin(funnel, monkeypatch, peran, hidup):
     assert keadaan(funnel) == awal
 
 
-# --- kebijakan privasi: satu teks, tidak bergantung pada META_PIXEL_ID ----------
+# --- kebijakan privasi: satu teks, tidak bergantung pada ID Pixel --------------
 
 PENYANGKALAN_LAMA = ("penyedia AI untuk fitur tersebut dan penyedia font tampilan,",
                      "<li>Tidak ada cookie pelacak atau analitik pihak ketiga.</li>")
@@ -363,9 +412,9 @@ def test_kebijakan_selalu_memuat_iklan_jagomat(akun_ortu):
 
 
 @pytest.mark.parametrize("akun_ortu", [False, True])
-def test_kebijakan_sama_dengan_atau_tanpa_pixel(monkeypatch, akun_ortu):
+def test_kebijakan_sama_dengan_atau_tanpa_pixel(akun_ortu):
     mati = landing.halaman_kebijakan(akun_ortu=akun_ortu)
-    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+    pasang_pixel()
     assert landing.halaman_kebijakan(akun_ortu=akun_ortu) == mati
 
 
@@ -385,12 +434,15 @@ SALIN = tuple(sorted(p.name for p in Path(__file__).parent.glob("*_kit.py"))) + 
 @pytest.mark.parametrize("berkas,ganti,tes", [
     ("meta_pixel.py", [("return sumber == SUMBER_IKLAN and aktif()", "return aktif()")],
      "test_sumber_lain_tidak_dimuati or test_daftar_sumber_lain"),
-    ("meta_pixel.py", [("if _POLA_ID.fullmatch(nilai):", "if nilai:")], "test_id_tidak_sah"),
+    ("meta_pixel_atur.py", [("if type(nilai) is str and POLA_ID.fullmatch(nilai):", "if type(nilai) is str:")],
+     "test_id_tidak_sah"),
+    ("akun_ortu_http.py", [("if sumber == meta_pixel.SUMBER_IKLAN else None", "if True else None")],
+     "test_halaman_antara_akun_sumber_lain or test_halaman_antara_akun_tanpa_catatan"),
     ("funnel_http.py", [(" and penangan._identitas() is None:", ":")], "test_pengunjung_masuk"),
     ("funnel_http.py", [("if halaman_depan and kode == 200:", "if True:")],
      "test_halaman_publik_lain or test_funnel_mati"),
     ("akun_ortu_http.py", [("if sudah_punya_pin:", "if False:")], "test_halaman_antara_sudah_punya_pin"),
     ("akun_ortu_http.py", [("koneksi_sendiri=False", "koneksi_sendiri=True")], "test_halaman_antara_header"),
-], ids=["sumber", "format_id", "anonim", "halaman_depan", "sudah_pin", "connect_src"])
+], ids=["sumber", "format_id", "sumber_akun", "anonim", "halaman_depan", "sudah_pin", "connect_src"])
 def test_guard_merah_saat_dimatikan(tmp_path, berkas, ganti, tes):
     uji_mutasi(tmp_path, berkas, ganti, TES, tes, SALIN)

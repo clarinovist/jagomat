@@ -4,7 +4,7 @@ Tiap pasangan berisi teks lama dan penggantinya. Halaman memakai teks lama persi
 (`akun_ortu_gate.dikenal`), jadi janji publik berubah bersamaan dengan fiturnya.
 """
 
-# Satu teks, bukan pasangan: tidak bergantung pada akun orang tua maupun META_PIXEL_ID (keputusan Pemilik 30 Des 2026).
+# Satu teks, bukan pasangan: tidak bergantung pada akun orang tua maupun ID Meta Pixel (keputusan Pemilik 30 Des 2026).
 TANGGAL_KEBIJAKAN = "Diperbarui 30 Desember 2026 (Meta Pixel untuk pengunjung dari iklan). Termasuk Tryout TKA."
 PANTAUAN = {
     False: "",

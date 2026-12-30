@@ -28,6 +28,7 @@ import database
 import laju_masuk
 import meta_pixel
 import nama_akun
+import pantauan_asal
 import pin_orang_tua_store
 import sessions
 import support_settings
@@ -201,10 +202,14 @@ def _kirim_selesai_daftar(penangan, isi: bytes) -> None:
 
 
 def _get_selesai_daftar(penangan, principal) -> None:
-    """Halaman antara sesudah daftar dari iklan; aksesnya sama dengan `/orang-tua/pin`."""
+    """Halaman antara sesudah daftar dari iklan; aksesnya sama dengan `/orang-tua/pin`.
+
+    Pixel hanya untuk akun yang tercatat datang dari iklan; tidak tercatat = tidak dihitung.
+    """
     if not _ortu(principal):
         return _bukan_ortu_get(penangan, principal)
-    pixel = meta_pixel.id_pixel()
+    sumber = pantauan_asal.sumber_akun(principal.id_akun)
+    pixel = meta_pixel.id_pixel() if sumber == meta_pixel.SUMBER_IKLAN else None
     if pixel is None:
         return _alihkan(penangan, halaman.RUTE_PIN)
     with database.buka() as kon:

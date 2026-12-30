@@ -157,6 +157,7 @@ _PROBE_POST = {
     "/admin/pesanan/tolak": "/admin/pesanan/tolak",
     "/admin/pesanan/rekening": "/admin/pesanan/rekening",
     "/admin/sakelar": "/admin/sakelar",
+    "/admin/iklan/pixel": "/admin/iklan/pixel",
     "/admin/harga": "/admin/harga",
     "/admin/langganan": "/admin/langganan/setujui",
     "/admin/bukti-lomba": "/admin/bukti-lomba/setujui",

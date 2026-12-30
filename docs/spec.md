@@ -75,9 +75,10 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
   Saat tertutup semua `/tka*` berperilaku seperti halaman tidak ada dan halaman lain tidak berubah. Saat terbuka, orang
   tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda.
-- **Meta Pixel** (mati sampai env `META_PIXEL_ID` berisi angka sah): hanya untuk pengunjung dari tautan iklan
+- **Meta Pixel** (mati sampai admin mengisi ID Pixel di Pengaturan layanan, `/admin/sakelar`; kosongkan untuk
+  mematikan, tanpa rilis): hanya untuk pengunjung dari tautan iklan
   (`?dari=iklan`). PageView di `/`, `/cek-kemampuan`, dan `/tka` bagi yang belum masuk; CompleteRegistration di halaman antara
-  `/orang-tua/selesai-daftar`. Tidak pernah di formulir daftar, halaman PIN, atau halaman anak; tanpa nama, nomor, kelas,
+  `/orang-tua/selesai-daftar` (hanya akun yang tercatat daftar dari iklan). Tidak pernah di formulir daftar, halaman PIN, atau halaman anak; tanpa nama, nomor, kelas,
   atau id akun. Kebijakan Privasi sudah menjelaskannya (`/kebijakan-privasi`), hidup atau mati.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya. Laporan sesi memakai satu topik utama untuk statistik dan maksimal dua tambahan untuk orang tua. Setelah disimpan, ringkasan mengarah ke Lanjutkan mengisi atau Edit laporan.

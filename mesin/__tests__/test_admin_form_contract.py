@@ -101,6 +101,11 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         import feature_switch
         import pengaturan_les
         les_bool = set(pengaturan_les.KUNCI_SAKELAR_LES)
+        # Kartu Meta Pixel (31 Des 2026): tepat satu form dengan tepat empat field.
+        form_pixel = [form for form in form_domain if form['action'] == '/admin/iklan/pixel']
+        form_domain = [form for form in form_domain if form['action'] != '/admin/iklan/pixel']
+        assert len(form_pixel) == 1 and form_pixel[0]['method'] == 'post'
+        assert sorted(f['name'] for f in form_pixel[0]['fields']) == ['csrf', 'pixel_id', 'reauth', 'tinjauan']
         tambahan = [form for form in form_domain if form['action'] == '/admin/sakelar']
         form_domain = [form for form in form_domain if form['action'] != '/admin/sakelar']
         assert len(tambahan) == 1

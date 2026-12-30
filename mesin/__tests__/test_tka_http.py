@@ -25,13 +25,13 @@ import tka_bahan
 import tka_soal
 from akun_ortu_kit import PIN, daftarkan, pasang_pin
 from harian_mutasi_kit import uji_mutasi
+from pixel_kit import PIXEL, pasang_pixel
 from test_akun_ortu_http import _identitas, daftarkan_kedua, keluarga, minta, server, token_ortu  # noqa: F401
 from test_pantauan_kunjungan import PERAMBAN, _kunjungan, _tunggu
 from test_tka_soal import PDF, buka_tka, pasang_pdf, tutup_tka
 
 PERAN = ("anonim", "ortu", "murid", "mode_anak", "guru", "admin")
 MASUK_PERAN = PERAN[1:]
-PIXEL = "123456789012345"
 JEJAK_META = ("facebook", "fbq(", "fbevents")
 BERKAS = "/tka/berkas/pecahan-persen.pdf"
 JALUR = ("/tka", "/tka/tryout/1", "/tka/tryout/2", "/tka/tryout/3", "/tka/kunci/1", "/tka/kunci/2", "/tka/kunci/3",
@@ -46,7 +46,7 @@ ANONIM = {"/tka": (200, None), "/tka/tryout/1": (200, None), "/tka/tryout/2": (3
 
 @pytest.fixture(autouse=True)
 def lingkungan(monkeypatch):
-    for nama in ("META_PIXEL_ID", "FUNNEL_AKTIF", tka_soal.ENV_PRATINJAU):
+    for nama in ("FUNNEL_AKTIF", tka_soal.ENV_PRATINJAU):
         monkeypatch.delenv(nama, raising=False)
 
 
@@ -69,8 +69,8 @@ def _ambil(server, jalur, identitas=None, data=None):
 # --- tertutup dan jalur asing --------------------------------------------------
 
 @pytest.mark.parametrize("peran", PERAN)
-def test_tertutup_semua_jalur_sama_dengan_rute_tak_dikenal(server, keluarga, tertutup, monkeypatch, peran):
-    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+def test_tertutup_semua_jalur_sama_dengan_rute_tak_dikenal(server, keluarga, tertutup, peran):
+    pasang_pixel()
     identitas = _identitas(keluarga, peran)
     acuan = _ambil(server, "/rute-tidak-ada", identitas)
     for jalur in JALUR + ASING + ("/tka/", "/tka?dari=iklan"):
@@ -169,8 +169,8 @@ def _memuat_meta(isi, header) -> bool:
     return any(j in isi or j in header.get("Content-Security-Policy", "") for j in JEJAK_META)
 
 
-def test_pixel_hanya_di_landing_untuk_anonim_dari_iklan(server, keluarga, terbuka, monkeypatch):
-    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+def test_pixel_hanya_di_landing_untuk_anonim_dari_iklan(server, keluarga, terbuka):
+    pasang_pixel()
     kode, isi, header = _ambil(server, "/tka?dari=iklan")
     assert kode == 200 and meta_pixel.URL_PEMUAT in isi
     assert meta_pixel.HOST_PEMUAT in header["Content-Security-Policy"]
@@ -185,8 +185,8 @@ def test_pixel_hanya_di_landing_untuk_anonim_dari_iklan(server, keluarga, terbuk
 
 
 @pytest.mark.parametrize("peran", MASUK_PERAN)
-def test_pixel_tidak_untuk_yang_sudah_masuk(server, keluarga, terbuka, monkeypatch, peran):
-    monkeypatch.setenv("META_PIXEL_ID", PIXEL)
+def test_pixel_tidak_untuk_yang_sudah_masuk(server, keluarga, terbuka, peran):
+    pasang_pixel()
     kode, isi, header = _ambil(server, "/tka?dari=iklan", _identitas(keluarga, peran))
     assert kode == 200 and not _memuat_meta(isi, header)
 
@@ -382,7 +382,7 @@ def test_hitungan_tka_lewat_catat_sah_di_db_lama():
 # --- mutation ------------------------------------------------------------------
 
 TES = Path(__file__).name
-SALIN = ("conftest.py", "akun_ortu_kit.py", "harian_mutasi_kit.py", "http_test_kit.py", "test_akun_ortu_http.py",
+SALIN = ("conftest.py", "akun_ortu_kit.py", "harian_mutasi_kit.py", "http_test_kit.py", "pixel_kit.py", "test_akun_ortu_http.py",
          "test_pantauan_kunjungan.py", "test_registration_ortu_http.py", "test_tka_soal.py", TES)
 _GUARD_DAFTAR = "    if nomor != TRYOUT_PUBLIK and _anonim(penangan):\n        return _ke_daftar(penangan)\n"
 

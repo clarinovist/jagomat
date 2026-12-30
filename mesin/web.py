@@ -191,6 +191,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/harga", "admin"),  # Harga admin: POST ubah; tinjauan bertanda tangan + sandi ulang
     ("/admin/lomba", "admin"),  # Event Lomba (7c): POST buat, ubah, dan ubah status; token form terikat aksi
     ("/admin/sakelar", "admin"),  # ubah sakelar fitur; tinjauan bertanda tangan + sandi ulang
+    ("/admin/iklan/pixel", "admin"),  # ID Meta Pixel: tinjauan bertanda tangan + sandi ulang; tanpa GET
     ("/admin/langganan", "admin"),  # F5: POST /setujui dan /tolak langganan; tinjauan bertanda tangan + sandi ulang
     ("/admin/bukti-lomba", "admin"),  # Paket Lomba: POST /setujui dan /tolak; tinjauan bertanda tangan + sandi ulang
     ("/admin/kelas", "admin"),  # Paket Belajar: POST /setujui, /tolak; tinjauan bertanda tangan + sandi ulang

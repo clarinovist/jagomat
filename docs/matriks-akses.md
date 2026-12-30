@@ -54,8 +54,10 @@ Catatan:
   Sambungan pertama ke nomor yang belum terbukti menyetel ulang sandi akun itu (pendaftaran tidak memeriksa pemilik nomor);
   sandi baru dikirim ke nomornya. Lepas dan hapus akun mengeluarkan anak dari semua perangkat; sandi login anak tetap.
 - **Halaman selesai daftar** (`/orang-tua/selesai-daftar`, dari iklan): aksesnya sama dengan `/orang-tua/pin`; tanpa data
-  keluarga. Pixel mati = dialihkan ke PIN; PIN sudah ada = ke beranda. Satu-satunya halaman akun yang memuat Meta
-  (`connect-src` tanpa 'self').
+  keluarga. Pixel mati atau akun tidak tercatat daftar dari iklan = dialihkan ke PIN; PIN sudah ada = ke beranda.
+  Satu-satunya halaman akun yang memuat Meta (`connect-src` tanpa 'self').
+- **ID Meta Pixel** (kartu di `/admin/sakelar`, POST `/admin/iklan/pixel`, tanpa GET): admin saja, sesi berkuki dan sandi
+  ulang; peran lain 404 identik tanpa efek.
 - Tautan `/ortu/<token>` membuka halaman baca-saja yang sama; bila PIN tirai terpasang, tautan meminta PIN.
 - **Contoh soal "Sering salah"** (keputusan Pemilik 7 Des 2026) di kartu Persiapan lomba: soal BARU per jenis yang
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya

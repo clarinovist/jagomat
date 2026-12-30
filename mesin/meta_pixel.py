@@ -1,26 +1,23 @@
 """Meta Pixel untuk pengunjung dari tautan iklan (`?dari=iklan`).
 
-Mati kecuali env `META_PIXEL_ID` berisi 10-20 angka ASCII; mati = respons dan CSP tidak berubah. Tidak ada data pengguna
-yang dikirim: `autoConfig` dimatikan sebelum `init`, tanpa advanced matching, tanpa `<noscript>`. Pemanggil yang
+Mati kecuali admin mengisi ID Pixel (10-20 angka ASCII) di Pengaturan layanan (`meta_pixel_atur`); mati = respons dan
+CSP tidak berubah. Tidak ada data pengguna yang dikirim: `autoConfig` dimatikan sebelum `init`, tanpa advanced matching, tanpa `<noscript>`. Pemanggil yang
 memutuskan halaman mana; skrip ini tidak pernah dipasang di formulir pendaftaran, halaman PIN, atau halaman anak.
 """
 from __future__ import annotations
 
-import functools
 import logging
-import os
-import re
 from typing import Optional
+
+import meta_pixel_atur
 
 _log = logging.getLogger(__name__)
 
-ENV_ID = "META_PIXEL_ID"
 SUMBER_IKLAN = "iklan"
 HOST_PEMUAT = "https://connect.facebook.net"
 HOST_SUAR = "https://www.facebook.com"
 URL_PEMUAT = HOST_PEMUAT + "/en_US/fbevents.js"
 KUNCI_SEKALI_DAFTAR = "jagomat_daftar_iklan"
-_POLA_ID = re.compile(r"[0-9]{10,20}", re.ASCII)
 _PENUTUP_BADAN = b"</body>"
 # Pemuat standar Meta: antrean `fbq` lalu memuat fbevents.js secara async.
 _PEMUAT = (
@@ -31,20 +28,9 @@ _PEMUAT = (
 )
 
 
-@functools.lru_cache(maxsize=1)
-def _peringatkan_id_tidak_sah() -> None:
-    """Sekali per proses, tanpa nilainya (bisa saja rahasia yang salah tempel)."""
-    _log.warning("%s tidak sah; Meta Pixel dimatikan", ENV_ID)
-
-
 def id_pixel() -> Optional[str]:
-    """ID dari env saat dipanggil, atau None bila kosong atau tidak sah. Tidak melempar."""
-    nilai = os.environ.get(ENV_ID, "")
-    if _POLA_ID.fullmatch(nilai):
-        return nilai
-    if nilai:
-        _peringatkan_id_tidak_sah()
-    return None
+    """ID tersimpan saat dipanggil, atau None bila mati, tidak sah, atau tak terbaca. Tidak melempar."""
+    return meta_pixel_atur.pixel_berlaku()
 
 
 def aktif() -> bool:

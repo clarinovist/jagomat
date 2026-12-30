@@ -20,6 +20,7 @@ PARAMETER = "dari"
 SUMBER_BAWAAN = "langsung"
 SUMBER_LAIN = "lain"
 TIMEOUT_SIMPAN_DETIK = 1.0
+TIMEOUT_BACA_DETIK = 1.0
 
 # Hanya jalur persis: sesudah jalur harus `?`, `#`, atau penutup kutip.
 _POLA_TAUTAN = re.compile(
@@ -27,6 +28,7 @@ _POLA_TAUTAN = re.compile(
 _POLA_SUDAH_ADA = re.compile(rb"(\?|&|&amp;)" + PARAMETER.encode("ascii") + rb"=")
 _SQL_SIMPAN = """INSERT INTO asal_daftar (id_akun, tujuan, sumber, dibuat) VALUES (?, ?, ?, ?)
     ON CONFLICT (id_akun) DO NOTHING"""
+_SQL_SUMBER = "SELECT sumber FROM asal_daftar WHERE id_akun = ?"
 
 
 @dataclass(frozen=True)
@@ -90,3 +92,17 @@ def simpan(id_akun: str, tujuan: Optional[str], sumber: str, waktu_utc: str) -> 
     except (pantauan_dasar.GalatPantauan, sqlite3.Error, OSError) as galat:
         _log.warning("asal pendaftaran tidak tersimpan: %s", type(galat).__name__)
         return False
+
+
+def sumber_akun(id_akun: str) -> Optional[str]:
+    """Sumber pendaftaran yang tercatat untuk satu akun. Baca-saja, tidak membuat berkas.
+
+    None bila tidak tercatat, DB belum ada, atau tak terbaca (dicatat tanpa id akun).
+    """
+    try:
+        with pantauan_dasar.buka_baca(timeout=TIMEOUT_BACA_DETIK) as kon:
+            baris = None if kon is None else kon.execute(_SQL_SUMBER, (id_akun,)).fetchone()
+    except (pantauan_dasar.GalatPantauan, sqlite3.Error, OSError) as err:
+        _log.warning("asal pendaftaran tidak terbaca: %s", type(err).__name__)
+        return None
+    return None if baris is None else baris[0]

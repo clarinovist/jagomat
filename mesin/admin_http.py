@@ -1729,6 +1729,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     if admin_sakelar_http.tangani_post(penangan, jalur):
         return True
+    import admin_pixel_http  # `/admin/iklan/pixel`: ID Meta Pixel (tinjauan + CSRF + sandi ulang); tanpa GET
+    if admin_pixel_http.tangani_post(penangan, jalur):
+        return True
     if admin_lembaga_http.tangani_post(penangan, jalur):
         return True
     import admin_launch_http
