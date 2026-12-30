@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 30 Des 2026 12:04 WIB: db005fa9** (`db005fa9093f1bd43e44695dc35eec7d0ed810d7`, digest `sha256:4bfa4f28…267f`): rilis rutin menggantikan
+6ab9b2f8. Temuan daftar uji Mutia 30 Des: tautan WhatsApp admin (atur jadwal, kartu tagihan, akun orang tua) membawa pesan siap kirim,
+dan total waktu di laporan Peta (web dan PDF) ditulis termasuk jeda. Kontrak skema dan sakelar tetap. Izin push dan deploy Pemilik 30 Des.
+CI push 52683111039 dan dispatch 52683110974 hijau pada SHA yang sama, recovery `sha256:7834c70c…c0fc`, backup online
+`20261230-120316`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus). Image sebelumnya `sha256:c9c7a6c3…e8e0`.
+Belum diuji: tautan WhatsApp dari HP sungguhan. Diketahui: 10 tes pengalihan `/orang-tua` (`test_peran_orang_tua`,
+`test_route_access_matrix`) sudah gagal sejak sebelum rilis ini.
+
 **Live 29 Des 2026 19:00 WIB: 6ab9b2f8** (`6ab9b2f86d707ff6c126ada2fc228b84599408f8`, digest `sha256:c9c7a6c3…e8e0`): rilis rutin menggantikan
 6bc7db38. Tampilan `/admin/sakelar` saja: kotak cari, tab, kalimat dampak per baris, tombol "i", dan baris terkunci di HP. Kontrak skema
 dan sakelar tetap. Izin push dan deploy Pemilik 29 Des. CI push 52515327467 dan dispatch 52515326110 hijau pada SHA yang sama, recovery
