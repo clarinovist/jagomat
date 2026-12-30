@@ -27,6 +27,13 @@ def href_wa_admin(nomor_wa: str, teks: str) -> str:
     return f"{nomor_wa}{pemisah}text={urllib.parse.quote(pesan, safe='')}"
 
 
+def href_wa_anak(nomor_wa: str, keperluan: str, kode_murid=None, akhir: str = "") -> str:
+    """URL WA admin "saya ingin <keperluan>" untuk satu anak: hanya kode murid, tanpa nama; tanpa kode = "anak saya"."""
+    anak = f"anak dengan kode murid {kode_murid}" if kode_murid else "anak saya"
+    pesan = f"Halo Admin Jagomat, saya ingin {keperluan} untuk {anak}.{akhir}"
+    return f"{nomor_wa}?text={urllib.parse.quote(pesan, safe='')}"
+
+
 def tautan_akun(href: str, teks: str, *, baca_saja: bool = False, nomor_wa: str = "", gaya: str = "") -> str:
     """Tautan ke rute berlogin. Jalur akun: tautan biasa ke `href`. Jalur tautan: tautan WA admin bila `nomor_wa`
     diatur, selain itu kalimat tanpa tautan. `gaya` = nilai atribut class (boleh kosong)."""

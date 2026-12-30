@@ -288,7 +288,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
         privat = jpo.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
         cocok = _cocok_peta(siswa_id, pilihan, kini)
-        guru_kelompok, nama_anak, tautan = _nama_guru_kelompok(pilihan), _nama_anak_aman(siswa_id), jpo.tautan_admin()
+        guru_kelompok, nama_anak, tautan = _nama_guru_kelompok(pilihan), _nama_anak_aman(siswa_id), jpo.tautan_admin(siswa_id)
     # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
     kode_terdaftar = None if tertutup or jadwal is None else _kode_terdaftar_jadwal(principal, siswa_id, kini)
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,

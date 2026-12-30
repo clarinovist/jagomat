@@ -11,6 +11,7 @@ from typing import Optional, Sequence
 import brand
 import design_tokens as T
 from murid_shell import bungkus_murid, kepala_murid, tombol_keluar, topbar_murid
+from orang_tua_pintu import href_wa_admin
 from orang_tua_style import GAYA_ORTU
 from style_stitch import gaya_stitch
 from teacher_style import SKRIP_MATA_SANDI
@@ -28,6 +29,7 @@ RUTE_SANDI = "/orang-tua/sandi"
 TOMBOL_PANGGIL = ('<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="%s">'
                   'Selesai, panggil Ayah/Bunda</a></p>') % RUTE_KUNCI
 
+KEPERLUAN_TANPA_ANAK = "Akun saya belum berisi anak"
 JUDUL_KUNCI = "Halaman Ayah/Bunda"
 GALAT_SANDI = ("Sandi belum cocok", "Periksa lagi sandi akun Ayah/Bunda.")
 GALAT_LAJU = ("Terlalu banyak percobaan", "Coba lagi 15 menit lagi.")
@@ -151,7 +153,7 @@ def _kartu_anak(siswa_id: int, nama: str, kelas: Optional[int]) -> str:
 
 
 def _tanpa_anak(url_dukungan: str) -> str:
-    tautan = (f'<a class="aot-polos" href="{_e(url_dukungan)}" rel="noopener noreferrer">Hubungi lewat WhatsApp</a>'
+    tautan = (f'<a class="aot-polos" href="{_e(href_wa_admin(url_dukungan, KEPERLUAN_TANPA_ANAK))}" rel="noopener noreferrer">Hubungi lewat WhatsApp</a>'
               if url_dukungan else "")
     return ('<section class="ortu-kartu-st"><p>Belum ada anak di akun ini. Hubungi tim Jagomat.</p>'
             f'{tautan}</section>')

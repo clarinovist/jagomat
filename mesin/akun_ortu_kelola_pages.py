@@ -13,6 +13,7 @@ from akun_ortu_pages import (
     RUTE_BERANDA, RUTE_LOGIN, RUTE_SANDI, RUTE_TAMBAH, _ATRIBUT_SANDI, _dokumen, _e, _galat, _medan, _sapa, _tombol,
 )
 from funnel_style_alur import GAYA_ALUR
+from orang_tua_pintu import href_wa_admin
 
 JUDUL_TAMBAH = "Tambah anak"
 JUDUL_LOGIN = "Login anak di HP sendiri"
@@ -59,7 +60,7 @@ def halaman_tambah_anak(token: str, *, nama: str = "", kelas: Optional[int] = No
 
 def halaman_bantuan(judul: str, teks: str, url_dukungan: str = "") -> bytes:
     """Penolakan jujur tanpa form, dengan jalan menghubungi tim bila alamatnya ada."""
-    tautan = (f'<a class="aot-polos" href="{_e(url_dukungan)}" rel="noopener noreferrer">Hubungi lewat WhatsApp</a>'
+    tautan = (f'<a class="aot-polos" href="{_e(href_wa_admin(url_dukungan, judul))}" rel="noopener noreferrer">Hubungi lewat WhatsApp</a>'
               if url_dukungan else "")
     kartu = f'<section class="ortu-kartu-st"><p>{_e(teks)}</p>{tautan}</section>'
     return _dokumen(judul, _sapa("gembok", judul) + kartu + _KEMBALI)

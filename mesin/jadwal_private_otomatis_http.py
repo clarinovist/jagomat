@@ -12,6 +12,7 @@ import logging
 from typing import Callable, Optional
 
 import admin_store
+import database
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_private_otomatis as oto
@@ -20,6 +21,8 @@ import jadwal_store as js
 import kelas_dasar as kd
 import kelas_pages as halaman
 import kelas_private_pages as priv
+import kode_murid
+import orang_tua_pintu as pintu
 import pesanan_alur as alur
 import pesanan_dasar as d
 import pesanan_http
@@ -28,6 +31,8 @@ from kontak_http import _alihkan, _baca_form
 
 _log = logging.getLogger(__name__)
 PRIVATE_OTOMATIS_AKTIF = True
+KEPERLUAN_JADWAL = "mengatur jadwal atau kelompok les"
+AKHIR_JADWAL = " Hari dan jam yang cocok: "
 JUDUL_PENUH = "Jam itu baru saja penuh"
 COPY_PENUH = ("Jam yang Anda pilih baru saja terisi. Tidak ada yang dikunci. Admin akan menghubungi Anda lewat "
               "WhatsApp dalam 24 jam untuk mencarikan jadwal, atau pilih jam lain di halaman paket.")
@@ -41,12 +46,24 @@ def aktif() -> bool:
     return guru_jadwal_tetap_aturan.guru_jadwal_tetap_aktif() and pengaturan_les.nilai("private_otomatis_aktif") is True
 
 
-def tautan_admin() -> Optional[str]:
+def _kode_murid_aman(siswa_id: int) -> Optional[str]:
+    try:
+        with database.buka() as kon:
+            return kode_murid.ambil(kon, siswa_id)
+    except Exception as galat:  # noqa: BLE001 - pesan tetap terkirim tanpa kode
+        _log.warning("kode murid untuk pesan admin tidak terbaca: %s", type(galat).__name__)
+        return None
+
+
+def tautan_admin(siswa_id: int) -> Optional[str]:
+    """WhatsApp admin dengan pesan siap kirim untuk mengatur jadwal; None bila nomor dukungan belum ada."""
     try:
         dukungan = support_settings.baca_publik()
     except Exception:  # noqa: BLE001 - kartu tetap tampil tanpa tautan admin
         return None
-    return None if dukungan is None else dukungan.whatsapp_url
+    if dukungan is None:
+        return None
+    return pintu.href_wa_anak(dukungan.whatsapp_url, KEPERLUAN_JADWAL, _kode_murid_aman(siswa_id), AKHIR_JADWAL)
 
 
 def kartu_untuk(akun_id: str, siswa_id: int, kini: str, token_untuk) -> str:
@@ -60,7 +77,7 @@ def kartu_untuk(akun_id: str, siswa_id: int, kini: str, token_untuk) -> str:
     if oid is None:
         return ""
     import kelas_murid_baca as murid  # impor malas: hindari siklus dengan halaman murid
-    return priv.kartu_otomatis(pilihan, token_untuk, tautan_admin(), nama_anak=murid._nama_anak_aman(siswa_id),
+    return priv.kartu_otomatis(pilihan, token_untuk, tautan_admin(siswa_id), nama_anak=murid._nama_anak_aman(siswa_id),
                                materi_awal=murid._materi_awal_aman(siswa_id))
 
 

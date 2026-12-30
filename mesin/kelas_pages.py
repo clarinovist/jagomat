@@ -686,6 +686,7 @@ COPY_TAGIHAN_LUNAS = "Paket %d %s sudah aktif. Mulai %s."
 COPY_TAGIHAN_LUNAS_TANPA_NAMA = "Paket %d sudah aktif. Mulai %s."
 COPY_TAGIHAN_ADMIN = "Mau ganti jadwal atau format? %s"
 COPY_TAGIHAN_HUBUNGI_ADMIN = "Hubungi admin"
+KEPERLUAN_TAGIHAN = "ganti jadwal atau format les"
 COPY_TAGIHAN_HUBUNGI_TIM = "Hubungi tim."
 
 
@@ -718,11 +719,12 @@ def _kalimat_tagihan(tagihan: km.KartuTagihan, nama_anak: str) -> str:
     return ""
 
 
-def _tautan_admin(nomor_wa: str) -> str:
-    """Tautan "Hubungi admin" ke WhatsApp dukungan; nomor belum diatur = kalimat tanpa tautan."""
+def _tautan_admin(nomor_wa: str, kode_murid=None) -> str:
+    """Tautan "Hubungi admin" ke WhatsApp dukungan dengan pesan siap kirim; nomor belum diatur = kalimat tanpa tautan."""
     if not nomor_wa:
         return _p(COPY_TAGIHAN_ADMIN % COPY_TAGIHAN_HUBUNGI_TIM, "ortu-tagihan-admin-st")
-    tautan = (f'<a href="{_e(nomor_wa)}" target="_blank" rel="noopener noreferrer">'
+    href = pintu.href_wa_anak(nomor_wa, KEPERLUAN_TAGIHAN, kode_murid)
+    tautan = (f'<a href="{_e(href)}" target="_blank" rel="noopener noreferrer">'
               f'{_e(COPY_TAGIHAN_HUBUNGI_ADMIN)}</a>')
     return f'<p class="ortu-tagihan-admin-st">{_e(COPY_TAGIHAN_ADMIN % "")}{tautan}</p>'
 
@@ -741,7 +743,8 @@ def _aksi_tagihan(tagihan: km.KartuTagihan, teks: str, gaya: str, *, baca_saja: 
                              nomor_wa=nomor_wa, gaya=gaya)
 
 
-def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str, *, baca_saja: bool = False) -> str:
+def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str, *, baca_saja: bool = False,
+                        kode_murid=None) -> str:
     """Satu kartu tagihan (empat keadaan): judul, lencana status, rincian, nominal, keterangan, aksi, dan admin."""
     paket = k.ambil(tagihan.kode_paket)
     nada, lencana = _COPY_STATUS_TAGIHAN.get(tagihan.status, ("kuning", tagihan.status))
@@ -762,7 +765,7 @@ def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str,
     else:
         aksi = _aksi_tagihan(tagihan, COPY_TAGIHAN_BAYAR % tagihan.nomor_paket,
                              "ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st", baca_saja=baca_saja, nomor_wa=nomor_wa)
-    admin = _tautan_admin(nomor_wa) if tagihan.status in (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK) else ""
+    admin = _tautan_admin(nomor_wa, kode_murid) if tagihan.status in (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK) else ""
     keadaan = _KEADAAN_TAGIHAN.get(tagihan.status, "belum")
     return (f'<article class="ortu-tagihan-kartu-st" data-keadaan="{keadaan}">'
             f'<div class="ortu-tagihan-kepala-st"><h2>{_e(COPY_TAGIHAN_JUDUL % tagihan.nomor_paket)}</h2>'
@@ -773,7 +776,7 @@ def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str,
 
 
 def kartu_tagihan(tagihan: Sequence[km.KartuTagihan], nama_anak: str = "", nomor_wa: str = "", *,
-                  baca_saja: bool = False) -> str:
+                  baca_saja: bool = False, kode_murid=None) -> str:
     """Kartu tagihan paket belajar di halaman orang tua (mockup 30 Nov 2026): satu elemen `ortu-tagihan-banner`.
 
     '' bila tidak ada kartu. Pemanggil hanya memanggil bila sakelar PAKET_BELAJAR aktif. Empat keadaan: Belum dibayar,
@@ -781,7 +784,7 @@ def kartu_tagihan(tagihan: Sequence[km.KartuTagihan], nama_anak: str = "", nomor
     """
     if not tagihan:
         return ""
-    isi = "".join(_kartu_satu_tagihan(t, nama_anak, nomor_wa, baca_saja=baca_saja) for t in tagihan)
+    isi = "".join(_kartu_satu_tagihan(t, nama_anak, nomor_wa, baca_saja=baca_saja, kode_murid=kode_murid) for t in tagihan)
     return f'<section class="ortu-tagihan-st" id="ortu-tagihan-banner" role="status">{isi}</section>'
 
 

@@ -726,7 +726,8 @@ def halaman_isi(data, ada_pin: Optional[bool], kabar: str = "", galat: str = "",
                        if gabung_harian else "")
     sambutan_cek = data.hasil_cek.get("status") == "belum_mulai"
     banner_paket = (kelas_pages.banner_pindah(pindah, data.nama_anak)
-                    + kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa, baca_saja=baca_saja)
+                    + kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa, baca_saja=baca_saja,
+                                                kode_murid=getattr(data, "kode_murid", None))
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
                            selesai if tautan_paket else None, nomor_wa, baca_saja)

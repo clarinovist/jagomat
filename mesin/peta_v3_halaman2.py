@@ -15,7 +15,7 @@ from peta_v3_html import e, kartu, tanggal
 
 COPY_CARA = "Cara mengerjakan"
 COPY_UBIN_MENIT = "%d menit"
-COPY_UBIN_MENIT_KET = "Total waktu untuk %d soal"
+COPY_UBIN_MENIT_KET = "Dari mulai sampai selesai %d soal, termasuk jeda"
 COPY_UBIN_RATA = "%d detik"
 COPY_UBIN_RATA_KET = "Rata-rata per soal"
 COPY_UBIN_CEPAT = "%d soal"

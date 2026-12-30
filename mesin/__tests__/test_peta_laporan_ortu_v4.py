@@ -44,8 +44,11 @@ KATA_TERLARANG = (
 HASH_V1_PLAIN = "41f3d538d08b1c3413fa8c80c75e319315653e99bed511712e215d8fded57286"
 HASH_V2_PLAIN = "ae02831d90202403aca5e012daa7c8b8a7720cf435a8c48f4efc00238b2a8a74"
 HASH_V2_SISTEM = "6fe7c5fbc7ab03cecceaa25ae727a0a4c6b40e7b02060dae498bf859f1155b94"
-HASH_V3_PLAIN = "86cf3918f3a0c6a703e65ce7f850f614926209f268e48a1ab241cb2bd23e1322"
-HASH_V3_SISTEM = "a3254ef3433e08ab803c698ca8cb8edf5dc4d0ab41509a11dbdebe6f88ba1053"
+# Versi 3 berubah SENGAJA 30 Des 2026 (daftar uji): hanya keterangan total waktu. Hash lama tetap menjadi bukti.
+HASH_V3_PLAIN = "20ad44501c89818294194c8f2cf336d080ed453c14cedf4b6c762e38c2e4e139"
+HASH_V3_SISTEM = "9fc3cf9e72f49fb453ceaefb4e0e2a8d13bdd00ed1e018821d7e174a7df4712e"
+HASH_V3_PLAIN_LAMA = "86cf3918f3a0c6a703e65ce7f850f614926209f268e48a1ab241cb2bd23e1322"
+HASH_V3_SISTEM_LAMA = "a3254ef3433e08ab803c698ca8cb8edf5dc4d0ab41509a11dbdebe6f88ba1053"
 
 
 def _sidik(teks: str) -> str:
@@ -129,6 +132,13 @@ def test_v1_sampai_v3_tetap_byte_identik_dengan_sebelum_v4():
     assert _sidik(halaman.blok_peta(t3._peta(t3._isi_v2(), oleh_sistem=True))) == HASH_V2_SISTEM
     assert _sidik(halaman.blok_peta(t3._peta(t3._isi_v3()))) == HASH_V3_PLAIN
     assert _sidik(halaman.blok_peta(t3._peta(t3._isi_v3(), oleh_sistem=True))) == HASH_V3_SISTEM
+
+
+def test_v3_hanya_berbeda_keterangan_total_waktu_dari_golden_lama():
+    for sistem, lama in ((False, HASH_V3_PLAIN_LAMA), (True, HASH_V3_SISTEM_LAMA)):
+        html = halaman.blok_peta(t3._peta(t3._isi_v3(), oleh_sistem=sistem))
+        semula, jumlah = re.subn(r"Dari mulai sampai selesai (\d+) soal, termasuk jeda", r"Total waktu untuk \1 soal", html)
+        assert jumlah == 1 and _sidik(semula) == lama
 
 
 def test_v3_tidak_memuat_wrapper_bagian_versi_empat():
