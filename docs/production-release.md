@@ -125,6 +125,17 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 06:12 WIB: a16281e1** (`a16281e17ee06ffdf3df9e358f9e2f7da1892c83`, digest `sha256:7ec37975…3050`): rilis rutin menggantikan
+620bc216. Isi: email orang tua lewat Resend (wajib di `/daftar`, `/orang-tua/email`, konfirmasi dua langkah, tautan berhenti, kabar tagihan,
+masa paket, dan jadwal; TANPA sakelar, aktif sejak rilis) beserta kebijakan dan copy barunya, dan kartu Meta Pixel di `/admin/sakelar`
+(ad1f4d68; ID kosong = mati, diisi Pemilik). Kontrak skema tetap; `surel-ortu.db` dibuat saat alamat pertama disimpan. Izin push dan deploy
+Pemilik 31 Des. CI dispatch 52859174547 hijau, recovery `sha256:b4005de8…d5a7`, backup online `20261231-061209`, `--terapkan` exit 0.
+Sebelum deploy: `RESEND_API_KEY` dan `TAUTAN_ORTU_KUNCI` dirotasi (aktif di kontainer ini), backup-tool dan backup_harian dipasang dari
+a16281e1 (salinan lama di `/root/alat-backup-sebelum-a16281e1`). Menghentikan kiriman saja: kosongkan `RESEND_API_KEY` lalu buat ulang
+kontainer. Belum diuji: alur konfirmasi dengan email sungguhan di produksi, kartu Pixel dari sesi admin sungguhan. Tes lokal 1.930 lolos,
+10 gagal bawaan (`test_peran_orang_tua`, `test_route_access_matrix`: pengalihan orang tua ke `/orang-tua`).
+Bersamaan: konten.jagomat.id 469773f (tautan Atur Meta Pixel), digest `sha256:531dd1b1…12a3`, mundur ke `sha256:d11d020a…6e18`.
+
 **Live 30 Des 2026 21:43 WIB: 620bc216** (`620bc216b0a1a6414a97741373061b9b45fa9e30`, digest `sha256:a8b3049d…98af`): rilis rutin menggantikan
 db005fa9. Isi: Meta Pixel (mati, `META_PIXEL_ID` belum disetel), sumber `?dari=iklan`, Kebijakan Privasi baru, dan tryout TKA yang masih
 tertutup (`/tka*` dijawab sama dengan rute tak dikenal). Kontrak skema dan sakelar tetap; CHECK sumber `pantauan.db` diperluas saat tulis
