@@ -92,6 +92,7 @@ _PROBE_GET = {
     "/ortu": "/ortu",
     "/orang-tua": "/orang-tua",
     "/orang-tua/pin": "/orang-tua/pin",
+    "/orang-tua/selesai-daftar": "/orang-tua/selesai-daftar",
     "/orang-tua/kunci": "/orang-tua/kunci",
     "/orang-tua/sandi": "/orang-tua/sandi",
     "/orang-tua/anak/tambah": "/orang-tua/anak/tambah",

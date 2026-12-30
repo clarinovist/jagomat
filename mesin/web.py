@@ -115,6 +115,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/ortu", "guru"),  # alias lama beranda guru
     ("/orang-tua", "orang_tua"),  # beranda akun orang tua (exact)
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN (exact); murid mode anak = 303 ke kunci
+    ("/orang-tua/selesai-daftar", "orang_tua"),  # sesudah daftar dari iklan (exact); akses sama dengan PIN
     ("/orang-tua/kunci", "orang_tua"),  # kembali dari mode anak (exact): sesi kuki murid
     ("/orang-tua/sandi", "orang_tua"),  # ganti sandi akun (exact)
     ("/orang-tua/anak/tambah", "orang_tua"),  # tambah anak (exact); gerbang pendaftaran anak

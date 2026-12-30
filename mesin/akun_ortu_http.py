@@ -26,6 +26,7 @@ import akun_siap_pages
 import auth
 import database
 import laju_masuk
+import meta_pixel
 import nama_akun
 import pin_orang_tua_store
 import sessions
@@ -174,6 +175,37 @@ def _get_pin(penangan, principal) -> None:
     if not _ortu(principal):
         return _bukan_ortu_get(penangan, principal)
     _kirim(penangan, _halaman_pin(principal))
+
+
+def _kirim_selesai_daftar(penangan, isi: bytes) -> None:
+    """Satu-satunya halaman akun yang memuat Meta: CSP berhash, dan `connect-src` tanpa 'self'."""
+    import web
+
+    penangan.send_response(200)
+    penangan.send_header("Content-Type", "text/html; charset=utf-8")
+    penangan.send_header("Content-Length", str(len(isi)))
+    penangan.send_header("Cache-Control", "no-store")
+    penangan.send_header("Referrer-Policy", "no-referrer")
+    penangan.send_header("X-Robots-Tag", "noindex, nofollow")
+    penangan.send_header("X-Frame-Options", "DENY")
+    penangan.send_header("Content-Security-Policy",
+                         meta_pixel.longgarkan_csp(web.csp_tautan(isi), koneksi_sendiri=False))
+    penangan.end_headers()
+    penangan.wfile.write(isi)
+
+
+def _get_selesai_daftar(penangan, principal) -> None:
+    """Halaman antara sesudah daftar dari iklan; aksesnya sama dengan `/orang-tua/pin`."""
+    if not _ortu(principal):
+        return _bukan_ortu_get(penangan, principal)
+    pixel = meta_pixel.id_pixel()
+    if pixel is None:
+        return _alihkan(penangan, halaman.RUTE_PIN)
+    with database.buka() as kon:
+        sudah_punya_pin = ortu.ada_pin(kon, principal.id_akun)
+    if sudah_punya_pin:
+        return _alihkan(penangan, halaman.RUTE_BERANDA)
+    _kirim_selesai_daftar(penangan, halaman.halaman_selesai_daftar(meta_pixel.skrip_daftar(pixel)))
 
 
 def _keadaan_kunci(token: Optional[str]) -> tuple:
@@ -363,7 +395,10 @@ def _anak_tidak_ada_post(penangan, _principal) -> None:
 # ── Dispatch ─────────────────────────────────────────────────────────────
 
 
-_RUTE_GET = {halaman.RUTE_BERANDA: _get_beranda, halaman.RUTE_PIN: _get_pin, halaman.RUTE_KUNCI: _get_kunci}
+_RUTE_GET = {
+    halaman.RUTE_BERANDA: _get_beranda, halaman.RUTE_PIN: _get_pin, halaman.RUTE_KUNCI: _get_kunci,
+    halaman.RUTE_SELESAI_DAFTAR: _get_selesai_daftar,
+}
 _RUTE_POST = {halaman.RUTE_PIN: _post_pin, halaman.RUTE_KUNCI: _post_kunci}
 
 

@@ -70,6 +70,10 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   ganti PIN dan sandi. Anak yang sudah punya wali tidak bisa membuka halaman orang tua dan pembelian dari sesinya. Akun
   anak lama disambungkan admin setelah memastikan pemohon, tidak pernah otomatis dari nomor yang sama; login, riwayat,
   dan pembayaran anak tidak dipindah. Sakelar yang dimatikan lagi hanya menutup pendaftaran baru.
+- **Meta Pixel** (mati sampai env `META_PIXEL_ID` berisi angka sah): hanya untuk pengunjung dari tautan iklan
+  (`?dari=iklan`). PageView di `/` dan `/cek-kemampuan` bagi yang belum masuk; CompleteRegistration di halaman antara
+  `/orang-tua/selesai-daftar`. Tidak pernah di formulir daftar, halaman PIN, atau halaman anak; tanpa nama, nomor, kelas,
+  atau id akun. Kebijakan Privasi sudah menjelaskannya (`/kebijakan-privasi`), hidup atau mati.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya. Laporan sesi memakai satu topik utama untuk statistik dan maksimal dua tambahan untuk orang tua. Setelah disimpan, ringkasan mengarah ke Lanjutkan mengisi atau Edit laporan.
 - **Penjualan dan pembayaran:** Peta Kemampuan mendukung transfer manual tanpa Midtrans bila server mengizinkan dan ledger siap. Paket Belajar, langganan Latihan Harian, Private dan Mini

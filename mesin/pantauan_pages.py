@@ -26,7 +26,7 @@ BATAS_ANAK_SEDIKIT = 5
 CATATAN_SEDIKIT = "Data masih sedikit"
 TIDAK_ADA = "—"
 LABEL_SUMBER = {"langsung": "Langsung", "ig": "Instagram", "tiktok": "TikTok", "yt": "YouTube", "wa": "WhatsApp",
-                "google": "Google", "guru": "Guru", "lain": "Lain", None: "Tidak tercatat"}
+                "google": "Google", "guru": "Guru", "lain": "Lain", "iklan": "Iklan Meta", None: "Tidak tercatat"}
 LABEL_TUJUAN = {**dict(PILIHAN_TUJUAN), None: "Belum diisi"}
 TAHAP = (("Daftar", "daftar"), ("Mulai cek", "mulai"), ("Selesai cek", "selesai"), ("Kembali", "kembali"),
          ("Bayar", "bayar"))

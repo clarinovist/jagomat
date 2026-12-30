@@ -18,6 +18,8 @@ from teacher_style import SKRIP_MATA_SANDI
 
 RUTE_BERANDA = "/orang-tua"
 RUTE_PIN = "/orang-tua/pin"
+RUTE_SELESAI_DAFTAR = "/orang-tua/selesai-daftar"  # halaman antara sesudah daftar dari iklan
+JEDA_LANJUT_MS = 1500
 RUTE_KUNCI = "/orang-tua/kunci"
 RUTE_ANAK = "/orang-tua/anak/%d"
 RUTE_MULAI = RUTE_ANAK + "/mulai"
@@ -124,6 +126,18 @@ def halaman_pin_baru(nama_anak: Optional[str], galat: str = "") -> bytes:
         + mulai + nanti + "</form>"
     )
     return _dokumen("Buat PIN", isi)
+
+
+def halaman_selesai_daftar(skrip_kejadian: str) -> bytes:
+    """Tanpa nama, nomor, id akun, atau data anak. Lanjut sendiri ke PIN, juga bila `skrip_kejadian` diblokir."""
+    lanjut = f"<script>setTimeout(function(){{window.location.replace('{RUTE_PIN}')}},{JEDA_LANJUT_MS});</script>"
+    isi = (
+        _sapa("merayakan", "Akun Bunda sudah jadi",
+              "Satu langkah lagi: buat PIN supaya halaman Bunda tertutup saat anak belajar.")
+        + f'<a class="ortu-tombol-st ortu-tombol-koral-st" href="{RUTE_PIN}">Buat PIN</a>'
+        + skrip_kejadian + lanjut
+    )
+    return _dokumen("Akun sudah jadi", isi)
 
 
 def halaman_ganti_pin(galat: str = "") -> bytes:

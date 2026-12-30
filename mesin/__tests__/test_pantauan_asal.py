@@ -3,8 +3,10 @@
 Data sintetis di tmp_path; `PANTAUAN_DB` sementara dipasang conftest.
 """
 import logging
+import os
 import re
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,7 @@ import akun_ortu_layanan as layanan
 import funnel_http
 import pantauan_asal
 import pantauan_dasar
+import pantauan_pages
 import sessions
 from harian_mutasi_kit import uji_mutasi
 from test_registration_ortu_http import (  # noqa: F401
@@ -40,7 +43,8 @@ def _rusakkan(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("nilai,harap", [
     (None, "langsung"), ("", "langsung"), ("   ", "langsung"), ("ig", "ig"), (" IG ", "ig"), ("guru", "guru"),
-    ("langsung", "langsung"), ("facebook", "lain"), ('"><script>', "lain"), ("x" * 500, "lain"), (7, "langsung"),
+    ("iklan", "iklan"), ("langsung", "langsung"), ("facebook", "lain"), ('"><script>', "lain"), ("x" * 500, "lain"),
+    (7, "langsung"),
 ])
 def test_sumber_dinormalisasi(nilai, harap):
     assert pantauan_asal.normalisasi_sumber(nilai) == harap
@@ -121,7 +125,8 @@ def test_form_memuat_tiga_tujuan_wajib_tanpa_field_dari(mode_ortu):
     assert 'name="dari"' not in isi
 
 
-@pytest.mark.parametrize("query,harap", [("?dari=ig", "ig"), ("?dari=%22%3E%3Cscript%3E", "lain")])
+@pytest.mark.parametrize("query,harap", [
+    ("?dari=ig", "ig"), ("?dari=iklan", "iklan"), ("?dari=%22%3E%3Cscript%3E", "lain")])
 def test_field_tersembunyi_dari_hanya_kode_ternormalisasi(mode_ortu, query, harap):
     kode, isi, _ = mode_ortu.minta("/daftar" + query)
     assert kode == 200 and '<input type="hidden" name="dari" value="%s">' % harap in isi
@@ -236,6 +241,138 @@ def test_funnel_tanpa_dari_byte_identik(server, monkeypatch):
     assert b"dari=" not in polos
 
 
+# --- sumber "iklan" dan perluasan CHECK di DB lama ------------------------------
+
+ID_LAMA = "akun_" + "b" * 32
+TABEL_BERSUMBER = ("asal_daftar", "kunjungan")
+
+
+def test_setiap_sumber_punya_label_dan_iklan_bernama_iklan_meta():
+    assert set(pantauan_dasar.SUMBER_SAH) <= set(pantauan_pages.LABEL_SUMBER)
+    assert pantauan_pages.LABEL_SUMBER["iklan"] == "Iklan Meta"
+
+
+def _db_lama() -> Path:
+    """DB versi 1 sebelum ada sumber 'iklan', berisi data sintetis."""
+    path = Path(os.environ["PANTAUAN_DB"])
+    kon = sqlite3.connect(str(path))
+    for ddl in pantauan_dasar.DDL_SKEMA:
+        kon.execute(ddl.replace(",'iklan'", ""))
+    kon.execute("INSERT INTO asal_daftar VALUES (?, 'nilai', 'ig', ?)", (ID_LAMA, WAKTU))
+    kon.execute("INSERT INTO kunjungan VALUES ('2026-12-28', 'landing', 'ig', 7)")
+    kon.execute("INSERT INTO kunjungan VALUES ('2026-12-28', 'daftar', 'wa', 2)")
+    kon.execute("INSERT INTO mulai_cek VALUES (?, '2026-12-28')", (ID_LAMA,))
+    kon.execute("PRAGMA user_version = 1")
+    kon.commit()
+    kon.close()
+    return path
+
+
+def _potret(path) -> tuple:
+    """(versi, SQL skema per tabel, isi per tabel)."""
+    kon = sqlite3.connect(str(path))
+    try:
+        skema = dict(kon.execute("SELECT name, sql FROM sqlite_master WHERE type='table'").fetchall())
+        isi = {nama: sorted(kon.execute("SELECT * FROM " + nama).fetchall(), key=repr) for nama in skema}
+        return kon.execute("PRAGMA user_version").fetchone()[0], skema, isi
+    finally:
+        kon.close()
+
+
+def test_db_lama_diperluas_saat_tulis_tanpa_kehilangan_data():
+    path = _db_lama()
+    versi, skema_lama, isi_lama = _potret(path)
+    assert versi == 1 and "'iklan'" not in skema_lama["asal_daftar"] + skema_lama["kunjungan"]
+    assert pantauan_asal.simpan(ID, None, "iklan", WAKTU) is True
+    versi, skema, isi = _potret(path)
+    assert versi == 1 and set(skema) == set(skema_lama)
+    assert all("'iklan'" in skema[nama] for nama in TABEL_BERSUMBER)
+    assert isi["kunjungan"] == isi_lama["kunjungan"] and isi["mulai_cek"] == isi_lama["mulai_cek"]
+    assert isi["asal_daftar"] == sorted(isi_lama["asal_daftar"] + [(ID, None, "iklan", WAKTU)], key=repr)
+    with pantauan_dasar.buka_tulis() as kon:
+        kon.execute("INSERT INTO kunjungan VALUES ('2026-12-30', 'landing', 'iklan', 1)")
+
+
+def test_skema_hasil_perluasan_sama_dengan_db_baru_dan_idempoten(tmp_path):
+    path = _db_lama()
+    with pantauan_dasar.buka_tulis(path):
+        pass
+    sesudah = _potret(path)
+    baru = tmp_path / "baru.db"
+    with pantauan_dasar.buka_tulis(baru):
+        pass
+    assert sesudah[1] == _potret(baru)[1]
+    byte_sesudah = path.read_bytes()
+    with pantauan_dasar.buka_tulis(path):
+        pass
+    assert path.read_bytes() == byte_sesudah and _potret(path) == sesudah
+
+
+def test_db_lama_bisa_dibaca_tanpa_migrasi():
+    path = _db_lama()
+    sebelum = path.read_bytes()
+    assert [b[0] for b in _asal()] == [ID_LAMA]
+    assert path.read_bytes() == sebelum
+
+
+def test_gagal_di_tabel_kedua_membatalkan_semuanya(monkeypatch):
+    path = _db_lama()
+    sebelum = _potret(path)
+    asli = pantauan_dasar._bangun_ulang
+
+    def _gagal(kon, nama):
+        if nama == TABEL_BERSUMBER[1]:
+            raise sqlite3.OperationalError("sintetis")
+        asli(kon, nama)
+
+    monkeypatch.setattr(pantauan_dasar, "_bangun_ulang", _gagal)
+    assert pantauan_asal.simpan(ID, None, "iklan", WAKTU) is False
+    assert _potret(path) == sebelum
+
+
+def test_jumlah_baris_tidak_sama_membatalkan(monkeypatch):
+    path = _db_lama()
+    sebelum = _potret(path)
+    hitungan = iter(range(100))
+    monkeypatch.setattr(pantauan_dasar, "_jumlah_baris", lambda _kon, _nama: next(hitungan))
+    with pytest.raises(pantauan_dasar.GalatPantauan):
+        with pantauan_dasar.buka_tulis(path):
+            pass
+    assert _potret(path) == sebelum
+
+
+def test_pemeriksaan_ulang_di_dalam_transaksi(monkeypatch):
+    """Proses lain sudah memperluas sesudah pemeriksaan pertama: tidak dibangun ulang lagi."""
+    path = _db_lama()
+    with pantauan_dasar.buka_tulis(path):
+        pass
+    asli = pantauan_dasar._tabel_usang
+    jawaban = [TABEL_BERSUMBER]
+    monkeypatch.setattr(pantauan_dasar, "_tabel_usang", lambda kon: jawaban.pop() if jawaban else asli(kon))
+    monkeypatch.setattr(pantauan_dasar, "_bangun_ulang", lambda *_a: pytest.fail("dibangun ulang lagi"))
+    with pantauan_dasar.buka_tulis(path):
+        pass
+    assert jawaban == []
+
+
+def test_penulis_serentak_di_db_lama_sama_sama_berhasil():
+    path = _db_lama()
+    hasil = []
+    ulir = [threading.Thread(target=lambda n=n: hasil.append(
+        pantauan_asal.simpan("akun_" + str(n) * 32, None, "iklan", WAKTU))) for n in range(1, 5)]
+    for satu in ulir:
+        satu.start()
+    for satu in ulir:
+        satu.join()
+    assert hasil == [True] * 4 and len(_potret(path)[2]["asal_daftar"]) == 5
+
+
+def test_db_lama_pendaftaran_dari_iklan_tercatat(mode_ortu):
+    _db_lama()
+    assert _post(mode_ortu, _form(mode_ortu, tujuan="nilai", dari="iklan"))[0] == 303
+    assert sorted(b[2] for b in _asal()) == ["ig", "iklan"]
+
+
 # --- mutation ------------------------------------------------------------------
 
 TES = Path(__file__).name
@@ -254,6 +391,11 @@ SALIN = tuple(sorted(p.name for p in Path(__file__).parent.glob("*_kit.py"))) + 
     ("pantauan_asal.py",
      [("return kode if kode in pantauan_dasar.SUMBER_SAH else SUMBER_LAIN", "return kode")],
      "test_field_tersembunyi_dari or test_dari_asing"),
-], ids=["tujuan_asing", "telan_galat", "allowlist_sumber"])
+    ("pantauan_dasar.py",
+     [("if _jumlah_baris(kon, nama) != _jumlah_baris(kon, lama):", "if False:")], "test_jumlah_baris_tidak_sama"),
+    ("pantauan_dasar.py",
+     [("    with transaksi(kon):\n        for nama in _tabel_usang(kon):",
+       "    if True:\n        for nama in _tabel_usang(kon):")], "test_gagal_di_tabel_kedua"),
+], ids=["tujuan_asing", "telan_galat", "allowlist_sumber", "hitung_baris", "satu_transaksi"])
 def test_guard_merah_saat_dimatikan(tmp_path, berkas, ganti, tes):
     uji_mutasi(tmp_path, berkas, ganti, TES, tes, SALIN)

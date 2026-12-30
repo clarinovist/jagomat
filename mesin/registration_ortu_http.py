@@ -23,10 +23,12 @@ import akun_ortu_store as ortu
 import auth
 import ip_klien
 import laju_masuk
+import meta_pixel
 import pantauan_asal
 import pantauan_kunjungan
 import registration_anak_http as daftar_anak
 import sessions
+from akun_ortu_pages import RUTE_SELESAI_DAFTAR
 from cek_gratis_skor import FORMAT_WAKTU
 
 TUJUAN_SETELAH_DAFTAR = "/orang-tua/pin"
@@ -151,22 +153,28 @@ def _pesan_dari_galat(galat) -> tuple:
     return daftar_anak.PESAN_TIDAK_DAPAT_DIGUNAKAN, 400
 
 
-def _catat_asal(data, id_akun: str) -> None:
+def _catat_asal(data, id_akun: str) -> pantauan_asal.Asal:
     asal = pantauan_asal.dari_form(data)
     waktu = datetime.now(timezone.utc).strftime(FORMAT_WAKTU)
     pantauan_asal.simpan(id_akun, asal.tujuan, asal.sumber, waktu)
+    return asal
+
+
+def _tujuan_setelah_daftar(sumber: str) -> str:
+    """Dari iklan dan Pixel hidup: halaman antara yang memberi tahu Meta; selain itu langsung ke PIN."""
+    return RUTE_SELESAI_DAFTAR if meta_pixel.aktif_untuk(sumber) else TUJUAN_SETELAH_DAFTAR
 
 
 def _selesai(penangan, hasil, data, isian) -> None:
-    """Catat asal, terbitkan sesi orang tua, lalu 303 ke PIN; sesi gagal (akun berubah) = 409 tanpa kuki."""
+    """Catat asal, terbitkan sesi, lalu 303 ke PIN atau halaman antara; sesi gagal (akun berubah) = 409 tanpa kuki."""
     import admin_http
-    _catat_asal(data, hasil.principal.id_akun)
+    asal = _catat_asal(data, hasil.principal.id_akun)
     token = sessions.buat_dari_principal(hasil.principal)
     if token is None:
         _kirim_form(penangan, data, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)
         return
     penangan.send_response(303)
-    penangan.send_header("Location", TUJUAN_SETELAH_DAFTAR)
+    penangan.send_header("Location", _tujuan_setelah_daftar(asal.sumber))
     penangan.send_header("Set-Cookie", penangan._set_cookie(token))
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()

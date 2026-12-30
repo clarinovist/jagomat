@@ -279,7 +279,7 @@ def halaman_kebijakan(dukungan=None, *, akun_ortu: bool = False) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · {teks.TANGGAL_KEBIJAKAN[akun_ortu]}</p>
+Versi jagomat-2026-10-18-v2 · {teks.TANGGAL_KEBIJAKAN}</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
@@ -343,8 +343,16 @@ disimpan sampai 180 hari sejak aktivitas terakhir; operasi gagal disimpan paling
 lama 7 hari. Penghapusan data aktif dilakukan segera, sedangkan salinan cadangan
 dapat bertahan paling lama 30 hari. Admin tidak dapat membuka isi chat atau
 memori keluarga.</p>
-<p>Selain penyedia AI untuk fitur tersebut dan penyedia font tampilan,
-tidak ada pihak ketiga untuk iklan, pelacakan, atau analitik.</p>
+<p>Selain penyedia AI untuk fitur tersebut, penyedia font tampilan, dan Meta seperti dijelaskan di bagian
+"Iklan Jagomat", tidak ada pihak ketiga untuk iklan, pelacakan, atau analitik.</p>
+
+<h2>Iklan Jagomat</h2>
+<p>Bila orang tua datang lewat tautan iklan Jagomat di Facebook atau Instagram, halaman depan dan halaman sesudah
+pendaftaran berhasil dapat memuat Meta Pixel. Bila Meta Pixel dimuat, Meta menerima data teknis seperti alamat IP,
+jenis peramban, cookie, alamat halaman, dan tanda bahwa pendaftaran berhasil, untuk mengukur dan menayangkan iklan,
+sesuai kebijakan Meta. Jagomat tidak mengirim nama, nomor WhatsApp, kelas, jawaban, atau data belajar anak. Pixel tidak
+dipasang di formulir pendaftaran, halaman PIN, dan halaman belajar anak. Pengunjung yang tidak datang dari tautan iklan
+tidak dimuati Pixel.</p>
 
 <h2>Siapa yang bisa melihat</h2>
 <ul>
@@ -363,7 +371,8 @@ pelacakan, atau analitik.</li>
 <ul>
 <li>Aplikasi tidak meminta email atau alamat. Nomor telepon lain hanya tersimpan bila
 Anda menuliskannya sendiri di chat Pendamping.</li>
-<li>Tidak ada cookie pelacak atau analitik pihak ketiga.</li>
+<li>Tidak ada cookie pelacak atau analitik pihak ketiga selain Meta Pixel untuk pengunjung dari iklan;
+tidak pernah dipasang di halaman belajar anak.</li>
 <li>Cukup tulis nama panggilan anak — jangan nama lengkap atau data
 pribadi lainnya.</li>
 </ul>
@@ -731,7 +740,7 @@ kemampuan global, atau janji prestasi kompetisi.</p></details>
 pendaftaran tidak mengaktifkan paket, masa coba, promo, atau pembayaran.</p></details>
 <details><summary>Bagaimana Jagomat memakai data dan AI?</summary>
 <p>Data belajar disimpan di penyimpanan aplikasi pada server pengelola. Tidak
-ada iklan atau pelacak pihak ketiga; pendaftaran tidak meminta email; pendaftaran akun anak meminta nomor
+ada pelacak pihak ketiga selain Meta Pixel untuk pengunjung dari iklan Jagomat; pendaftaran tidak meminta email; pendaftaran akun anak meminta nomor
 WhatsApp orang tua. Fitur AI memakai layanan AI pihak ketiga hanya pada alur yang
 dijelaskan, hasilnya perlu pemeriksaan manusia, dan penggunaan foto memerlukan
 izin orang tua/wali. Pendamping memerlukan persetujuan terpisah. Rinciannya

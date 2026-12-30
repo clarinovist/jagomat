@@ -14,6 +14,7 @@ playful (`peta_browser`) dan skrip kerangka halaman publik dikenali, dan skrip l
 diblokir. Perilaku `Penangan._kirim` untuk rute lain tidak berubah.
 
 `?dari=<kode>` diteruskan ke tautan funnel dan daftar (`pantauan_asal`); tanpa itu respons tidak diubah.
+Meta Pixel (`meta_pixel`) hanya di `/` dan `/cek-kemampuan` untuk pengunjung anonim dari `?dari=iklan`.
 """
 from __future__ import annotations
 
@@ -75,17 +76,37 @@ def _profil_guru() -> tuple:
     return hasil
 
 
-def _kirim_funnel(penangan, isi: bytes, kode: int = 200) -> None:
-    """Kirim halaman funnel + CSP berhash dari skrip inline di `isi`."""
+def _dengan_pixel(penangan, isi: bytes, sumber: str) -> tuple:
+    """(isi, CSP) halaman depan: Pixel hanya untuk pengunjung anonim dari iklan, selain itu seperti biasa."""
+    import meta_pixel
+    import web
+
+    if meta_pixel.aktif_untuk(sumber) and penangan._identitas() is None:
+        baru = meta_pixel.sisipkan_pageview(isi)
+        if baru != isi:
+            return baru, meta_pixel.longgarkan_csp(web.csp_tautan(baru))
+    return isi, web.csp_tautan(isi)
+
+
+def _kirim_funnel(penangan, isi: bytes, kode: int = 200, *, halaman_depan: bool = False) -> None:
+    """Kirim halaman funnel + CSP berhash dari skrip inline di `isi`.
+
+    `halaman_depan` = landing cek yang funnelnya hidup; hanya di situ Pixel boleh dipasang.
+    """
     import pantauan_asal
     import web
 
-    isi = pantauan_asal.teruskan_sumber(isi, pantauan_asal.sumber_dari_jalur(penangan.path))
+    sumber = pantauan_asal.sumber_dari_jalur(penangan.path)
+    isi = pantauan_asal.teruskan_sumber(isi, sumber)
+    if halaman_depan and kode == 200:
+        isi, csp = _dengan_pixel(penangan, isi, sumber)
+    else:
+        csp = web.csp_tautan(isi)
 
     penangan.send_response(kode)
     penangan.send_header("Content-Type", "text/html; charset=utf-8")
     penangan.send_header("Content-Length", str(len(isi)))
-    penangan.send_header("Content-Security-Policy", web.csp_tautan(isi))
+    penangan.send_header("Content-Security-Policy", csp)
     penangan.end_headers()
     penangan.wfile.write(isi)
 
@@ -160,7 +181,7 @@ def tangani_beranda(penangan) -> bool:
 
     if not funnel_flag.funnel_aktif():
         return False
-    _kirim_funnel(penangan, _halaman("/cek-kemampuan", _dukungan()))
+    _kirim_funnel(penangan, _halaman("/cek-kemampuan", _dukungan()), halaman_depan=True)
     if penangan._identitas() is None:  # beranda hanya dihitung untuk pengunjung yang belum masuk
         _catat_kunjungan(penangan)
     return True
@@ -181,7 +202,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     if not funnel_flag.funnel_aktif():
         _kirim_funnel(penangan, funnel_pages.halaman_belum_dibuka(dukungan))
         return True
-    _kirim_funnel(penangan, _halaman(jalur, dukungan))
+    _kirim_funnel(penangan, _halaman(jalur, dukungan), halaman_depan=jalur == "/cek-kemampuan")
     if jalur == "/cek-kemampuan":
         _catat_kunjungan(penangan)
     return True

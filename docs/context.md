@@ -37,7 +37,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Pantauan (`pantauan.db` terpisah, `pantauan_dasar`/`pantauan_harian`) diisi `cek_retensi` sebelum sapuan; galatnya
   tidak menahan sapuan. Dipisah supaya tidak mengubah berkas kontrak rilis. Tujuan dan sumber tautan pendaftaran
   orang tua ditulis `pantauan_asal` sesudah pendaftaran sukses (di luar saga); `funnel_http` meneruskan `?dari=` ke
-  tautan funnel. `pantauan_kunjungan` menghitung kunjungan halaman sesudah respons terkirim; `pantauan_corong` +
+  tautan funnel. Sumber baru di `SUMBER_SAH` memperluas CHECK di tempat saat tulis pertama (`_perluas_sumber`, satu
+  transaksi) tanpa menaikkan `user_version`, supaya cadangan lama tetap sah. `meta_pixel` menjaga format ID, skrip, dan
+  kelonggaran CSP; Pixel mati = respons dan CSP halaman tidak berubah, dan host Meta hanya ada di respons yang memuatnya. `pantauan_kunjungan` menghitung kunjungan halaman sesudah respons terkirim; `pantauan_corong` +
   `pantauan_pages` membacanya untuk `/admin/laporan` (galat hanya menjatuhkan kartunya).
   `scripts/operational_backup.py` menambahkan envelope core+lampiran
   (+ `sakelar.db`/`kurikulum.db`/`cetakan.db` opsional, manifest v2) saat quiescent dan transfer privat tervalidasi; `mesin/cadangkan.sh` fetch-only, tanpa prune.

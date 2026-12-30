@@ -29,11 +29,16 @@ TIMEOUT_DETIK = 5.0
 TIMEOUT_KUNCI_UJI_DETIK = 0.0
 
 TUJUAN_SAH = ("nilai", "lomba", "kebiasaan")
-SUMBER_SAH = ("langsung", "ig", "tiktok", "yt", "wa", "google", "guru", "lain")
+SUMBER_SAH = ("langsung", "ig", "tiktok", "yt", "wa", "google", "guru", "lain", "iklan")
 HALAMAN_SAH = ("landing", "daftar")
 KELAS_TAK_DIKETAHUI = 0
 KELAS_MAKS = 6
 PANJANG_MATERI_MAKS = 80
+# Tabel ber-CHECK sumber -> kolomnya, untuk disalin saat CHECK diperluas (lihat `_perluas_sumber`).
+KOLOM_BERSUMBER = (
+    ("asal_daftar", "id_akun, tujuan, sumber, dibuat"),
+    ("kunjungan", "tanggal, halaman, sumber, jumlah"),
+)
 SELISIH_WIB = timedelta(hours=7)
 
 _PESAN_TULIS = "Pantauan tidak bisa ditulis."
@@ -153,7 +158,48 @@ def _versi(kon) -> int:
     return kon.execute("PRAGMA user_version").fetchone()[0]
 
 
-def _pastikan_skema(kon) -> None:
+def _sql_tabel(kon, nama: str) -> str:
+    baris = kon.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (nama,)).fetchone()
+    return "" if baris is None else baris[0]
+
+
+def _tabel_usang(kon) -> tuple:
+    """Nama tabel yang CHECK sumbernya belum memuat semua `SUMBER_SAH` (dibuat sebelum sumber baru ada)."""
+    usang = []
+    for nama, _kolom in KOLOM_BERSUMBER:
+        sql = _sql_tabel(kon, nama)
+        if sql and any("'%s'" % sumber not in sql for sumber in SUMBER_SAH):
+            usang.append(nama)
+    return tuple(usang)
+
+
+def _jumlah_baris(kon, nama: str) -> int:
+    return kon.execute(f"SELECT COUNT(*) FROM {nama}").fetchone()[0]
+
+
+def _bangun_ulang(kon, nama: str) -> None:
+    """Ganti satu tabel dengan DDL terkini tanpa kehilangan baris. Pemanggil memegang transaksinya."""
+    kolom = dict(KOLOM_BERSUMBER)[nama]
+    ddl = next(d for d in DDL_SKEMA if d.startswith(f"CREATE TABLE {nama} "))
+    lama = nama + "_lama"
+    kon.execute(f"ALTER TABLE {nama} RENAME TO {lama}")
+    kon.execute(ddl)
+    kon.execute(f"INSERT INTO {nama} ({kolom}) SELECT {kolom} FROM {lama}")
+    if _jumlah_baris(kon, nama) != _jumlah_baris(kon, lama):
+        raise GalatPantauan(_PESAN_SKEMA)
+    kon.execute(f"DROP TABLE {lama}")
+
+
+def _perluas_sumber(kon) -> None:
+    """Perluas CHECK sumber di tempat, semua atau tidak sama sekali. VERSI_SKEMA tidak berubah."""
+    if not _tabel_usang(kon):
+        return
+    with transaksi(kon):
+        for nama in _tabel_usang(kon):  # diperiksa ulang: proses lain bisa sudah memperluasnya
+            _bangun_ulang(kon, nama)
+
+
+def _buat_skema(kon) -> None:
     """Buat kelima tabel bila DB masih versi 0; versi lain selain VERSI_SKEMA ditolak."""
     if _versi(kon) == VERSI_SKEMA:
         return
@@ -166,6 +212,11 @@ def _pastikan_skema(kon) -> None:
         for ddl in DDL_SKEMA:
             kon.execute(ddl)
         kon.execute(f"PRAGMA user_version = {VERSI_SKEMA}")
+
+
+def _pastikan_skema(kon) -> None:
+    _buat_skema(kon)
+    _perluas_sumber(kon)
 
 
 @contextmanager
