@@ -225,7 +225,8 @@ evaluasi berjeda → checkpoint → maju atau eskalasi.**
 - Data anak, kredensial, sesi, data wawancara konsumen, dan cadangan tidak masuk
   Git/log/fixture. Tes memakai
   data sintetis; pengiriman ke AI hanya melalui alur dan izin produk yang disetujui.
-  Aplikasi tidak menyimpan email. Sejak 6 Nov 2026 kontak orang dewasa
+  Sejak 31 Des 2026 aplikasi menyimpan email orang tua pemegang akun untuk kabar layanan (`surel-ortu.db`,
+  belum dirilis); email anak tidak pernah diminta. Sejak 6 Nov 2026 kontak orang dewasa
   pembayar (pemilik les, guru, orang tua berlangganan) boleh dicatat untuk penagihan dan
   dukungan, minimal dan terpisah dari data anak; kontak anak/orang tua murid les tidak.
   Fitur aplikasi yang menyimpannya jalur Kritis. Sejak 17 Nov 2026 satu-satunya yang disimpan

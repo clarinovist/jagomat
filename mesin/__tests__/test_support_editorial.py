@@ -29,7 +29,7 @@ def test_dukungan_publik_landmark_statis_dan_satu_masuk(fungsi, kelas):
     assert kelas in isi
     assert isi.count('href="/masuk"') == 1
     assert '<form' not in isi
-    assert 'tidak menyimpan email' in isi or 'tidak meminta email' in isi
+    assert 'tidak pernah dikirim lewat email' in isi or 'Alamat email orang tua' in isi
 
 
 def test_pesan_tidak_ada_kanonis_konstan_dan_hanya_tautan_publik():

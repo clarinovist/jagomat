@@ -61,7 +61,14 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   tampil sekali sebagai pop-up dengan Salin pesan untuk orang tua, `no-store`, perlu sandi admin; tanpa reset
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
-- **Akun orang tua** (sakelar `akun_orang_tua_aktif`, hidup di produksi sejak 24 Des 2026): `/daftar` meminta nomor WhatsApp, sandi, nama anak,
+- **Email orang tua** (31 Des 2026, tanpa sakelar): form daftar akun orang tua mewajibkan email; akun lama mengisi,
+  mengganti, atau menghentikannya di `/orang-tua/email` (kartu ajakan di beranda bila belum aktif). Kabar (tagihan,
+  bukti transfer, masa paket, pengganti/guru baru, kelompok, catatan les) baru dikirim sesudah alamat dikonfirmasi, satu
+  email per momen, tanpa nama, nilai, atau jawaban anak, lewat Resend; tanpa `RESEND_API_KEY` tidak ada yang dikirim.
+  Email konfirmasi dibatasi per akun, per kotak surat, dan per IP pendaftaran (lewat batas: daftar tetap jalan, alamat
+  menunggu). Galat email tidak menggagalkan daftar, login, pembayaran, atau pemeliharaan. Alamat tidak tampil ke anak, tautan
+  `/ortu/`, guru, URL, atau log; dihapus bersama akun atau setelah 365 hari tanpa aktivitas.
+- **Akun orang tua** (sakelar `akun_orang_tua_aktif`, hidup di produksi sejak 24 Des 2026): `/daftar` meminta nomor WhatsApp, email, sandi, nama anak,
   kelas, dan tujuan (nilai sekolah, persiapan lomba, atau kebiasaan latihan), lalu membuat akun orang tua beserta anak
   pertamanya. Tujuan dan sumber tautan (`?dari=`, kode tetap) dicatat terpisah dari akun; gagal mencatat tidak
   menggagalkan pendaftaran. Orang tua masuk dengan nomor itu, membuat PIN 4 angka,
@@ -115,7 +122,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   kunci, malrule, diagnosis atau laporan. Admin tidak mengubah akun sesama admin.
 - Data anak, credential, sesi, wawancara dan backup tidak masuk Git/log/fixture.
   Kontak hanya untuk orang dewasa pembayar demi penagihan (keputusan 6 Nov 2026), bukan
-  kontak anak/orang tua murid. Akun orang tua menyimpan nomor WhatsApp untuk masuk (`ortu_login`, selama akunnya ada).
+  kontak anak/orang tua murid. Akun orang tua menyimpan nomor WhatsApp untuk masuk (`ortu_login`, selama akunnya ada)
+  dan alamat email untuk kabar layanan (`surel-ortu.db`, lihat Email orang tua di atas).
   Selain itu satu-satunya kontak terstruktur: nomor WhatsApp per akun
   (`kontak_akun`, kunci `id_akun`, tanpa kunci ke data anak), wajib hanya pada pendaftaran
   jalur funnel (`/daftar?jalur=cek`, di balik `FUNNEL_AKTIF`, bawaan mati) dan dilengkapi akun lama

@@ -72,6 +72,8 @@ from topics import TOPIK_BAWAAN, daftar_topik
 # pertama di dispatcher. Permukaan yang statusnya ditentukan flag/langganan
 # (tautan bearer `/mulai/<token>`, `/langganan`) sengaja tidak dicatat: statusnya
 # bukan fungsi tingkat peran. Rute `/pendamping*` sudah dilepas (P10 Fase 4 tahap A).
+# Tautan bearer dari email `/surel/{konfirmasi,berhenti}/<token>` (`surel_ortu_http`; publik, GET tanpa efek, POST
+# tanpa cek asal seperti `/mulai/`, respons seperti `/ortu/<token>`) juga tidak dicatat.
 # `/tka*` (`tka_http`) juga tidak dicatat: statusnya fungsi kelengkapan bahan TKA; selama tertutup semuanya
 # berperilaku seperti rute tak dikenal.
 AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
@@ -120,6 +122,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/orang-tua/selesai-daftar", "orang_tua"),  # sesudah daftar dari iklan (exact); akses sama dengan PIN
     ("/orang-tua/kunci", "orang_tua"),  # kembali dari mode anak (exact): sesi kuki murid
     ("/orang-tua/sandi", "orang_tua"),  # ganti sandi akun (exact)
+    ("/orang-tua/email", "orang_tua"),  # alamat email orang tua (exact, `surel_ortu_http`); murid mode anak = 303 ke kunci
     ("/orang-tua/anak/tambah", "orang_tua"),  # tambah anak (exact); gerbang pendaftaran anak
     ("/orang-tua/anak/", "orang_tua"),  # halaman satu anak + `/ruang/<rute lama>` (akun_ortu_ruang); bukan miliknya = 404
     ("/pembayaran", "murid"),  # Satu alamat Pembayaran semua produk (`?produk=`); sakelar produk tetap menutup isinya
@@ -244,6 +247,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/daftar", "publik"),
     ("/orang-tua/pin", "orang_tua"),  # buat/ganti PIN; guard asal dispatcher
     ("/orang-tua/sandi", "orang_tua"),  # sandi lama + baru; sesi lama mati
+    ("/orang-tua/email", "orang_tua"),  # simpan/kirim ulang/berhenti; akun dari sesi, guard asal dispatcher
     ("/orang-tua/anak/tambah", "orang_tua"),  # tambah anak (exact); idempoten menurut token form
     ("/orang-tua/anak/", "orang_tua"),  # `<id>/mulai`: serah terima ke mode anak; `<id>/ruang/...`: rute lama anak itu
     ("/orang-tua/kunci", "orang_tua"),  # PIN atau sandi untuk kembali dari mode anak
@@ -970,6 +974,9 @@ class Penangan(BaseHTTPRequestHandler):
         import tautan_ortu_http  # `/ortu/<token>` tanpa login (sebelum palang); `/ortu` tetap alias guru
         if tautan_ortu_http.tangani_get(self, jalur):
             return
+        import surel_ortu_http  # `/surel/...` publik dan `/orang-tua/email`; sebelum akun_ortu_http dan palang login
+        if surel_ortu_http.tangani_get(self, jalur):
+            return
         import funnel_http
         if funnel_http.tangani_get(self, jalur):
             return
@@ -1147,13 +1154,13 @@ class Penangan(BaseHTTPRequestHandler):
         if subscription_http.tangani_post(self, jalur):
             return
         # Callback pembayaran sudah ditangani di atas dengan tanda tangan penyedia.
-        # Form publik (masuk/daftar/tautan bearer) punya pembatas laju/token sendiri
+        # Form publik (masuk/daftar/tautan bearer, termasuk `/surel/...` dari email) punya pembatas laju/token sendiri
         # dan sebagian peramban lama mengirim `Origin: null` tanpa Fetch Metadata;
         # permukaan guru/admin/murid di bawah ini wajib lolos cek asal yang sama.
         # Siklus belajar punya guard asalnya sendiri (`learning_cycle_http._baca_form`);
         # jangan mendahuluinya supaya status/pesan kontraknya tetap utuh.
         siklus = jalur.startswith("/sesi/") or jalur.startswith("/siklus/")
-        publik = jalur in ("/masuk", "/daftar") or jalur.startswith("/mulai/")
+        publik = jalur in ("/masuk", "/daftar") or jalur.startswith(("/mulai/", "/surel/"))
         if not (publik or siklus) and not self._asal_sama_post():
             return
         import admin_http
@@ -1179,6 +1186,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import tautan_ortu_http  # POST `/ortu/<token>`: PIN tirai tautan orang tua; setelah _asal_sama_post
         if tautan_ortu_http.tangani_post(self, jalur):
+            return
+        import surel_ortu_http  # POST `/surel/...` (publik) dan `/orang-tua/email` (setelah _asal_sama_post)
+        if surel_ortu_http.tangani_post(self, jalur):
             return
         import akun_ortu_http  # akun orang tua dan layar kunci; setelah _asal_sama_post
         if akun_ortu_ruang.tertutup_untuk_murid(self, jalur):

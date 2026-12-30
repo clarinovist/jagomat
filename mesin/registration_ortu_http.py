@@ -9,9 +9,13 @@ mengubah hasil pendaftaran.
 
 Validasi server otoritatif dan sebelum menulis apa pun. Sandi tidak pernah dikembalikan ke halaman; nomor WhatsApp
 hanya di-echo ke atribut value (di-escape) dan tidak masuk kunci laju, log, atau URL.
+
+Email orang tua disimpan sesudah pendaftaran sukses, di luar saga, hanya bila akun itu belum punya alamat; gagal
+menyimpan tidak mengubah hasil pendaftaran. Alamat hanya di-echo ke atribut value dan tidak pernah dicatat.
 """
 from __future__ import annotations
 
+import logging
 import sqlite3
 import time
 from dataclasses import dataclass, field, replace
@@ -28,19 +32,26 @@ import pantauan_asal
 import pantauan_kunjungan
 import registration_anak_http as daftar_anak
 import sessions
+import surel_ortu_alamat
 from akun_ortu_pages import RUTE_SELESAI_DAFTAR
 from cek_gratis_skor import FORMAT_WAKTU
+from surel_ortu_dasar import WAJIB_SAAT_DAFTAR, GalatSurelOrtu
+from surel_ortu_pages import PESAN_TIDAK_SAH as PESAN_EMAIL
+
+_log = logging.getLogger(__name__)
 
 TUJUAN_SETELAH_DAFTAR = "/orang-tua/pin"
 KUNCI_FORM = frozenset(
-    {"wa", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur", "tujuan", "dari"})
+    {"wa", "email", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur", "tujuan", "dari"})
 # Kunci laju tetap per IP untuk percobaan "nomor sudah terdaftar"; nomornya sendiri tidak pernah jadi kunci.
 KUNCI_LAJU_NOMOR = "daftar:ortu"  # titik dua tidak sah di nama login, jadi tidak bisa bertabrakan
+RUANG_LAJU_SUREL = "surel:daftar"  # konfirmasi email yang diantrekan dari form daftar, per IP
 SANDI_MIN = 8
 SANDI_MAKS = 4096
 PESAN_SANDI_PENDEK = "Sandi minimal 8 karakter."
 PESAN_SANDI_PANJANG = "Sandi maksimal 4096 karakter."
 PESAN_AKUN_BERUBAH = "Akun berubah saat pendaftaran. Silakan masuk lagi."
+EMAIL_ECHO_MAKS = 254
 
 
 @dataclass(frozen=True)
@@ -49,6 +60,7 @@ class _Isian:
 
     wa_echo: str = field(repr=False)
     wa: Optional[str] = field(repr=False)
+    email: str = field(repr=False)
     sandi: str = field(repr=False)
     nama_lengkap: str = field(repr=False)
     kelas_mentah: str
@@ -68,9 +80,15 @@ def _baca_isian(data) -> _Isian:
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
     return _Isian(
         wa_echo=registration_contact.echo_wa(data), wa=registration_contact.normalisasi_dari_form(data),
-        sandi=data["sandi"], nama_lengkap=data.get("nama_lengkap", "").strip(),
+        email=data.get("email", ""), sandi=data["sandi"], nama_lengkap=data.get("nama_lengkap", "").strip(),
         kelas_mentah=data.get("kelas_sekolah", ""), setuju=data.get("setuju") == "1",
         jalur_cek="jalur" in data)
+
+
+def _email_sah(teks: str) -> bool:
+    if not teks.strip():
+        return not WAJIB_SAAT_DAFTAR
+    return surel_ortu_alamat.normalisasi(teks) is not None
 
 
 def _periksa_isian(isian: _Isian, mode) -> tuple:
@@ -80,6 +98,8 @@ def _periksa_isian(isian: _Isian, mode) -> tuple:
     import registration_contact
     if isian.wa is None:
         return registration_contact.PESAN_WA_WAJIB, isian
+    if not _email_sah(isian.email):
+        return PESAN_EMAIL, isian
     if len(isian.sandi) < SANDI_MIN:
         return PESAN_SANDI_PENDEK, isian
     if len(isian.sandi) > SANDI_MAKS:
@@ -106,7 +126,8 @@ def _kirim_form(penangan, data, isian, pesan, token_form, status=200, **kunci):
     penangan._kirim(landing.halaman_daftar(
         pesan, galat=True, mode_ortu=True, token_form=token_form,
         nama_lengkap=isian.nama_lengkap if isian else "", kelas_sekolah=kelas,
-        wa=isian.wa_echo if isian else "", jalur_cek=bool(isian and isian.jalur_cek),
+        wa=isian.wa_echo if isian else "", email=isian.email[:EMAIL_ECHO_MAKS] if isian else "",
+        jalur_cek=bool(isian and isian.jalur_cek),
         tujuan=asal.tujuan, sumber=asal.sumber, **kunci), status)
 
 
@@ -160,15 +181,34 @@ def _catat_asal(data, id_akun: str) -> pantauan_asal.Asal:
     return asal
 
 
+def _catat_surel(id_akun: str, email: str, kunci_ip: str) -> None:
+    """Di luar saga. `hanya_baru`: kirim ulang token form tidak menggandakan konfirmasi atau menimpa alamat.
+
+    IP yang sudah mencapai batas laju tetap disimpan alamatnya, tetapi konfirmasi tidak diantrekan.
+    """
+    if not email.strip():
+        return
+    boleh = not laju_masuk.sedang_diblokir(RUANG_LAJU_SUREL, kunci_ip)
+    try:
+        hasil = surel_ortu_alamat.simpan(id_akun, email, time.time(), hanya_baru=True, kirim_konfirmasi=boleh)
+    except (GalatSurelOrtu, ValueError) as galat:
+        _log.warning("email orang tua saat daftar tidak tersimpan: %s", type(galat).__name__)
+        return
+    if hasil is not None and hasil.diantrekan:
+        laju_masuk.catat_gagal(RUANG_LAJU_SUREL, kunci_ip)  # hitungan konfirmasi per IP, bukan kegagalan
+
+
 def _tujuan_setelah_daftar(sumber: str) -> str:
     """Dari iklan dan Pixel hidup: halaman antara yang memberi tahu Meta; selain itu langsung ke PIN."""
     return RUTE_SELESAI_DAFTAR if meta_pixel.aktif_untuk(sumber) else TUJUAN_SETELAH_DAFTAR
 
 
 def _selesai(penangan, hasil, data, isian) -> None:
-    """Catat asal, terbitkan sesi, lalu 303 ke PIN atau halaman antara; sesi gagal (akun berubah) = 409 tanpa kuki."""
+    """Catat asal dan email, terbitkan sesi, lalu 303 ke PIN atau halaman antara; sesi gagal = 409 tanpa kuki."""
     import admin_http
     asal = _catat_asal(data, hasil.principal.id_akun)
+    _catat_surel(hasil.principal.id_akun, isian.email,
+                 ip_klien.ip_klien(penangan.headers, penangan.client_address))
     token = sessions.buat_dari_principal(hasil.principal)
     if token is None:
         _kirim_form(penangan, data, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)

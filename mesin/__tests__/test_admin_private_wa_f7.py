@@ -307,7 +307,7 @@ def test_baris_tanpa_nomor_dengan_url_tetap_perbaikan_tanpa_buat_tautan(siap, ad
     assert "Perbaiki nomor" in baris and "tab=orang_tua" in baris
 
 
-def test_templat_pesan_urut_mockup_kursi_di_akhir_dan_pil_ada_nanti(siap, admin, monkeypatch):
+def test_templat_pesan_urut_mockup_kursi_di_akhir_dan_pil_email(siap, admin, monkeypatch):
     _siapkan_antrean(monkeypatch, [])
     isi = minta_admin(siap, RUTE_TEMPLAT, admin)[1]
     urut = wa_http._urut_momen()
@@ -315,4 +315,5 @@ def test_templat_pesan_urut_mockup_kursi_di_akhir_dan_pil_ada_nanti(siap, admin,
     assert posisi == sorted(posisi)
     assert urut[:3] == [wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIHAN] and urut[-1] == wa_antrean.KURSI
     assert '<span class="admin-chip admin-chip-baik">ada</span>' in isi
-    assert '<span class="admin-chip admin-chip-netral">nanti</span>' in isi
+    assert '<span class="admin-chip admin-chip-netral">tidak</span>' in isi
+    assert ">nanti</span>" not in isi

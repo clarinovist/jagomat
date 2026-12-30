@@ -54,7 +54,7 @@ def _disclosure(merchant):
 def _bantuan():
     return ('<section class="kartu-st"><h2>Bantuan</h2>'
             '<p>Butuh bantuan pembayaran? Hubungi pengelola layanan lewat kanal yang '
-            'biasa kamu pakai. Aplikasi ini tidak menyimpan email. Nomor WhatsApp orang tua disimpan untuk penagihan dan dukungan. '
+            'biasa kamu pakai. Nomor WhatsApp dan email orang tua disimpan untuk penagihan, kabar layanan, dan dukungan. '
             'Nomor lain hanya tersimpan bila kamu menuliskannya sendiri di chat Pendamping. '
             'Rincian data ada di <a href="/kebijakan-privasi">Kebijakan Privasi</a>.</p>'
             '</section>')

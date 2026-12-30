@@ -1,4 +1,4 @@
-"""DB Panel Guru v2, jurnal guru, dan pantauan di backup operasional dan backup harian; data sintetis."""
+"""DB Panel Guru v2, jurnal guru, pantauan, dan email orang tua di backup operasional dan backup harian; data sintetis."""
 import importlib.util
 from pathlib import Path
 import sqlite3
@@ -19,6 +19,8 @@ import guru_status_jurnal
 import guru_status_jurnal_bentuk
 import pantauan_bentuk
 import pantauan_dasar
+import surel_ortu_bentuk
+import surel_ortu_dasar
 
 SCRIPT_HARIAN = Path(__file__).resolve().parents[2] / "scripts" / "backup_harian.py"
 _spec = importlib.util.spec_from_file_location("backup_harian_bentuk_uji", SCRIPT_HARIAN)
@@ -32,6 +34,7 @@ BENTUK = {
     'guru-kontak-jurnal.db': guru_kontak_jurnal_bentuk,
     'guru-status-jurnal.db': guru_status_jurnal_bentuk,
     'pantauan.db': pantauan_bentuk,
+    'surel-ortu.db': surel_ortu_bentuk,
 }
 LABEL = {
     'guru-honor.db': 'honor guru',
@@ -40,6 +43,7 @@ LABEL = {
     'guru-kontak-jurnal.db': 'jurnal kontak guru',
     'guru-status-jurnal.db': 'jurnal status guru',
     'pantauan.db': 'pantauan',
+    'surel-ortu.db': 'surel orang tua',
 }
 
 
@@ -55,6 +59,9 @@ def _buat_lewat_aplikasi(nama, path):
         guru_kontak_jurnal._buka_tulis(path).close()
     elif nama == 'pantauan.db':
         with pantauan_dasar.buka_tulis(path):
+            pass
+    elif nama == 'surel-ortu.db':
+        with surel_ortu_dasar.buka_tulis(path):
             pass
     else:
         kon = sqlite3.connect(path)

@@ -22,6 +22,7 @@ import ip_klien
 import kontak_akun
 import laju_masuk
 import sessions
+import surel_ortu_alamat
 
 RUTE_LANJUT_MULAI = "/cek-kemampuan/mulai"
 RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
@@ -219,14 +220,26 @@ def _pemegang_kontak(kon, principal) -> tuple:
     return tuple(students.id_akun_murid_banyak(kon, akun_ortu_store.anak_dari(kon, principal.id_akun)).values())
 
 
+def _catat_aktivitas_surel(principal) -> None:
+    """Retensi alamat email orang tua dihitung dari aktivitas; terpisah dari kontak dan fail-open."""
+    try:
+        if principal.peran != auth.PERAN_ORANG_TUA:
+            return
+        waktu = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+        surel_ortu_alamat.sentuh_aktivitas(principal.id_akun, waktu, timeout=TIMEOUT_AKTIVITAS_DETIK)
+    except Exception as galat:  # noqa: BLE001 - fail-open disengaja
+        _log.warning("Catat aktivitas email gagal: %s", type(galat).__name__)
+
+
 def catat_aktivitas(principal) -> None:
     """Majukan `aktivitas_terakhir` kontak akun yang baru login atau memulai mode anak (fail-open).
 
     Hanya akun yang sudah punya baris kontak yang ditulis, maksimal sekali per
     hari. Kegagalan apa pun (DB sibuk, berkas hilang, galat lain) tidak boleh
     menggagalkan login; hanya jenis galatnya yang dicatat, tanpa nomor atau
-    id_akun.
+    id_akun. Akun orang tua juga memajukan aktivitas alamat emailnya.
     """
+    _catat_aktivitas_surel(principal)
     try:
         uri = Path(database.BAWAAN).resolve().as_uri() + "?mode=rw"
         waktu = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")

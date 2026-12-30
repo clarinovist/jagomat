@@ -182,7 +182,7 @@ def test_masuk_punya_tautan_lupa_sandi(server):
 
 
 def test_lupa_sandi_200_dan_memuat_panduan(server):
-    """Halaman lupa sandi publik dan jujur: aplikasi tidak menyimpan email,
+    """Halaman lupa sandi publik dan jujur: sandi tidak pernah lewat email,
     jadi isinya panduan konkret — murid minta guru/orang tua menyetel sandi
     baru, orang tua menghubungi pengelola."""
     s, _ = server

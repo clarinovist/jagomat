@@ -14,6 +14,15 @@ class HasilPemeliharaan:
     draft_dihapus: int
 
 
+def _kirim_surel() -> None:
+    """Satu putaran email orang tua di thread sendiri; galat apa pun tidak menggagalkan pemeliharaan."""
+    try:
+        import surel_ortu_kirim
+        surel_ortu_kirim.jalankan_latar()
+    except Exception as galat:  # noqa: BLE001 - email tidak boleh menggagalkan pemeliharaan
+        print("Email orang tua tertunda: %s" % type(galat).__name__, file=sys.stderr)
+
+
 def jalankan(
     path_admin,
     path_transient,
@@ -28,6 +37,7 @@ def jalankan(
 
     Sapuan kontak WhatsApp (retensi + yatim) hanya berjalan bila `path_kontak_db` dan
     `path_auth_kontak` diberikan eksplisit (server); pemanggil lain tidak menyentuh DB aplikasi.
+    Putaran email orang tua dipicu di cabang yang sama.
     """
     audit = admin_store.purge_audit(
         path_admin, sekarang=sekarang, batas_baris=batas_audit
@@ -57,4 +67,5 @@ def jalankan(
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
             # Tanpa rincian galat: path/isi tidak ikut ke log.
             print("Sapuan kontak tertunda; akan dicoba pada putaran berikutnya.", file=sys.stderr)
+        _kirim_surel()
     return HasilPemeliharaan(audit, draft)

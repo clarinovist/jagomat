@@ -5,7 +5,7 @@ Tiap pasangan berisi teks lama dan penggantinya. Halaman memakai teks lama persi
 """
 
 # Satu teks, bukan pasangan: tidak bergantung pada akun orang tua maupun ID Meta Pixel (keputusan Pemilik 30 Des 2026).
-TANGGAL_KEBIJAKAN = "Diperbarui 30 Desember 2026 (Meta Pixel untuk pengunjung dari iklan). Termasuk Tryout TKA."
+TANGGAL_KEBIJAKAN = "Diperbarui 31 Desember 2026 (email orang tua untuk kabar layanan; Meta Pixel untuk pengunjung dari iklan). Termasuk Tryout TKA."
 PANTAUAN = {
     False: "",
     True: """<p>Untuk akun Ayah/Bunda, pilihan tujuan belajar, sumber tautan saat datang, dan tanggal anak mulai cek

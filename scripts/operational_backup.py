@@ -34,7 +34,7 @@ CORE = tuple(admin_backup.BERKAS_WAJIB.values())
 OPSIONAL = ('sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-pertemuan.db', 'guru-tautan.db',
             'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db',
             'guru-honor.db', 'guru-pengganti.db', 'guru-panel-v2.db', 'guru-kontak-jurnal.db', 'guru-status-jurnal.db',
-            'pantauan.db')
+            'pantauan.db', 'surel-ortu.db')
 DIR_OPSIONAL = 'opsional'
 KEYS_V1 = {'version', 'id', 'cutoff', 'revision', 'image', 'coherence', 'files', 'directories', 'excluded'}
 # Bundle sebelum K3 tahap 2 memuat salinan store riset di root; bundle baru tidak. Keduanya
@@ -226,7 +226,7 @@ def _version_and_tables(path):
     return version, tables
 
 
-# DB Panel Guru v2, jurnal guru, dan pantauan: nama berkas -> (modul bentuk konstanta saja, label galat).
+# DB Panel Guru v2, jurnal guru, pantauan, dan email orang tua: nama berkas -> (modul bentuk konstanta saja, label galat).
 _BENTUK_PANEL_GURU = {
     'guru-honor.db': ('guru_honor_bentuk', 'honor guru'),
     'guru-pengganti.db': ('guru_pengganti_bentuk', 'guru pengganti'),
@@ -234,6 +234,7 @@ _BENTUK_PANEL_GURU = {
     'guru-kontak-jurnal.db': ('guru_kontak_jurnal_bentuk', 'jurnal kontak guru'),
     'guru-status-jurnal.db': ('guru_status_jurnal_bentuk', 'jurnal status guru'),
     'pantauan.db': ('pantauan_bentuk', 'pantauan'),
+    'surel-ortu.db': ('surel_ortu_bentuk', 'surel orang tua'),
 }
 
 

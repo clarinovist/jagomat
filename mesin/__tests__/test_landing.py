@@ -119,7 +119,7 @@ def test_kebijakan_sebut_laporan_pihak_ketiga():
     """Keterbukaan jujur: variasi cerita mengirim teks soal ke layanan AI."""
     h = _html(halaman_kebijakan)
     assert "layanan AI" in h
-    assert "Diperbarui 30 Desember 2026" in h
+    assert "Diperbarui 31 Desember 2026" in h
     assert "<b>Bantu jelaskan dengan AI</b> di halaman orang tua hanya menyalin" in h
     assert "tidak mengirim apa pun ke layanan AI" in h
     assert "nama dan jawaban anak tidak ikut" in h
@@ -148,7 +148,7 @@ def test_kebijakan_video_menyebut_dua_penyedia_dan_tanggal_baru_di_kedua_keadaan
         assert "dimuat dari YouTube atau penyimpanan video Jagomat di Cloudflare setelah tombol itu ditekan" in bagian
         assert "penyedia yang dipakai" in bagian and "alamat IP" in bagian
         assert "tidak mengirim nama, jawaban, atau data belajar anak" in bagian
-        assert "Diperbarui 30 Desember 2026" in halaman
+        assert "Diperbarui 31 Desember 2026" in halaman
 
 
 def test_kebijakan_penghapusan_menunjuk_kontak():
@@ -186,10 +186,11 @@ def test_lupa_sandi_panduan_orang_tua():
 
 
 def test_lupa_sandi_jelaskan_tanpa_email():
-    """Aplikasi sengaja tanpa email — halaman ini harus menjelaskan itu
+    """Sandi tidak pernah lewat email — halaman ini harus menjelaskan itu
     apa adanya, bukan mengarang janji reset mandiri yang tidak ada."""
     h = _html(halaman_lupa_sandi)
-    assert "tidak menyimpan email" in h
+    assert "Sandi tidak pernah dikirim lewat email." in h and "tidak lewat email" in h
+    assert "tidak menyimpan email" not in h
 
 
 def test_lupa_sandi_murni_panduan_tanpa_form():

@@ -63,7 +63,7 @@ COPY_SUB_HERO = (
     "lalu menentukan satu langkah berikutnya."
 )
 COPY_CTA = "Cek anak saya, gratis"
-COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftarnya satu halaman, tanpa email."
+COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftarnya satu halaman."
 COPY_LANGKAH = (
     ("Daftarkan anak",
      "Isi nama dan kelas anak, buat nama login dan sandi untuk anak, lalu nomor WhatsApp Bunda. "

@@ -175,8 +175,9 @@ def test_beranda_memuat_kartu_anak_dan_hanya_tautan_yang_ada(server, keluarga):
     assert "Raka Sintetis" in isi and "Kelas 4" in isi and "Nadia Sintetis" in isi and "Kelas 2" in isi
     assert isi.count("Mulai belajar") == 2 and 'action="/keluar"' in isi
     assert isi.count("Hasil dan laporan") == 2 and f'href="/orang-tua/anak/{keluarga.siswa_id}"' in isi
+    tanpa_ajakan_email = isi.replace("Tagihan, masa paket, dan jadwal les.", "")  # kartu ajakan email, bukan tautan
     for belum_ada in ("Tagihan", "anak_"):
-        assert belum_ada not in isi
+        assert belum_ada not in tanpa_ajakan_email
 
 
 def daftarkan_kedua(server, keluarga) -> int:

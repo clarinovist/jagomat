@@ -2,10 +2,10 @@
 
 Renderer terpisah: `landing.halaman_daftar` memilihnya hanya saat `mode_ortu` benar, sehingga form lain tidak berubah
 byte-per-byte. Komponen dan kelas CSS dipakai ulang dari `daftar_anak_pages` dan `daftar_cek_pages`. Urutan: akun
-Ayah/Bunda (nomor WhatsApp, sandi), data anak (nama lengkap, kelas), tujuan belajar, persetujuan.
+Ayah/Bunda (nomor WhatsApp, email, sandi), data anak (nama lengkap, kelas), tujuan belajar, persetujuan.
 
-Semua nilai isian di-escape; sandi tidak pernah dikembalikan ke halaman. Nomor WhatsApp hanya muncul di atribut
-`value` input.
+Semua nilai isian di-escape; sandi tidak pernah dikembalikan ke halaman. Nomor WhatsApp dan email hanya muncul di
+atribut `value` input.
 """
 from __future__ import annotations
 
@@ -25,6 +25,9 @@ COPY_LEGENDA_TUJUAN = "Apa yang paling ingin dibantu?"
 PILIHAN_TUJUAN = (("nilai", "Nilai sekolah"), ("lomba", "Persiapan lomba"), ("kebiasaan", "Kebiasaan latihan"))
 COPY_WA = "Nomor WhatsApp"
 COPY_PETUNJUK_WA = "Untuk masuk dan menerima kabar hasil. Tidak tampil ke anak."
+COPY_EMAIL = "Email"
+COPY_PETUNJUK_EMAIL = "Untuk tagihan dan kabar les. Tidak tampil ke anak."
+EMAIL_PANJANG_MAKS = 254
 COPY_SANDI = "Buat sandi"
 COPY_PETUNJUK_SANDI = "Minimal 8 karakter."
 COPY_SETUJU = (
@@ -49,10 +52,12 @@ _PERSETUJUAN = (
 )
 
 
-def _bagian_akun(wa: str) -> str:
+def _bagian_akun(wa: str, email: str) -> str:
     return (
         bentuk._field("wa-daftar", COPY_WA, "wa", tipe="tel", nilai=wa, petunjuk=COPY_PETUNJUK_WA,
                       ekstra=' autocomplete="tel" inputmode="tel" maxlength="%d"' % kontak_akun.PANJANG_MASUKAN_MAKS)
+        + bentuk._field("email-daftar", COPY_EMAIL, "email", tipe="email", nilai=email, petunjuk=COPY_PETUNJUK_EMAIL,
+                        ekstra=' autocomplete="email" maxlength="%d"' % EMAIL_PANJANG_MAKS)
         + bentuk._field("sandi", COPY_SANDI, "sandi", tipe="password", petunjuk=COPY_PETUNJUK_SANDI,
                         ekstra=' autocomplete="new-password" minlength="8"')
     )
@@ -98,7 +103,7 @@ def _seksi(nomor: int, judul: str, id_judul: str, isi: str) -> str:
 def isi_daftar_ortu(
     *, kotak: str = "", deskripsi: str = "", token: str = "", nama_lengkap: str = "", kelas_sekolah=None,
     wa: str = "", jalur_cek: bool = False, nomor_terdaftar: bool = False, tujuan=None,
-    sumber: str = pantauan_asal.SUMBER_BAWAAN,
+    sumber: str = pantauan_asal.SUMBER_BAWAAN, email: str = "",
 ) -> str:
     """Isi `<main>` form daftar akun orang tua; pemanggil membungkus dengan kerangka publik.
 
@@ -115,7 +120,7 @@ def isi_daftar_ortu(
         f"{kotak}"
         f'<form class="masuk-form-st funnel-form-st" method="post" action="/daftar"{deskripsi}>'
         f"{token}{penanda}{_bidang_sumber(sumber)}"
-        f'{_seksi(1, COPY_SEKSI_AKUN, "judul-seksi-akun", _bagian_akun(wa))}'
+        f'{_seksi(1, COPY_SEKSI_AKUN, "judul-seksi-akun", _bagian_akun(wa, email))}'
         f'{_seksi(2, COPY_SEKSI_ANAK, "judul-seksi-anak", _bagian_anak(nama_lengkap, kelas_sekolah))}'
         f'{_seksi(3, COPY_SEKSI_TUJUAN, "judul-seksi-tujuan", _bagian_tujuan(tujuan))}'
         f"{_PERSETUJUAN}"

@@ -25,6 +25,8 @@ import akun_ortu_store as ortu
 import auth
 import database
 import students
+import surel_ortu_alamat
+from surel_ortu_dasar import GalatSurelOrtu
 
 _log = logging.getLogger(__name__)
 
@@ -195,12 +197,21 @@ def _ganti_nomor(penangan, principal) -> None:
     h._redirect(penangan, _alamat(t.siswa_id, "ortu-nomor"))
 
 
+def _hapus_surel(id_akun: str) -> None:
+    """Sesudah akun terhapus; gagal tidak membatalkan (sapuan yatim membereskan), hanya jenis galat yang dicatat."""
+    try:
+        surel_ortu_alamat.hapus(id_akun)
+    except (GalatSurelOrtu, ValueError) as galat:
+        _log.warning("alamat email orang tua belum terhapus: %s", type(galat).__name__)
+
+
 def _hapus(penangan, principal) -> None:
     """DB dulu (commit), baru akun di `sandi.json`; urutan ini yang membuat pengulangan selalu aman."""
     t, data = _terima(penangan, principal, "hapus")
     _ubah(lambda kon, kini: layanan.hapus_data(
         kon, t.id_akun, t.revisi, principal.id_akun, data["alasan"], kini))
     auth.hapus_akun_orang_tua(t.id_akun)
+    _hapus_surel(t.id_akun)
     h._redirect(penangan, _alamat(t.siswa_id, "ortu-hapus"))
 
 

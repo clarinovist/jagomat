@@ -19,7 +19,9 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. Enam belas sakelar lain
   dipensiunkan 15 Des 2026: fiturnya selalu hidup ([katalog sakelar](katalog-sakelar.md)). Berkas contoh soal Lomba
   ada di `/data` dan tidak ikut bundle cadangan.
-- **Belum dibangun:** notifikasi email lewat Resend (plan lokal 25 Nov); momen WhatsApp "Guru baru" untuk Mini Class
+- **Sudah di kode, belum dirilis:** email kabar layanan ke orang tua lewat Resend (plan lokal 31 Des); sebelum deploy
+  perbarui tool backup host, isi `RESEND_API_KEY`/`SUREL_PENGIRIM`, dan verifikasi domain pengirim.
+- **Belum dibangun:** momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.
 

@@ -73,6 +73,7 @@ def halaman_daftar(
     profil_parameter: str = "", jalur_cek: bool = False, wa: str = "",
     mode_anak: bool = False, nama_lengkap: str = "", mode_guru: bool = False,
     mode_ortu: bool = False, nomor_terdaftar: bool = False, tujuan=None, sumber: str = "langsung",
+    email: str = "",
 ) -> bytes:
     """Form pendaftaran mandiri pendamping (orang tua / guru / les).
 
@@ -83,8 +84,8 @@ def halaman_daftar(
     mode_anak = form akun anak (`daftar_anak_pages`; sakelar DAFTAR_AKUN_ANAK + lembaga antrean siap): nama
     login anak, sandi, nama lengkap, kelas, WA orang tua, persetujuan, PIN tirai. Tidak memakai analitik atau
     kesepakatan lama.
-    mode_ortu = form akun orang tua (`daftar_ortu_pages`; sakelar akun orang tua): nomor WhatsApp, sandi, nama
-    lengkap anak, kelas, persetujuan. `nomor_terdaftar` menampilkan penolakan dengan tautan masuk.
+    mode_ortu = form akun orang tua (`daftar_ortu_pages`; sakelar akun orang tua): nomor WhatsApp, email, sandi,
+    nama lengkap anak, kelas, persetujuan. `nomor_terdaftar` menampilkan penolakan dengan tautan masuk.
     """
     import learning_profile_ui
     from templates import tingkat_valid
@@ -131,7 +132,7 @@ def halaman_daftar(
         return _halaman_publik_stitch(f"Daftar — {T.NAMA_PRODUK}", daftar_ortu_pages.isi_daftar_ortu(
             kotak=kotak, deskripsi=deskripsi, token=token, nama_lengkap=nama_lengkap,
             kelas_sekolah=kelas_sekolah, wa=wa, jalur_cek=jalur_cek, nomor_terdaftar=nomor_terdaftar,
-            tujuan=tujuan, sumber=sumber,
+            tujuan=tujuan, sumber=sumber, email=email,
         ))
     if mode_anak:
         import daftar_anak_pages
@@ -288,6 +289,12 @@ Versi jagomat-2026-10-18-v2 · {teks.TANGGAL_KEBIJAKAN}</p>
 <li>Nama panggilan anak dan kelas sekolah opsional (kelas 1–6; akses awal
 berfokus pada pendampingan kelas 3–6).</li>
 {teks.NOMOR[akun_ortu]}
+<li>Alamat email orang tua, diisi saat mendaftar atau di halaman orang tua, dipakai untuk mengirim kabar layanan:
+tagihan, masa paket, dan jadwal les. Kabar baru dikirim setelah alamatnya dikonfirmasi dan bisa dihentikan kapan saja
+lewat tautan di setiap kabar atau di halaman orang tua. Alamat ini tidak tampil di akun anak dan tidak dipakai untuk
+iklan. Email dikirim lewat
+layanan Resend, yang memproses alamat dan isi email di luar Indonesia; isinya tidak memuat nama, nilai, atau jawaban
+anak. Alamat dihapus bersama akun orang tua, atau setelah 365 hari tanpa aktivitas.</li>
 <li>Hasil latihan: jawaban/cara anak, catatan tinjauan, diagnosis kerja
 (K/B/H/E/T/N), laporan, dan bukti belajar yang dikonfirmasi.</li>
 <li>Foto lembar jawaban — hanya jika pengguna sengaja mengunggahnya sebagai
@@ -375,7 +382,7 @@ pelacakan, atau analitik.</li>
 
 <h2>Data yang tidak dikumpulkan</h2>
 <ul>
-<li>Aplikasi tidak meminta email atau alamat. Nomor telepon lain hanya tersimpan bila
+<li>Aplikasi tidak meminta alamat rumah. Nomor telepon lain hanya tersimpan bila
 Anda menuliskannya sendiri di chat Pendamping.</li>
 <li>Tidak ada cookie pelacak atau analitik pihak ketiga selain Meta Pixel untuk pengunjung dari iklan;
 tidak pernah dipasang di halaman belajar anak.</li>
@@ -449,9 +456,9 @@ akan ditinjau setelah konfirmasi profesional.</p>
 def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False) -> bytes:
     """Panduan publik "Lupa sandi?" — murni teks, tanpa form apa pun.
 
-    Aplikasi ini SENGAJA tidak menyimpan email (nomor WhatsApp orang tua hanya untuk
-    penagihan/dukungan dan tidak dipakai reset), jadi reset mandiri via email mustahil: tidak ada jalur kirim-ulang sandi otomatis dan tidak
-    boleh diarang seolah ada. Sandi hanya bisa disetel ulang oleh manusia
+    Sandi SENGAJA tidak pernah dikirim lewat email (email orang tua hanya untuk kabar layanan; nomor WhatsApp hanya
+    untuk masuk, penagihan, dan dukungan), jadi reset mandiri via email tidak ada: tidak ada jalur kirim-ulang sandi
+    otomatis dan tidak boleh diarang seolah ada. Sandi hanya bisa disetel ulang oleh manusia
     yang tepat: admin Jagomat setelah mencocokkan nomor WhatsApp tercatat (anak/guru),
     Pemilik untuk sesama admin.
     Halaman ini menunjukkan jalurnya supaya yang terkunci tidak buntu di
@@ -472,7 +479,7 @@ def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False) -> bytes:
 <p class="publik-sub-st">Tidak apa-apa. Sandi bisa disetel ulang oleh admin Jagomat,
 tidak lewat email.</p>
 <div class="publik-isi-st">
-<p>Aplikasi ini tidak menyimpan email, jadi sandi tidak dikirim otomatis. Yang menyetel ulang
+<p>Sandi tidak pernah dikirim lewat email. Yang menyetel ulang
 selalu manusia, setelah mencocokkan dulu.</p>
 {teks.LUPA_SANDI[akun_ortu]}<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
 <h2 id="lupa-anak">Untuk akun anak</h2>
@@ -748,8 +755,8 @@ kemampuan global, atau janji prestasi kompetisi.</p></details>
 pendaftaran tidak mengaktifkan paket, masa coba, promo, atau pembayaran.</p></details>
 <details><summary>Bagaimana Jagomat memakai data dan AI?</summary>
 <p>Data belajar disimpan di penyimpanan aplikasi pada server pengelola. Tidak
-ada pelacak pihak ketiga selain Meta Pixel untuk pengunjung dari iklan Jagomat; pendaftaran tidak meminta email; pendaftaran akun anak meminta nomor
-WhatsApp orang tua. Fitur AI memakai layanan AI pihak ketiga hanya pada alur yang
+ada pelacak pihak ketiga selain Meta Pixel untuk pengunjung dari iklan Jagomat; pendaftaran meminta nomor
+WhatsApp dan email orang tua, dan keduanya tidak tampil ke anak. Fitur AI memakai layanan AI pihak ketiga hanya pada alur yang
 dijelaskan, hasilnya perlu pemeriksaan manusia, dan penggunaan foto memerlukan
 izin orang tua/wali. Pendamping memerlukan persetujuan terpisah. Rinciannya
 ada di <a href="/kebijakan-privasi">Kebijakan Privasi</a>.</p></details>

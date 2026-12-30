@@ -26,6 +26,7 @@ RUTE_MULAI = RUTE_ANAK + "/mulai"
 RUTE_LOGIN = RUTE_ANAK + "/login"
 RUTE_TAMBAH = "/orang-tua/anak/tambah"
 RUTE_SANDI = "/orang-tua/sandi"
+RUTE_EMAIL = "/orang-tua/email"
 RUTE_BAHAN_TKA = "/tka/bahan"
 
 # Tombol beranda anak dalam mode anak (layar 5); memakai gaya tautan garis yang sama dengan "Untuk Ayah/Bunda".
@@ -62,7 +63,9 @@ GAYA_AKUN_ORTU = f"""
   color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE}; text-decoration: none; }}
 button.aot-polos {{ width: 100%; border: 0; background: none; cursor: pointer; }}
 .aot-polos:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.aot-form {{ display: grid; }}
 .aot-dua {{ display: grid; grid-template-columns: 1fr 1fr; gap: {T.SP_3}; }}
+.aot-tiga {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; }}
 .aot-lipat > summary {{ min-height: {T.TARGET_SENTUH}; display: flex; align-items: center; justify-content: center;
   color: {T.AKSEN_TEAL_TUA}; font-weight: 700; cursor: pointer; }}
 """
@@ -183,16 +186,25 @@ def _kartu_tka() -> str:
             f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_BAHAN_TKA}">Bahan TKA kelas 6</a></section>')
 
 
-def halaman_beranda(anak: Sequence, url_dukungan: str = "", tka: bool = False) -> bytes:
+def _kartu_email(tombol: str) -> str:
+    """Ajakan mengisi atau mengonfirmasi email; sengaja tanpa alamat."""
+    return ('<section class="ortu-kartu-st"><h2>Terima kabar lewat email</h2><p>Tagihan, masa paket, dan jadwal les.</p>'
+            f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_EMAIL}">{_e(tombol)}</a></section>')
+
+
+def halaman_beranda(anak: Sequence, url_dukungan: str = "", tka: bool = False, ajakan_email: str = "") -> bytes:
     """Satu kartu per anak (`siswa_id`, `nama`, `kelas_sekolah`); hanya aksi yang rutenya sudah ada.
 
     `tka` menambah kartu ke bahan TKA; False = halaman sama persis seperti tanpa fitur itu.
+    `ajakan_email` = tulisan tombol kartu ajakan email; "" = tanpa kartu.
     """
     kartu = "".join(_kartu_anak(a.siswa_id, a.nama, a.kelas_sekolah) for a in anak) or _tanpa_anak(url_dukungan)
     isi = ("<h1>Siapa yang belajar hari ini?</h1>" + kartu + (_kartu_tka() if tka else "")
+           + (_kartu_email(ajakan_email) if ajakan_email else "")
            + f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_TAMBAH}">Tambah anak</a>'
-           + f'<div class="aot-dua"><a class="aot-polos" href="{RUTE_PIN}">Ganti PIN</a>'
-           + f'<a class="aot-polos" href="{RUTE_SANDI}">Ganti sandi</a></div>')
+           + f'<div class="aot-tiga"><a class="aot-polos" href="{RUTE_PIN}">Ganti PIN</a>'
+           + f'<a class="aot-polos" href="{RUTE_SANDI}">Ganti sandi</a>'
+           + f'<a class="aot-polos" href="{RUTE_EMAIL}">Email</a></div>')
     return _dokumen("Beranda Ayah/Bunda", isi, tombol_keluar())
 
 

@@ -98,7 +98,7 @@ def test_syarat_dan_lupa_sandi_menambah_bagian_tanpa_menghapus_yang_lama():
 def test_kebijakan_menjelaskan_hitungan_pantauan_di_dua_keadaan_akun():
     for halaman in (landing.halaman_kebijakan(), landing.halaman_kebijakan(akun_ortu=True)):
         isi = teks(halaman)
-        assert "Diperbarui 30 Desember 2026" in isi and "jagomat-2026-10-18-v2" in isi
+        assert "Diperbarui 31 Desember 2026" in isi and "jagomat-2026-10-18-v2" in isi
         assert "menghitung kunjungan kedua halaman itu per hari dan per sumber tautan" in isi
         assert "tidak memakai cookie dan tidak memuat alamat IP atau jenis perangkat" in isi
         assert "per materi, kelas, dan bulan, tanpa nama atau pengenal akun, tetap disimpan" in isi

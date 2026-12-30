@@ -13,6 +13,7 @@ Yang ditegakkan di lapisan rute:
 from __future__ import annotations
 
 import functools
+import logging
 import re
 import time
 import urllib.parse
@@ -32,9 +33,15 @@ import pantauan_asal
 import pin_orang_tua_store
 import sessions
 import support_settings
+import surel_ortu_alamat
 import tka_soal
 from support_pages import halaman_pesan, isi_isian_ditolak
+from surel_ortu_dasar import STATUS_BERHENTI, STATUS_MENUNGGU, GalatSurelOrtu
 
+_log = logging.getLogger(__name__)
+
+AJAKAN_ISI_EMAIL = "Isi email"
+AJAKAN_CEK_KONFIRMASI = "Cek konfirmasi"
 BATAS_TUBUH = 2048
 BATAS_KOLOM = 8
 RUANG_LAJU_GANTI_PIN = "pin-ortu:"  # satu keranjang tebakan sandi akun: ganti PIN, login anak, ganti sandi
@@ -157,6 +164,18 @@ def _bahan_tka_untuk(anak) -> bool:
     return any(a.kelas_sekolah == tka_soal.KELAS_TKA for a in anak) and tka_soal.terbuka()
 
 
+def _ajakan_email(id_akun: str) -> str:
+    """Tulisan tombol ajakan email; "" bila sudah aktif atau tidak terbaca (beranda tidak boleh ikut gagal)."""
+    try:
+        baris = surel_ortu_alamat.ambil(id_akun)
+    except (GalatSurelOrtu, ValueError) as galat:
+        _log.warning("status email orang tua tidak terbaca: %s", type(galat).__name__)
+        return ""
+    if baris is None or baris.status == STATUS_BERHENTI:
+        return AJAKAN_ISI_EMAIL
+    return AJAKAN_CEK_KONFIRMASI if baris.status == STATUS_MENUNGGU else ""
+
+
 def _get_beranda(penangan, principal) -> None:
     if not _ortu(principal):
         return _bukan_ortu_get(penangan, principal)
@@ -165,7 +184,8 @@ def _get_beranda(penangan, principal) -> None:
         anak = layanan.daftar_anak(kon, principal.id_akun) if ada_pin else ()
     if not ada_pin:
         return _alihkan(penangan, halaman.RUTE_PIN)
-    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan(), _bahan_tka_untuk(anak)))
+    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan(), _bahan_tka_untuk(anak),
+                                              _ajakan_email(principal.id_akun)))
 
 
 def _halaman_pin(principal, galat: str = "") -> bytes:

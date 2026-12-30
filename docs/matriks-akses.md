@@ -118,7 +118,11 @@ Catatan:
 
 - Kontak (WhatsApp, email) hanya untuk orang dewasa pembayar, terpisah dari data belajar, dan tidak pernah tampil di
   sisi murid. Kontak anak tidak disimpan.
-- Email orang tua boleh disimpan (keputusan 25 Nov 2026) tetapi fiturnya belum dibangun; janji publik "tanpa email"
-  berubah bersamaan rilis fiturnya.
+- **Email orang tua** (keputusan 25 Nov 2026, dibangun 31 Des 2026): disimpan di `surel-ortu.db`. `/orang-tua/email`
+  hanya untuk peran `orang_tua` lewat kuki (akun dari sesi; anonim 303 ke `/masuk`, mode anak ke layar PIN, peran lain
+  404). `/surel/{konfirmasi,berhenti}/<token>` tanpa login: token = izinnya, GET tanpa efek, token salah/kedaluwarsa
+  dijawab sama, `no-store`/`no-referrer`. POST `/surel/...` tanpa cek asal-sama (seperti `/mulai/`; peramban lama
+  mengirim `Origin: null`), batas tubuh tetap; POST `/orang-tua/email` tetap wajib lolos cek asal. Alamat tidak tampil di
+  akun anak, tautan `/ortu/`, halaman guru, URL, atau log. Kabar anak hanya dikirim bila akunnya masih wali saat kirim.
 - Kode murid `JM-XXX-XXX` bukan rahasia dan boleh tampil di halaman orang tua, Panel Guru, dan admin. **Kode anak**
   untuk penautan guru bersifat rahasia (lihat [glosarium](glosarium.md)).

@@ -383,7 +383,7 @@ PENYANGKALAN_LAMA = ("penyedia AI untuk fitur tersebut dan penyedia font tampila
                      "<li>Tidak ada cookie pelacak atau analitik pihak ketiga.</li>")
 KALIMAT_IKLAN = (
     "<h2>Iklan Jagomat</h2>",
-    "Diperbarui 30 Desember 2026 (Meta Pixel untuk pengunjung dari iklan).",
+    "Diperbarui 31 Desember 2026 (email orang tua untuk kabar layanan; Meta Pixel untuk pengunjung dari iklan).",
     "Selain penyedia AI untuk fitur tersebut, penyedia font tampilan, dan Meta seperti dijelaskan di bagian "
     '"Iklan Jagomat", tidak ada pihak ketiga untuk iklan, pelacakan, atau analitik.',
     "Tidak ada cookie pelacak atau analitik pihak ketiga selain Meta Pixel untuk pengunjung dari iklan; "

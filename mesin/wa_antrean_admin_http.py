@@ -65,7 +65,10 @@ URUTAN_TAMPIL_TEMPLAT = (wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIH
                          wa_antrean.BUKTI_TOLAK, wa_antrean.PAKET, wa_antrean.GANTI, wa_antrean.ULANG,
                          wa_antrean.TENGGAT, wa_antrean.GURU_BARU)
 PIL_WA_ADA = "ada"
-PIL_EMAIL_NANTI = "nanti"
+PIL_EMAIL_ADA, PIL_EMAIL_TIDAK = "ada", "tidak"
+# Momen yang juga dikirim lewat email (`surel_ortu_momen`). Teks email ada di `surel_ortu_teks` dan TIDAK ikut templat.
+MOMEN_EMAIL = frozenset((wa_antrean.CATATAN, wa_antrean.TAGIHAN, wa_antrean.BUKTI_SETUJU, wa_antrean.BUKTI_TOLAK,
+                         wa_antrean.PAKET, wa_antrean.GANTI, wa_antrean.GURU_BARU, wa_antrean.KELOMPOK))
 PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")
 PENANDA_NETRAL = ("{ke}",)  # penanda netral; {nama} dan {url} memakai chip teal
 KEPALA_TABEL_TEMPLAT = ("Momen", "WhatsApp", "Email", "Aksi")
@@ -244,13 +247,19 @@ def _baris_ubah_templat(momen: str, isi: str) -> str:
             % (_id_ubah_templat(momen), isi, ID_TABEL_TEMPLAT))
 
 
+def _chip_email(momen: str) -> str:
+    if momen in MOMEN_EMAIL:
+        return admin_pola.chip(PIL_EMAIL_ADA, "baik")
+    return admin_pola.chip(PIL_EMAIL_TIDAK, "netral")
+
+
 def _baris_templat(momen: str, teks: str, token) -> str:
-    """Satu momen: Momen (tebal), WhatsApp (pil ada), Email (pil nanti), Aksi (Ubah/Lihat); editor di baris terbuka."""
+    """Satu momen: Momen (tebal), WhatsApp (pil ada), Email (pil ada/tidak), Aksi (Ubah/Lihat); editor di baris terbuka."""
     label = "Ubah" if token is not None else "Lihat"
     baris = ('<tr><td data-l="Momen"><strong>%s</strong></td><td data-l="WhatsApp">%s</td>'
              '<td data-l="Email">%s</td><td data-l="Aksi">%s</td></tr>' % (
                  _e(wa_antrean.LABEL[momen]), admin_pola.chip(PIL_WA_ADA, "baik"),
-                 admin_pola.chip(PIL_EMAIL_NANTI, "netral"), _tautan_ubah_templat(momen, label)))
+                 _chip_email(momen), _tautan_ubah_templat(momen, label)))
     return baris + _baris_ubah_templat(momen, _isi_ubah_templat(teks, token))
 
 

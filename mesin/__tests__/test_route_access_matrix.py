@@ -95,6 +95,7 @@ _PROBE_GET = {
     "/orang-tua/selesai-daftar": "/orang-tua/selesai-daftar",
     "/orang-tua/kunci": "/orang-tua/kunci",
     "/orang-tua/sandi": "/orang-tua/sandi",
+    "/orang-tua/email": "/orang-tua/email",
     "/orang-tua/anak/tambah": "/orang-tua/anak/tambah",
     "/orang-tua/anak/": "/orang-tua/anak/1",
     "/murid": "/murid",
@@ -211,6 +212,7 @@ _PROBE_POST = {
     "/daftar": "/daftar",
     "/orang-tua/pin": "/orang-tua/pin",
     "/orang-tua/sandi": "/orang-tua/sandi",
+    "/orang-tua/email": "/orang-tua/email",
     "/orang-tua/anak/tambah": "/orang-tua/anak/tambah",
     "/orang-tua/anak/": "/orang-tua/anak/1/mulai",
     "/orang-tua/kunci": "/orang-tua/kunci",
@@ -360,9 +362,10 @@ def test_tabel_akses_punya_probe():
     assert urutan.index("/murid") < urutan.index("/sesi/")
     assert get["/murid"] == "murid" and get["/admin"] == "admin"
     # Akun orang tua: ditangani sebelum permukaan murid dan palang guru.
-    for rute in ("/orang-tua", "/orang-tua/pin", "/orang-tua/kunci", "/orang-tua/anak/"):
+    for rute in ("/orang-tua", "/orang-tua/pin", "/orang-tua/email", "/orang-tua/kunci", "/orang-tua/anak/"):
         assert get[rute] == "orang_tua" and urutan.index(rute) < urutan.index("/murid")
     assert post["/orang-tua/pin"] == post["/orang-tua/anak/"] == post["/orang-tua/kunci"] == "orang_tua"
+    assert post["/orang-tua/email"] == "orang_tua"
     # F3 halaman orang tua: exact, murid, tepat sesudah /murid (sebelum palang sandi guru `/sesi/`).
     assert get["/murid/orang-tua"] == "murid" and urutan.index("/murid/orang-tua") == urutan.index("/murid") + 1
     assert get["/murid/orang-tua/peta"] == "murid" and "/murid/orang-tua/peta" not in post

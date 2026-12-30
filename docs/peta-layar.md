@@ -75,6 +75,8 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
 | Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan` |
+| Email kabar layanan (isi, ganti, kirim ulang konfirmasi, berhenti); kartu ajakan di beranda | `/orang-tua/email` | `surel_ortu_http` → `surel_ortu_pages`, `surel_ortu_alamat`; belum rilis |
+| Konfirmasi dan berhenti dari tautan di email (publik, GET hanya tombol) | `/surel/konfirmasi/<token>`, `/surel/berhenti/<token>` | `surel_ortu_http`; belum rilis |
 | Selesai daftar dari iklan (hanya saat ID Pixel terisi dan akunnya tercatat dari iklan; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |
 | Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
 | Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |

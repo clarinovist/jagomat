@@ -31,6 +31,7 @@ WA = "0812-0000-0011"
 WA_NORMAL = "6281200000011"
 WA_LAIN = "0812-0000-0012"
 SANDI = "sandi-ortu-sintetis"
+EMAIL = "raka.ortu@contoh.test"
 NAMA_ANAK = "Raka Sintetis"
 TUJUAN = "/orang-tua/pin"
 
@@ -85,7 +86,8 @@ def _form(server, **tambahan):
     kode, isi, _ = server.minta("/daftar")
     assert kode == 200
     token = re.search(r'name="token_form" value="([^"]+)"', isi).group(1)
-    data = dict(wa=WA, sandi=SANDI, nama_lengkap=NAMA_ANAK, kelas_sekolah="4", setuju="1", token_form=token)
+    data = dict(wa=WA, email=EMAIL, sandi=SANDI, nama_lengkap=NAMA_ANAK, kelas_sekolah="4", setuju="1",
+                token_form=token)
     return {**data, **tambahan}
 
 
@@ -158,7 +160,7 @@ def test_sakelar_ortu_hidup_antrean_belum_siap_tetap_ditolak_jujur(server, monke
 def test_form_ortu_berisi_field_dan_urutan_sesuai_mockup(mode_ortu):
     kode, isi, _ = mode_ortu.minta("/daftar")
     assert kode == 200
-    for nama in ("wa", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form"):
+    for nama in ("wa", "email", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form"):
         assert 'name="%s"' % nama in isi, nama
     for nama in ("nama", "pin", "pin_ulang", "nama_anak", "jalur"):
         assert 'name="%s"' % nama not in isi, nama
@@ -395,7 +397,9 @@ def test_nomor_terdaftar_diblokir_setelah_lima_kali(mode_ortu):
     # Terblokir diperiksa sebelum layanan: nomor lain dari IP yang sama pun belum dilayani.
     assert _post(mode_ortu, _form(mode_ortu, wa=WA_LAIN))[0] == 429
     assert _jejak(mode_ortu) == sebelum
-    assert [nama for nama, _ip in laju_masuk._RIWAYAT] == [registration_ortu_http.KUNCI_LAJU_NOMOR]
+    # Kunci laju tetap: hitungan konfirmasi email (daftar pertama) dan percobaan nomor; nomor tidak pernah jadi kunci.
+    assert [nama for nama, _ip in laju_masuk._RIWAYAT] == [registration_ortu_http.RUANG_LAJU_SUREL,
+                                                           registration_ortu_http.KUNCI_LAJU_NOMOR]
 
 
 # --- mutation ------------------------------------------------------------------

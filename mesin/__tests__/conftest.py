@@ -95,6 +95,15 @@ def pantauan_sintetis(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def surel_ortu_sintetis(monkeypatch):
+    """Setiap test memakai DB email orang tua sendiri (belum ada) dan tanpa kunci Resend: tidak ada kiriman nyata."""
+    with tempfile.TemporaryDirectory(prefix="osn-surel-ortu-test-") as direktori:
+        monkeypatch.setenv("SUREL_ORTU_DB", str(Path(direktori) / "surel-ortu.db"))
+        monkeypatch.delenv("RESEND_API_KEY", raising=False)
+        yield
+
+
+@pytest.fixture(autouse=True)
 def jadwal_private_sintetis(monkeypatch):
     """Setiap test memakai DB jadwal private sendiri; tidak pernah /data."""
     with tempfile.TemporaryDirectory(prefix="osn-jadwal-private-test-") as direktori:

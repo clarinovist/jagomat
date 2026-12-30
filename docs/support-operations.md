@@ -54,6 +54,9 @@ Pesan WhatsApp hanya **memulai permintaan**, bukan menghapus data. `hapus_akun_g
 hanya menghapus login dan secara eksplisit mempertahankan data siswa/riwayat; fungsi
 itu tidak boleh dirangkai menjadi penghapusan keluarga.
 
+Penghapusan keluarga offline (`family_deletion`) tidak menyentuh `surel-ortu.db`; alamat email orang tuanya dibuang
+sapuan yatim sesudah tenggang 24 jam.
+
 Primitive domain `family_deletion` tersedia untuk rehearsal/cutover terkontrol.
 Primitive ini tidak menulis state live: ia memvalidasi preview, actor/revisi target,
 verifikasi independen, serta bundle coherent empat DB + `sandi.json`, lalu mengambil

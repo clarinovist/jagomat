@@ -37,6 +37,10 @@
   `kurikulum.db`, `cetakan.db`, `cetakan_ai.db`, `guru-pertemuan.db`, `guru-tautan.db`, `guru-tugas.db`, `guru-jadwal-tetap.db`, `jadwal-private.db`, `guru-catatan.db`, `tautan-ortu.db`, dan `pantauan.db` wajib `user_version` + `TABEL_SKEMA` modulnya
   (`kurikulum_override`, `cetakan_store`, `cetakan_ai_store`, `guru_pertemuan_bentuk`, `guru_tautan_bentuk`, `guru_tugas_bentuk`,
   `guru_jadwal_tetap_bentuk`, `jadwal_private_bentuk`, `guru_catatan_bentuk`, `tautan_ortu_bentuk`, `pantauan_bentuk`).
+  `surel-ortu.db` (alamat email orang tua dan antrean kirim; PII, dibuat saat tulis pertama) juga `OPSIONAL` di kedua
+  tool, divalidasi lewat `surel_ortu_bentuk`. Tool host cukup membawa `mesin/surel_ortu_bentuk.py` (konstanta saja,
+  TANPA impor); `/opt/osn/backup-tool` dan `/opt/osn/backup-harian/backup_harian.py` **wajib diperbarui SEBELUM deploy**
+  yang membawa email orang tua, karena tool host lama diam-diam tidak menyertakannya. Bundle tetap privat 0600.
   Folder `opsional/` selalu ada, boleh kosong. Bundle **v1 lama tetap valid** (tanpa
   `opsional/`). `admin_backup.BERKAS_WAJIB` dan bundle core tidak berubah. Tool host
   di `/opt/osn/backup-tool` perlu `mesin/feature_switch.py`, `kurikulum_override.py`, dan
@@ -190,7 +194,7 @@ Bukti lokal ignored: `docs/plan/backup-operation-retry-20261025/`.
   dengan galat sehingga jejaknya masuk log.
 - **Isi**: empat DB wajib (`latihan`, `admin-control`, `ai-control`, `pendamping`)
   + `sandi.json`, ditambah `sakelar.db`, `kurikulum.db`, `cetakan.db`,
-  `cetakan_ai.db`, `guru-pertemuan.db`, `guru-tautan.db`, `guru-tugas.db`, `guru-jadwal-tetap.db`, `jadwal-private.db`, `guru-catatan.db`, `tautan-ortu.db`, `guru-honor.db`, `guru-pengganti.db`, `guru-panel-v2.db`, `guru-kontak-jurnal.db`, `guru-status-jurnal.db`, `pantauan.db` bila ada (dibuat saat fiturnya pertama dipakai), serta `kelas-daftar.db`
+  `cetakan_ai.db`, `guru-pertemuan.db`, `guru-tautan.db`, `guru-tugas.db`, `guru-jadwal-tetap.db`, `jadwal-private.db`, `guru-catatan.db`, `tautan-ortu.db`, `guru-honor.db`, `guru-pengganti.db`, `guru-panel-v2.db`, `guru-kontak-jurnal.db`, `guru-status-jurnal.db`, `pantauan.db`, `surel-ortu.db` bila ada (dibuat saat fiturnya pertama dipakai), serta `kelas-daftar.db`
   (sumber `/var/lib/kelas-daftar/daftar.db`, pendaftaran `kelas.jagomat.id` milik service
   `kelas-daftar` di port 8731) yang disalin lewat backup API baca-saja. Salinan memakai SQLite backup API, dinormalkan `journal_mode=DELETE`,
   lolos `integrity_check`, dan hash-nya dicatat di `manifest.json` dengan
