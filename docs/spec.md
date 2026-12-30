@@ -70,8 +70,13 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   ganti PIN dan sandi. Anak yang sudah punya wali tidak bisa membuka halaman orang tua dan pembelian dari sesinya. Akun
   anak lama disambungkan admin setelah memastikan pemohon, tidak pernah otomatis dari nomor yang sama; login, riwayat,
   dan pembayaran anak tidak dipindah. Sakelar yang dimatikan lagi hanya menutup pendaftaran baru.
+- **Tryout TKA kelas 6** (keputusan Pemilik 30 Des 2026; tertutup sampai soal dan PDF lengkap): `/tka` dan tryout 1
+  tanpa daftar; tryout 2-3, ringkasan, dan panduan orang tua butuh akun. 30 soal, 75 menit. Jawaban hanya tersimpan di
+  peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
+  Saat tertutup semua `/tka*` berperilaku seperti halaman tidak ada dan halaman lain tidak berubah. Saat terbuka, orang
+  tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda.
 - **Meta Pixel** (mati sampai env `META_PIXEL_ID` berisi angka sah): hanya untuk pengunjung dari tautan iklan
-  (`?dari=iklan`). PageView di `/` dan `/cek-kemampuan` bagi yang belum masuk; CompleteRegistration di halaman antara
+  (`?dari=iklan`). PageView di `/`, `/cek-kemampuan`, dan `/tka` bagi yang belum masuk; CompleteRegistration di halaman antara
   `/orang-tua/selesai-daftar`. Tidak pernah di formulir daftar, halaman PIN, atau halaman anak; tanpa nama, nomor, kelas,
   atau id akun. Kebijakan Privasi sudah menjelaskannya (`/kebijakan-privasi`), hidup atau mati.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
@@ -81,7 +86,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
 - **Admin:** menu berkelompok (Hari ini, Pembayaran, Anak & orang tua, Guru, Harga & rekening,
   Lembaga, Konten, Kurikulum, Pengaturan layanan, Riwayat, Laporan). Daftar sakelar dan
   nilainya di [katalog sakelar](katalog-sakelar.md). Laporan memuat juga corong per keluarga akun orang tua (7 dan 30
-  hari, per sumber tautan dan tujuan) dan hasil Cek per materi; kunjungan halaman depan dan daftar dihitung per hari
+  hari, per sumber tautan dan tujuan) dan hasil Cek per materi; kunjungan halaman depan dan daftar, halaman TKA, serta tryout 1 dibuka dan selesai dihitung per hari
   tanpa cookie, IP, atau jenis perangkat, dan tidak tampil di sisi murid atau orang tua; siapa melihat apa di
   [matriks akses](matriks-akses.md). Ketersediaan guru menghitung izin, perubahan jadwal tetap dan sesi tanpa pengganti. ID event lomba dibuat dari nama dengan akhiran angka bila diperlukan.
 - Akses awal **nonkomersial**. Fondasi paket/pembayaran tidak berarti trial,

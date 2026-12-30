@@ -26,6 +26,7 @@ RUTE_MULAI = RUTE_ANAK + "/mulai"
 RUTE_LOGIN = RUTE_ANAK + "/login"
 RUTE_TAMBAH = "/orang-tua/anak/tambah"
 RUTE_SANDI = "/orang-tua/sandi"
+RUTE_BAHAN_TKA = "/tka/bahan"
 
 # Tombol beranda anak dalam mode anak (layar 5); memakai gaya tautan garis yang sama dengan "Untuk Ayah/Bunda".
 TOMBOL_PANGGIL = ('<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="%s">'
@@ -110,10 +111,14 @@ def galat_pin_salah(sisa: int) -> tuple:
     return ("PIN belum cocok", "Masih ada %d kesempatan sebelum PIN terkunci." % sisa)
 
 
-def halaman_pin_baru(nama_anak: Optional[str], galat: str = "") -> bytes:
-    """Buat PIN pertama. `nama_anak` hanya bila tepat satu anak; itu yang memunculkan tombol mulai."""
+def halaman_pin_baru(nama_anak: Optional[str], galat: str = "", tka: bool = False) -> bytes:
+    """Buat PIN pertama. `nama_anak` hanya bila tepat satu anak; itu yang memunculkan tombol mulai.
+
+    `tka` = tombol itu membuka bahan TKA, bukan cek anak.
+    """
     sebutan = nama_anak or "anak"
-    mulai = _tombol("Simpan, mulai cek " + nama_anak, atribut=' name="aksi" value="mulai"') if nama_anak else ""
+    label = "Simpan, buka bahan TKA" if tka else "Simpan, mulai cek " + sebutan
+    mulai = _tombol(label, atribut=' name="aksi" value="mulai"') if nama_anak else ""
     nanti = ('<button type="submit" class="aot-polos">Simpan, lihat beranda dulu</button>' if nama_anak
              else _tombol("Simpan, lihat beranda dulu"))
     isi = (
@@ -173,10 +178,18 @@ def _tanpa_anak(url_dukungan: str) -> str:
             f'{tautan}</section>')
 
 
-def halaman_beranda(anak: Sequence, url_dukungan: str = "") -> bytes:
-    """Satu kartu per anak (`siswa_id`, `nama`, `kelas_sekolah`); hanya aksi yang rutenya sudah ada."""
+def _kartu_tka() -> str:
+    return ('<section class="ortu-kartu-st">'
+            f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_BAHAN_TKA}">Bahan TKA kelas 6</a></section>')
+
+
+def halaman_beranda(anak: Sequence, url_dukungan: str = "", tka: bool = False) -> bytes:
+    """Satu kartu per anak (`siswa_id`, `nama`, `kelas_sekolah`); hanya aksi yang rutenya sudah ada.
+
+    `tka` menambah kartu ke bahan TKA; False = halaman sama persis seperti tanpa fitur itu.
+    """
     kartu = "".join(_kartu_anak(a.siswa_id, a.nama, a.kelas_sekolah) for a in anak) or _tanpa_anak(url_dukungan)
-    isi = ("<h1>Siapa yang belajar hari ini?</h1>" + kartu
+    isi = ("<h1>Siapa yang belajar hari ini?</h1>" + kartu + (_kartu_tka() if tka else "")
            + f'<a class="ortu-tombol-st ortu-tombol-garis-st" href="{RUTE_TAMBAH}">Tambah anak</a>'
            + f'<div class="aot-dua"><a class="aot-polos" href="{RUTE_PIN}">Ganti PIN</a>'
            + f'<a class="aot-polos" href="{RUTE_SANDI}">Ganti sandi</a></div>')

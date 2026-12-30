@@ -30,7 +30,7 @@ TIMEOUT_KUNCI_UJI_DETIK = 0.0
 
 TUJUAN_SAH = ("nilai", "lomba", "kebiasaan")
 SUMBER_SAH = ("langsung", "ig", "tiktok", "yt", "wa", "google", "guru", "lain", "iklan")
-HALAMAN_SAH = ("landing", "daftar")
+HALAMAN_SAH = ("landing", "daftar", "tka", "tka_tryout", "tka_selesai")
 KELAS_TAK_DIKETAHUI = 0
 KELAS_MAKS = 6
 PANJANG_MATERI_MAKS = 80
@@ -39,6 +39,8 @@ KOLOM_BERSUMBER = (
     ("asal_daftar", "id_akun, tujuan, sumber, dibuat"),
     ("kunjungan", "tanggal, halaman, sumber, jumlah"),
 )
+# Nilai yang harus sudah ada di CHECK tiap tabel itu; yang kurang berarti tabelnya usang.
+NILAI_WAJIB = {"asal_daftar": SUMBER_SAH, "kunjungan": SUMBER_SAH + HALAMAN_SAH}
 SELISIH_WIB = timedelta(hours=7)
 
 _PESAN_TULIS = "Pantauan tidak bisa ditulis."
@@ -164,11 +166,11 @@ def _sql_tabel(kon, nama: str) -> str:
 
 
 def _tabel_usang(kon) -> tuple:
-    """Nama tabel yang CHECK sumbernya belum memuat semua `SUMBER_SAH` (dibuat sebelum sumber baru ada)."""
+    """Nama tabel yang CHECK-nya belum memuat semua `NILAI_WAJIB` (dibuat sebelum sumber atau halaman baru ada)."""
     usang = []
     for nama, _kolom in KOLOM_BERSUMBER:
         sql = _sql_tabel(kon, nama)
-        if sql and any("'%s'" % sumber not in sql for sumber in SUMBER_SAH):
+        if sql and any("'%s'" % nilai not in sql for nilai in NILAI_WAJIB[nama]):
             usang.append(nama)
     return tuple(usang)
 
@@ -191,7 +193,7 @@ def _bangun_ulang(kon, nama: str) -> None:
 
 
 def _perluas_sumber(kon) -> None:
-    """Perluas CHECK sumber di tempat, semua atau tidak sama sekali. VERSI_SKEMA tidak berubah."""
+    """Perluas CHECK sumber dan halaman di tempat, semua atau tidak sama sekali. VERSI_SKEMA tidak berubah."""
     if not _tabel_usang(kon):
         return
     with transaksi(kon):

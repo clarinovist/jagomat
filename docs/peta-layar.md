@@ -21,6 +21,9 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Landing cek kemampuan gratis (`cek-kemampuan-live`) | `/`, `/cek-kemampuan` | `public_http`, `funnel_http` → `landing`, `funnel_landing_pages`, `funnel_pages` | `FUNNEL_AKTIF` | Live |
 | Contoh Peta Kemampuan | `/contoh-peta-kemampuan`, `…/lembar` | `funnel_http` → `peta_komponen`, `peta_contoh_data` | `FUNNEL_AKTIF` | Live |
 | Contoh Laporan Perkembangan | `/contoh-laporan-perkembangan` | `funnel_http` → `contoh_laporan_perkembangan` (renderer `laporan_perkembangan`, data sintetis, tanpa DB) | — | Live 3 Des |
+| Landing Tryout TKA kelas 6 | `/tka` | `tka_http` → `tka_landing_pages` | kelengkapan bahan (`tka_soal.terbuka()`); Pixel dari iklan | Belum dirilis |
+| Tryout TKA 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/tryout/<n>`, `/tka/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_soal` | idem | Belum dirilis |
+| Bahan TKA (perlu akun): ringkasan dan panduan PDF | `/tka/bahan`, `/tka/berkas/<kode>.pdf` | `tka_http` → `tka_bahan_pages`, `tka_bahan` | idem | Belum dirilis |
 | Anak mengerjakan cek lewat tautan | `/mulai/<token>` | `share_http` → `cek_anak_http`, `cek_anak_pages` | `FUNNEL_AKTIF` (jalur cek) | Live |
 | Masuk (Pintu Masuk layar 1: tautan daftar ikut sakelar, pesan sesudah keluar) | `/masuk`, `/masuk?keluar=1` | `auth_http` | tautan daftar: `DAFTAR_AKUN_ANAK` | Live; tampilan Pintu Masuk live 3 Des |
 | Daftar akun anak / guru | `/daftar`, `/daftar?peran=guru` | `registration_http`, `registration_anak_http` → `daftar_anak_pages`, `guru_daftar_pages`, `saran_nama_login` | `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU` | Live; tampilan Pintu Masuk live 3 Des |
@@ -71,7 +74,7 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | --- | --- | --- |
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
-| Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages` |
+| Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan` |
 | Selesai daftar dari iklan (hanya saat `META_PIXEL_ID` sah; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |
 | Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
 | Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |

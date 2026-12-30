@@ -26,6 +26,9 @@ HARI_RINCIAN = 30
 BATAS_ORDER = pemasukan.BATAS_PEMASUKAN
 PESAN_GALAT = "Data pantauan sedang tidak terbaca. Coba muat ulang sebentar lagi."
 _GALAT = (pantauan_dasar.GalatPantauan, sqlite3.Error, OSError, ValueError)
+# Kolom hitungan kunjungan di `BarisSumber` -> nilai `kunjungan.halaman`.
+KOLOM_KUNJUNGAN = (("landing", "landing"), ("daftar_halaman", "daftar"), ("tka", "tka"),
+                   ("tryout_mulai", "tka_tryout"), ("tryout_selesai", "tka_selesai"))
 # Hanya anak yang pernah tersambung; sambungan aktifnya disaring di `_wali`.
 _ANAK_ORTU = "siswa_id IN (SELECT siswa_id FROM wali_anak)"
 _SQL_WALI = "SELECT siswa_id, id_akun FROM wali_anak WHERE dicabut IS NULL"
@@ -64,6 +67,9 @@ class BarisSumber:
     kunci: Optional[str]
     landing: Optional[int]
     daftar_halaman: Optional[int]
+    tka: Optional[int]
+    tryout_mulai: Optional[int]
+    tryout_selesai: Optional[int]
     angka: Angka
 
 
@@ -175,10 +181,10 @@ def _per_sumber(rinci: list, kunjungan: dict, terbaca: bool) -> Tuple[BarisSumbe
     hasil = []
     for kunci in pantauan_dasar.SUMBER_SAH + (None,):
         anggota = [k for k in rinci if k.sumber == kunci]
-        landing, daftar = (None, None) if kunci is None else (
-            kunjungan.get(("landing", kunci), 0), kunjungan.get(("daftar", kunci), 0))
-        if anggota or landing or daftar:
-            hasil.append(BarisSumber(kunci, landing, daftar, _angka(anggota, terbaca)))
+        hitung = {kolom: None if kunci is None else kunjungan.get((halaman, kunci), 0)
+                  for kolom, halaman in KOLOM_KUNJUNGAN}
+        if anggota or any(hitung.values()):
+            hasil.append(BarisSumber(kunci=kunci, angka=_angka(anggota, terbaca), **hitung))
     return tuple(hasil)
 
 

@@ -51,6 +51,12 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 
 - Jurnal tetap mencatat satu topik utama. `guru_pertemuan_http` menyimpan hingga dua label tambahan sebagai baris terakhir materi bertanda «Topik tambahan · » agar pembaca laporan lama tetap berfungsi. Bila diisi, tersisa empat baris materi bebas.
 
+- Tryout TKA (30 Des 2026): `tka_soal` (bank soal, pemeriksaan, sakelar `terbuka()` = tiga modul data sah dan semua PDF
+  `aset/tka/`, atau env `TKA_PRATINJAU=1` untuk pratinjau dengan soal contoh `tka_contoh`). Soal asli ada di
+  `tka_data_<n>.py` hasil `scripts/tka_impor.py` dari lembar guru (ditolak bila kunci beda dengan jawaban guru). Rute di
+  `tka_http` (GET saja, sebelum palang guru; False = rute tak dikenal), tidak membaca data anak. Sakelarnya kelengkapan
+  bahan, bukan `feature_switch`, supaya soal contoh tidak bisa tayang tak sengaja; menutup lagi = hapus satu modul data.
+  Hitungan `tka*` memperluas CHECK `kunjungan.halaman` dengan mekanisme `_perluas_sumber`.
 - `panel_session.py` membatasi kuki khusus ke jalur admin atau guru. Layanan bersama lewat `/<peran>/ruang/…` dipetakan ke router asli dengan validasi peran, tanpa fallback ke sesi umum. Pintu umum tetap memakai `osn_sesi`.
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.
 

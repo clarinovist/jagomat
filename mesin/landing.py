@@ -301,6 +301,10 @@ memang merupakan bagian data belajar di penyimpanan belajar.</li>
 {teks.DATA_ANAK[akun_ortu]} sesi latihannya
 sendiri di halaman murid; tidak ada obrolan atau kontak antar-anak.</p>
 
+<h2>Tryout TKA</h2>
+<p>Jawaban tryout hanya tersimpan di peramban HP atau komputer yang dipakai mengerjakan, tidak dikirim ke Jagomat.
+Jawaban itu bisa dihapus lewat tombol <b>Ulangi dari awal</b>.</p>
+
 <h2>Video cara mengerjakan</h2>
 <p>Di beberapa jenis soal Latihan Lomba ada tombol <b>Tonton caranya</b>. Video baru dimuat dari
 YouTube atau penyimpanan video Jagomat di Cloudflare setelah tombol itu ditekan; sebelum itu halaman tidak menghubungi YouTube,
@@ -353,6 +357,8 @@ jenis peramban, cookie, alamat halaman, dan tanda bahwa pendaftaran berhasil, un
 sesuai kebijakan Meta. Jagomat tidak mengirim nama, nomor WhatsApp, kelas, jawaban, atau data belajar anak. Pixel tidak
 dipasang di formulir pendaftaran, halaman PIN, dan halaman belajar anak. Pengunjung yang tidak datang dari tautan iklan
 tidak dimuati Pixel.</p>
+<p>Halaman Tryout TKA (alamat /tka) juga dapat memuat Meta Pixel untuk pengunjung dari iklan yang belum masuk. Halaman
+tempat mengerjakan tryout, kunci jawabannya, dan bahan TKA tidak memuat Pixel.</p>
 
 <h2>Siapa yang bisa melihat</h2>
 <ul>
@@ -383,6 +389,8 @@ per hari dan per sumber tautan (misalnya Instagram atau WhatsApp). Hitungan ini 
 alamat IP atau jenis perangkat. Log teknis server web, yang terpisah, mencatat alamat IP, jenis peramban, dan halaman
 yang dibuka untuk keamanan, dan terhapus otomatis setelah sekitar 15 hari. Jumlah hasil Cek Kemampuan per materi, kelas, dan bulan, tanpa nama atau pengenal akun, tetap disimpan
 setelah bahan cek dihapus. Hitungan ini terpisah dari analitik opsional di bawah dan tidak dikirim ke pihak ketiga.</p>
+<p>Dengan cara yang sama, Jagomat juga menghitung kunjungan halaman TKA, berapa kali tryout 1 dibuka, dan berapa kali
+tryout 1 diselesaikan. Yang dihitung hanya jumlahnya, bukan jawabannya.</p>
 {teks.PANTAUAN[akun_ortu]}
 <h2>Kesepakatan awal dan sensor perbaikan</h2>
 <p>Pada pendaftaran atau kunjungan awal setelah perubahan kebijakan, Anda dapat menyetujui

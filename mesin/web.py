@@ -72,6 +72,8 @@ from topics import TOPIK_BAWAAN, daftar_topik
 # pertama di dispatcher. Permukaan yang statusnya ditentukan flag/langganan
 # (tautan bearer `/mulai/<token>`, `/langganan`) sengaja tidak dicatat: statusnya
 # bukan fungsi tingkat peran. Rute `/pendamping*` sudah dilepas (P10 Fase 4 tahap A).
+# `/tka*` (`tka_http`) juga tidak dicatat: statusnya fungsi kelengkapan bahan TKA; selama tertutup semuanya
+# berperilaku seperti rute tak dikenal.
 AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin", "admin"),  # `/admin` dan `/admin/...`: 404 untuk anonim & guru
     ("/admin/pesanan", "admin"),  # Fase 3c-4: daftar order admin; sudah tercakup prefix `/admin`
@@ -969,6 +971,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import funnel_http
         if funnel_http.tangani_get(self, jalur):
+            return
+        import tka_http  # Tryout TKA: publik sebagian; tertutup atau jalur asing = False (rute tak dikenal)
+        if tka_http.tangani_get(self, jalur):
             return
         import public_http
         if public_http.tangani_get(self, jalur):

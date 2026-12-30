@@ -75,8 +75,10 @@ def _tabel_corong(corong: baca.Corong) -> str:
 
 
 def _tabel_sumber(corong: baca.Corong) -> str:
-    kolom = (("Sumber", False), ("Kunjungan depan", True), ("Kunjungan daftar", True)) + _kolom_tahap()
-    baris = [[LABEL_SUMBER[b.kunci], _nilai(b.landing), _nilai(b.daftar_halaman)] + _tahap(b.angka)
+    kolom = ((("Sumber", False), ("Kunjungan depan", True), ("Kunjungan daftar", True), ("Halaman TKA", True),
+              ("Mulai tryout", True), ("Selesai tryout", True)) + _kolom_tahap())
+    baris = [[LABEL_SUMBER[b.kunci], _nilai(b.landing), _nilai(b.daftar_halaman), _nilai(b.tka),
+              _nilai(b.tryout_mulai), _nilai(b.tryout_selesai)] + _tahap(b.angka)
              for b in corong.per_sumber]
     return _tabel(JUDUL_SUMBER, kolom, baris, CATATAN_SUMBER)
 

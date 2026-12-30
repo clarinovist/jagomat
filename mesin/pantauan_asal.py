@@ -23,7 +23,7 @@ TIMEOUT_SIMPAN_DETIK = 1.0
 
 # Hanya jalur persis: sesudah jalur harus `?`, `#`, atau penutup kutip.
 _POLA_TAUTAN = re.compile(
-    rb'href="(/daftar|/cek-kemampuan|/paket-coba|/contoh-peta-kemampuan)(\?[^"#]*)?(#[^"]*)?"')
+    rb'href="(/daftar|/cek-kemampuan|/paket-coba|/contoh-peta-kemampuan|/tka|/tka/tryout/1)(\?[^"#]*)?(#[^"]*)?"')
 _POLA_SUDAH_ADA = re.compile(rb"(\?|&|&amp;)" + PARAMETER.encode("ascii") + rb"=")
 _SQL_SIMPAN = """INSERT INTO asal_daftar (id_akun, tujuan, sumber, dibuat) VALUES (?, ?, ?, ?)
     ON CONFLICT (id_akun) DO NOTHING"""

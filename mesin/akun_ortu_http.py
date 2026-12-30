@@ -31,6 +31,7 @@ import nama_akun
 import pin_orang_tua_store
 import sessions
 import support_settings
+import tka_soal
 from support_pages import halaman_pesan, isi_isian_ditolak
 
 BATAS_TUBUH = 2048
@@ -150,6 +151,11 @@ def _url_dukungan() -> str:
     return "" if dukungan is None else dukungan.whatsapp_url
 
 
+def _bahan_tka_untuk(anak) -> bool:
+    """Ada anak kelas 6 DAN halaman TKA sudah dibuka."""
+    return any(a.kelas_sekolah == tka_soal.KELAS_TKA for a in anak) and tka_soal.terbuka()
+
+
 def _get_beranda(penangan, principal) -> None:
     if not _ortu(principal):
         return _bukan_ortu_get(penangan, principal)
@@ -158,7 +164,7 @@ def _get_beranda(penangan, principal) -> None:
         anak = layanan.daftar_anak(kon, principal.id_akun) if ada_pin else ()
     if not ada_pin:
         return _alihkan(penangan, halaman.RUTE_PIN)
-    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan()))
+    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan(), _bahan_tka_untuk(anak)))
 
 
 def _halaman_pin(principal, galat: str = "") -> bytes:
@@ -168,7 +174,7 @@ def _halaman_pin(principal, galat: str = "") -> bytes:
             return halaman.halaman_ganti_pin(galat)
         anak = layanan.daftar_anak(kon, principal.id_akun)
     nama = akun_siap_pages.nama_sapaan(anak[0].nama) if len(anak) == 1 else None
-    return halaman.halaman_pin_baru(nama, galat)
+    return halaman.halaman_pin_baru(nama, galat, _bahan_tka_untuk(anak))
 
 
 def _get_pin(penangan, principal) -> None:
@@ -285,11 +291,17 @@ def _masuk_mode_anak(penangan, principal, token: str, tujuan: str = TUJUAN_MULAI
 
 
 def _mulai_satu_anak(penangan, principal) -> None:
-    """Sesudah PIN pertama: langsung mode anak bila tepat satu anak, selain itu ke beranda."""
+    """Sesudah PIN pertama: langsung mode anak bila tepat satu anak, selain itu ke beranda.
+
+    Bila TKA dibuka dan ada anak kelas 6: ke halaman bahan TKA, sesi tetap sesi orang tua.
+    """
     with database.buka() as kon:
         anak = layanan.daftar_anak(kon, principal.id_akun)
+        ke_bahan = _bahan_tka_untuk(anak)
         token = (layanan.mulai_mode_anak(kon, principal, penangan._ambil_token(), anak[0].siswa_id)
-                 if len(anak) == 1 else None)
+                 if len(anak) == 1 and not ke_bahan else None)
+    if ke_bahan:
+        return _alihkan(penangan, halaman.RUTE_BAHAN_TKA)
     if token is None:
         return _alihkan(penangan, halaman.RUTE_BERANDA)
     _masuk_mode_anak(penangan, principal, token)
