@@ -57,7 +57,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 
 - Tryout TKA (30 Des 2026): `tka_soal` (bank soal, pemeriksaan, sakelar `terbuka()` = tiga modul data sah dan semua PDF
   `aset/tka/`, atau env `TKA_PRATINJAU=1` untuk pratinjau dengan soal contoh `tka_contoh`). Soal asli ada di
-  `tka_data_<n>.py` hasil `scripts/tka_impor.py` dari lembar guru (ditolak bila kunci beda dengan jawaban guru). Rute di
+  `tka_data_<n>.py` hasil `scripts/tka_impor.py` dari lembar guru (ditolak bila kunci beda dengan jawaban guru). Gambar soal berupa SVG statis di
+  `tka_gambar` (registry) dan `tka_gambar_bentuk` (pembangun berskala). Rute di
   `tka_http` (GET saja, sebelum palang guru; False = rute tak dikenal), tidak membaca data anak. Sakelarnya kelengkapan
   bahan, bukan `feature_switch`, supaya soal contoh tidak bisa tayang tak sengaja; menutup lagi = hapus satu modul data.
   Hitungan `tka*` memperluas CHECK `kunjungan.halaman` dengan mekanisme `_perluas_sumber`.
