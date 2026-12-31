@@ -88,7 +88,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   tetap 30 soal dalam 75 menit. Jawaban hanya tersimpan di
   peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
   `/tka` berbicara ke orang tua: tombol utamanya daftar, disusul contoh hasil, contoh satu pembahasan, dan yang didapat gratis
-  (keputusan Pemilik 31 Des 2026). Kuis 5 soal untuk anak hanya tautan kecil dan tautan WhatsApp (`#kuis`): hasil dan cara
+  (keputusan Pemilik 31 Des 2026); tulisannya sedikit, contoh hasil dan pembahasannya bisa ditekan. Kuis 5 soal untuk anak hanya tautan kecil dan tautan WhatsApp (`#kuis`): hasil dan cara
   singkat langsung tampil, tanpa batas waktu, tidak disimpan dan tidak dihitung pantauan; soalnya berbeda dari soal tryout. Harga Mini Class hanya satu butir tanya jawab dari harga aktif admin.
   Saat tertutup semua `/tka*` berperilaku seperti halaman tidak ada dan halaman lain tidak berubah. Saat terbuka, orang
   tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda. Keluarga

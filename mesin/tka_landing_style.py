@@ -73,18 +73,17 @@ _DEPAN = f"""
 .tka-halaman .tka-atas a{{display:inline-flex;align-items:center;gap:{T.SP_2};min-height:{T.TARGET_SENTUH};min-width:{T.TARGET_SENTUH};color:{T.TEKS_JUDUL};font-weight:700;text-decoration:none}}
 .tka-halaman .tka-atas a.tka-merek{{font:800 {T.TKA_UKURAN_MEREK}/1.4 {T.FONT_HEADLINE};letter-spacing:-.04em}}
 .tka-halaman .tka-buka h1{{margin-top:10px}}
-.tka-halaman p.tka-sapa{{margin-top:10px;font-weight:500}}
+.tka-halaman p.tka-sapa{{margin-top:10px;font-weight:500;text-wrap:pretty}}
 .tka-panggung{{position:relative;margin-top:76px}}
 .tka-halaman .tka-panggung img.tka-maskot{{position:absolute;right:6px;top:-80px;width:100px;pointer-events:none;z-index:1}}
 .tka-halaman .tka-buka>.tka-tombol{{margin-top:20px}}
 .tka-halaman #tka-depan .tka-teks{{margin-top:8px;padding:12px 0;font-size:{T.TKA_UKURAN_RINCI};font-weight:600;letter-spacing:-.01em;line-height:1.4;text-wrap:balance}}
-.tka-batang div span:last-child{{flex:none}}
+.tka-baris span:last-child{{flex:none}}
 .tka-halaman #tka-depan .tka-buka .tka-teks,.tka-halaman .tka-buka noscript a{{color:{T.TEKS_JUDUL}}}
 .tka-halaman .tka-contoh h2{{font-size:22px}}
 .tka-halaman p.tka-nilai{{margin-top:8px;font-weight:600}}
 .tka-nilai b{{font:800 34px/1 {T.FONT_HEADLINE}}}
 .tka-halaman .tka-bahas{{margin-top:20px;border:1px solid {T.ANAK_BORDER}}}
-.tka-halaman .tka-bahas h3{{margin-top:18px}}
 .tka-banding{{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
 .tka-banding div{{border-radius:14px;padding:10px 14px;background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
 .tka-banding div.tka-belum{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
@@ -95,25 +94,37 @@ _DEPAN = f"""
 .tka-cara li:first-child{{border:0}}
 .tka-cara li:last-child b{{color:{T.AKSEN_TEAL_TUA}}}
 .tka-halaman .tka-dapat{{padding-top:0}}
-.tka-dapat ul{{list-style:none;margin:16px 0 24px;padding:0}}
-.tka-dapat li{{position:relative;padding:14px 0 14px 38px;border-top:1px solid {T.ANAK_BORDER}}}
-.tka-dapat li::before{{content:"✓";position:absolute;left:4px;top:12px;font-weight:800;font-size:{T.TKA_UKURAN_HITUNG};color:{T.AKSEN_TEAL_TUA}}}
-.tka-halaman .tka-dapat li p{{margin-top:2px;color:{T.TEKS_VARIAN}}}
-.tka-halaman p.tka-janji{{margin-top:14px;text-align:center;font-size:14px;font-weight:600}}
+.tka-dapat ul{{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 24px;padding:0}}
+.tka-dapat li{{border-radius:18px;padding:14px 8px;background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS};text-align:center;font-size:14px;font-weight:600;line-height:1.3}}
+.tka-dapat li b{{display:block;font:800 34px/1.1 {T.FONT_HEADLINE}}}
+.tka-halaman p.tka-label{{margin-top:8px;font-size:14px;font-weight:700}}
+.tka-halaman .tka-label+h1{{margin-top:4px}}
+.tka-halaman p.tka-lega{{margin-top:18px;text-align:center;font:800 {T.TKA_UKURAN_SUBJUDUL}/1.3 {T.FONT_HEADLINE}}}
+.tka-buka-cara{{margin-top:14px}}
+.tka-buka-cara summary{{list-style:none}}
+.tka-buka-cara summary::-webkit-details-marker{{display:none}}
+.tka-halaman .tka-buka-cara[open] summary.tka-tombol.tka-teal{{min-height:{T.TARGET_SENTUH};padding:0;justify-content:flex-start;background:none;box-shadow:none;color:{T.AKSEN_TEAL_TUA}}}
+.tka-buka-cara .tka-cara li,.tka-oh{{animation:tka-muncul .5s ease-out backwards}}
+.tka-buka-cara .tka-cara li:last-child{{animation-delay:.6s}}
+.tka-oh{{display:flex;align-items:center;gap:10px;margin-top:8px;animation-delay:1.3s;font:800 {T.TKA_UKURAN_SUBJUDUL}/1.3 {T.FONT_HEADLINE}}}
+.tka-halaman .tka-oh img{{width:84px;flex:none}}
+@keyframes tka-muncul{{from{{opacity:0;transform:translateY(10px)}}}}
 .tka-halaman a.tka-wa{{display:flex;align-items:center;justify-content:center;min-height:{T.TARGET_SENTUH};margin-top:4px;color:{T.TEKS_JUDUL};font-size:{T.TKA_UKURAN_RINCI};font-weight:600;text-align:center}}
 .tka-bag{{padding:40px {_SISI}}}
 .tka-halaman .tka-bag h2+p{{margin-top:10px}}
-.tka-batang{{margin-top:16px}}
-.tka-batang div{{display:flex;justify-content:space-between;gap:12px;font-weight:600}}
+.tka-halaman .tka-batang{{display:block;width:100%;margin:8px 0 0;padding:10px 12px 12px;border:2px solid {T.ANAK_BORDER};border-radius:16px;background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};font:600 16px/1.4 {T.FONT_BODY};text-align:left}}
+.tka-halaman .tka-batang[aria-pressed="true"]{{border-color:{T.AKSEN_TEAL_TUA};background:{T.ANAK_AKSEN_LATAR}}}
+.tka-baris{{display:flex;justify-content:space-between;gap:12px}}
 .tka-halaman svg.tka-rel{{display:block;width:100%;height:16px;border-radius:8px;background:{T.ANAK_NETRAL_LATAR};margin-top:6px}}
-.tka-rel rect{{fill:{T.AKSEN_TEAL_TUA}}}
+.tka-rel rect{{fill:{T.AKSEN_TEAL_TUA};transform-origin:left;animation:tka-isi .9s ease-out}}
+@keyframes tka-isi{{from{{transform:scaleX(0)}}}}
 .tka-rel.tka-dulu rect{{fill:{T.AKSEN_MURID_KORAL}}}
 .tka-saran{{margin-top:18px;border-radius:18px;background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS};padding:16px}}
 .tka-saran b{{display:block;font:800 {T.TKA_UKURAN_SOAL}/1.25 {T.FONT_HEADLINE};margin-top:2px}}
 .tka-toska{{background:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH}}}
 .tka-halaman .tka-toska p{{color:{T.TEKS_DI_TEAL}}}
 .tka-langkah{{list-style:none;margin:22px 0 0;padding:0;counter-reset:tka-l}}
-.tka-langkah li{{position:relative;counter-increment:tka-l;padding:0 0 24px 62px}}
+.tka-langkah li{{position:relative;counter-increment:tka-l;min-height:44px;padding:10px 0 32px 62px}}
 .tka-langkah li:last-child{{padding-bottom:0}}
 .tka-langkah li::before{{content:counter(tka-l);position:absolute;left:0;top:0;width:44px;height:44px;border-radius:{T.RADIUS_BULAT};background:{T.AKSEN_MURID_AMBER};color:{T.TEKS_JUDUL};display:grid;place-items:center;font:800 {T.TKA_UKURAN_SOAL}/1 {T.FONT_HEADLINE};z-index:1}}
 .tka-langkah li:not(:last-child)::after{{content:"";position:absolute;left:20px;top:44px;bottom:0;width:4px;background:{T.AKSEN_MURID_AMBER}}}

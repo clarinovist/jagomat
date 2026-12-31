@@ -250,3 +250,13 @@ satu('[data-tka-keluar]').click();assert.equal(layar(),'depan');
 @pytest.mark.parametrize("jangkar", ("", "#hasil", "#lain"))
 def test_jangkar_lain_tetap_di_halaman_depan(tmp_path, jangkar):
     _lolos(tmp_path, "assert.equal(layar(),'depan');assert.equal(riwayat.length,1);", jangkar=jangkar)
+
+
+def test_menekan_materi_menampilkan_bahannya(tmp_path):
+    _lolos(tmp_path, r"""
+const tampil=()=>semua('[data-tka-bahan]').filter(b=>!b.hidden).map(b=>b.atr['data-tka-bahan']).join(',');
+const ditekan=()=>semua('[data-tka-kelompok]').map(b=>b.atr['aria-pressed']);
+assert.equal(tampil(),'1');assert.deepEqual(ditekan(),['false','true','false']);
+semua('[data-tka-kelompok]')[2].click();
+assert.equal(tampil(),'2');assert.deepEqual(ditekan(),['false','false','true']);assert.equal(layar(),'depan');
+""")

@@ -186,6 +186,14 @@ SKRIP_TKA = """
 
   saatDitekan('[data-tka-pilih]', el =>
     pilih(Number(el.getAttribute('data-tka-pilih')), Number(el.getAttribute('data-nilai'))));
+  /* Contoh hasil di halaman depan: menekan materi menampilkan bahan ringkasannya. */
+  function lihatBahan(el) {
+    const n = el.getAttribute('data-tka-kelompok');
+    semua(halaman, '[data-tka-kelompok]').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
+    semua(halaman, '[data-tka-bahan]').forEach(b => { b.hidden = b.getAttribute('data-tka-bahan') !== n; });
+  }
+
+  saatDitekan('[data-tka-kelompok]', lihatBahan);
   saatDitekan('[data-tka-coba]', mulai);
   saatDitekan('[data-tka-ulang]', mulai);
   saatDitekan('[data-tka-periksa]', periksa);

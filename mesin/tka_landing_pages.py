@@ -40,20 +40,16 @@ MASKOT_MERAYAKAN = "/aset/maskot-merayakan-v3-240.png"
 MASKOT_MENYEMANGATI = "/aset/maskot-menyemangati-v4-240.png"
 MASKOT_MEDALI = "/aset/maskot-medali-v4-240.png"
 
-# Ilustrasi satu anak; sebaran 30 soal mengikuti tryout: (kelompok, benar, jumlah, didahulukan).
-CONTOH_HASIL = (("Bilangan", 9, 11, False), ("Geometri dan pengukuran", 9, 17, True), ("Data", 2, 2, False))
-
-TIGA_LANGKAH = (
-    ("Daftar gratis", "Satu akun Bunda untuk semua bahan TKA."),
-    ("Anak mengerjakan tryout", "30 soal, dicicil 3 bagian. Boleh beda hari."),
-    ("Latih yang masih sulit", "Dengan ringkasan materi dan dua tryout lagi."),
+# Ilustrasi satu anak; sebaran 30 soal mengikuti tryout: (kelompok, benar, jumlah, didahulukan, bahan ringkasannya).
+CONTOH_HASIL = (
+    ("Bilangan", 9, 11, False, "Pecahan dan persen"),
+    ("Geometri dan pengukuran", 9, 17, True, "Keliling, luas, satuan, volume"),
+    ("Data", 2, 2, False, "Membaca data"),
 )
 
-YANG_DIDAPAT = (
-    ("3 tryout Matematika", "Masing-masing 30 soal, dengan hasil per materi dan cara mengerjakannya."),
-    ("4 ringkasan materi", "Pecahan dan persen, keliling dan luas, satuan dan volume, membaca data."),
-    ("Panduan orang tua", "Untuk Bunda yang menemani anak belajar di rumah."),
-)
+TIGA_LANGKAH = ("Bunda daftar gratis", "Anak coba 10 soal dulu", "Latih yang masih sulit")
+
+YANG_DIDAPAT = (("3", "tryout"), ("4", "ringkasan"), ("1", "panduan Bunda"))
 
 TANGGAL = (
     ("Pendaftaran lewat sekolah", "6 Jan sampai 7 Feb"),
@@ -123,64 +119,74 @@ def _pembuka() -> str:
     """Layar pertama: ajakan untuk orang tua, disambung contoh hasil anak."""
     return f"""<section class="tka-buka" aria-labelledby="tka-judul">
 <div class="tka-atas"><a class="tka-merek" href="/">{brand.mark("topbar")}<span>{T.NAMA_PRODUK}</span></a><a href="/masuk">Masuk</a></div>
+<p class="tka-label">TKA Matematika kelas 6</p>
 <h1 id="tka-judul" tabindex="-1" data-tka-judul>“Bun, yang ini aku nggak ngerti.”</h1>
-<p class="tka-sapa">Lihat materi TKA Matematika mana yang perlu Bunda temani dulu, sebelum ujian April.</p>
+<p class="tka-sapa">Bunda ingin bantu, tapi bingung mulai dari mana. Di sini kelihatan.</p>
 {_tombol_daftar()}
-<p class="tka-janji">Dapat 3 tryout, 4 ringkasan materi, dan panduan orang tua.</p>
 {_tautan_kuis()}
 <div class="tka-panggung">{_maskot(MASKOT_MENUNJUK, "tka-maskot")}{_contoh_hasil()}</div>
 </section>"""
 
 
-def _batang_contoh(nama: str, benar: int, jumlah: int, dulu: bool) -> str:
+def _batang_contoh(urutan: int, nama: str, benar: int, jumlah: int, dulu: bool) -> str:
     kelas = "tka-rel tka-dulu" if dulu else "tka-rel"
     persen = round(benar / jumlah * 100)
     return (
-        f'<div class="tka-batang"><div><span>{_e(nama)}</span><span>{benar} dari {jumlah}</span></div>'
-        f'<svg class="{kelas}" aria-hidden="true"><rect width="{persen}%" height="100%" rx="8"/></svg></div>'
+        f'<button type="button" class="tka-batang" data-tka-kelompok="{urutan}" aria-pressed="{str(dulu).lower()}">'
+        f'<span class="tka-baris"><span>{_e(nama)}</span><span>{benar} dari {jumlah}</span></span>'
+        f'<svg class="{kelas}" aria-hidden="true"><rect width="{persen}%" height="100%" rx="8"/></svg></button>'
     )
 
 
+def _bahan_contoh(urutan: int, dulu: bool, bahan: str) -> str:
+    label = "Mulai dari sini" if dulu else "Ringkasannya sudah ada"
+    sembunyi = "" if dulu else " hidden"
+    return f'<div class="tka-saran" data-tka-bahan="{urutan}"{sembunyi}><span>{label}</span><b>{_e(bahan)}</b></div>'
+
+
 def _contoh_hasil() -> str:
-    batang = "".join(_batang_contoh(*k) for k in CONTOH_HASIL)
+    batang = "".join(_batang_contoh(n, *k[:4]) for n, k in enumerate(CONTOH_HASIL))
+    bahan = "".join(_bahan_contoh(n, k[3], k[4]) for n, k in enumerate(CONTOH_HASIL))
     benar, jumlah = (sum(k[n] for k in CONTOH_HASIL) for n in (1, 2))
-    dulu = next(nama for nama, _, _, didahulukan in CONTOH_HASIL if didahulukan)
     return f"""<div class="tka-kartu tka-contoh">
 <h2>Hasil yang Bunda lihat</h2>
 <p class="tka-nilai"><b>{benar}</b> dari {jumlah} soal tepat</p>
+<p class="tka-kecil">Contoh. Coba tekan materinya.</p>
 {batang}
-<div class="tka-saran"><span>Mulai dari sini</span><b>{_e(dulu)}</b></div>
-<p class="tka-kecil">Contoh ilustrasi, bukan hasil anak sungguhan.</p>
-</div>"""
+<div role="status">{bahan}</div>
+</div>
+<p class="tka-lega">Malam ini cukup satu materi dulu.</p>"""
 
 
 def _contoh_pembahasan() -> str:
+    """Bisa dibuka tanpa JS: langkah dan balasan judul ada di dalam `details`."""
     soal = tka_kuis.CONTOH
     langkah = "".join(f"<li><span>{_e(k)}</span><b>{_e(h)}</b></li>" for k, h in soal.langkah)
     return f"""<section class="tka-bag">
-<h2>Caranya singkat, tinggal dibaca bersama</h2>
-<p>Bunda tidak perlu menghitung ulang untuk menjelaskan ke anak.</p>
+<h2>Bunda tinggal buka caranya</h2>
 <div class="tka-kartu tka-bahas">
 <p class="tka-tanya">{_e(soal.tanya)}</p>
 <div class="tka-banding"><div class="tka-belum"><span>Jawaban anak</span><b>{_e(soal.opsi[tka_kuis.CONTOH_JAWABAN_ANAK])}</b></div>
 <div><span>Yang tepat</span><b>{_e(soal.opsi[soal.kunci[0]])}</b></div></div>
-<h3>Caranya</h3>
+<details class="tka-buka-cara"><summary class="tka-tombol tka-teal">Lihat caranya</summary>
 <ol class="tka-cara">{langkah}</ol>
+<div class="tka-oh">{_maskot(MASKOT_MERAYAKAN, "tka-oh-maskot", ' loading="lazy"')}<b>“Oh, gitu caranya, Bun.”</b></div>
+</details>
 </div>
 </section>"""
 
 
 def _yang_didapat() -> str:
-    butir = "".join(f"<li><h3>{_e(j)}</h3><p>{_e(t)}</p></li>" for j, t in YANG_DIDAPAT)
+    butir = "".join(f"<li><b>{_e(j)}</b><span>{_e(t)}</span></li>" for j, t in YANG_DIDAPAT)
     return f"""<section class="tka-bag tka-dapat">
-<h2>Yang Bunda dapat, gratis</h2>
+<h2>Semuanya gratis</h2>
 <ul>{butir}</ul>
 {_tombol_daftar()}
 </section>"""
 
 
 def _tiga_langkah() -> str:
-    butir = "".join(f"<li><h3>{_e(j)}</h3><p>{_e(t)}</p></li>" for j, t in TIGA_LANGKAH)
+    butir = "".join(f"<li><h3>{_e(j)}</h3></li>" for j in TIGA_LANGKAH)
     return f"""<section class="tka-bag tka-toska">
 <h2>Pelan-pelan sampai April</h2>
 <ol class="tka-langkah">{butir}</ol>

@@ -5,6 +5,7 @@ import ast
 import base64
 import hashlib
 import operator
+import html
 import re
 import urllib.parse
 from fractions import Fraction
@@ -53,7 +54,8 @@ def test_daftar_tombol_utama_dan_soal_kuis_tidak_tampil_di_depan():
     depan = _depan(_halaman())
     daftar = re.findall(r"<a [^>]*data-tka-daftar[^>]*>", depan)
     assert len(daftar) == 3 and all('class="tka-tombol" href="/daftar?untuk=tka"' in t for t in daftar)
-    assert re.findall(r'class="(tka-tombol[^"]*)"', depan) == ["tka-tombol"] * 3  # tidak ada tombol besar lain
+    assert re.findall(r'class="(tka-tombol[^"]*)"', depan) == [
+        "tka-tombol", "tka-tombol tka-teal", "tka-tombol", "tka-tombol"]  # koral hanya untuk daftar; teal = "Lihat caranya"
     kuis = re.findall(r"<button [^>]*data-tka-coba[^>]*>", depan)
     assert len(kuis) == 2 and all('class="tka-teks"' in t for t in kuis)
     assert depan.index("data-tka-daftar") < depan.index("data-tka-coba")
@@ -91,8 +93,9 @@ def test_tautan_lain_relatif():
 
 def test_urutan_bagian():
     badan = _badan(_halaman())
-    penanda = ("Bun, yang ini aku nggak ngerti.", "data-tka-daftar", "Mau anak coba dulu? 5 soal, tanpa daftar",
-               "Hasil yang Bunda lihat", "Mulai dari sini", "Jawaban anak", "Yang Bunda dapat, gratis",
+    penanda = ("TKA Matematika kelas 6", "Bun, yang ini aku nggak ngerti.", "bingung mulai dari mana", "data-tka-daftar",
+               "Mau anak coba dulu? 5 soal, tanpa daftar", "Hasil yang Bunda lihat", "Mulai dari sini",
+               "Malam ini cukup satu materi dulu.", "Lihat caranya", "Oh, gitu caranya, Bun.", "Semuanya gratis",
                "Pelan-pelan sampai April", "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "Kirim ke WhatsApp",
                'id="tka-kuis"', "Syarat Penggunaan", "Jagomat bukan penyelenggara TKA")
     letak = [badan.index(p) for p in penanda]
@@ -155,8 +158,15 @@ def test_contoh_hasil_memakai_sebaran_30_soal():
     assert "<b>20</b> dari 30 soal tepat" in depan
     for teks in ("9 dari 11", "9 dari 17", "2 dari 2"):
         assert f"<span>{teks}</span>" in depan
-    assert "<span>Mulai dari sini</span><b>Geometri dan pengukuran</b>" in depan
-    assert '<p class="tka-kecil">Contoh ilustrasi, bukan hasil anak sungguhan.</p>' in depan
+    assert "<span>Mulai dari sini</span><b>Keliling, luas, satuan, volume</b>" in depan
+    assert '<p class="tka-kecil">Contoh. Coba tekan materinya.</p>' in depan
+
+
+def test_halaman_depan_sedikit_tulisan():
+    """Permintaan Pemilik 31 Des 2026: pembaca tidak suka teks panjang. Jawaban tanya jawab tertutup tidak dihitung."""
+    terbuka = re.sub(r'<div class="tka-tanya-jawab">.*?</details></div>', " ", _depan(_halaman()), flags=re.S)
+    kata = re.findall(r"\w[\w.]*", html.unescape(re.sub(r"<[^>]+>", " ", terbuka)))
+    assert 100 < len(kata) <= 220, len(kata)
 
 
 def test_tanya_jawab_tertutup_dan_janji_data():
