@@ -19,8 +19,8 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. Enam belas sakelar lain
   dipensiunkan 15 Des 2026: fiturnya selalu hidup ([katalog sakelar](katalog-sakelar.md)). Berkas contoh soal Lomba
   ada di `/data` dan tidak ikut bundle cadangan.
-- **Sudah di kode, belum dirilis:** email "akun sudah jadi", lupa sandi akun orang tua lewat email, dan pantauan
-  `/admin/email` (plan lokal 31 Des). Kontrak skema tetap. Email kabar layanan sendiri live sejak 31 Des.
+- **Email orang tua dan TKA kelas 6:** live 31 Des 2026 (f28ea59c), termasuk lupa sandi lewat email, pantauan `/admin/email`,
+  dan tampilan baru TKA.
 - **Belum dibangun:** momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.

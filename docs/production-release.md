@@ -125,6 +125,13 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 20:39 WIB: f28ea59c** (`f28ea59cca1c482c6c46124fe39ad514b0fd0db2`, digest `sha256:0cd9c3ba…cf14`): rilis rutin menggantikan
+dc2f2643. Isi: tampilan baru TKA (halaman depan untuk orang tua, kuis 5 soal, tryout dicicil 3 bagian, 90 pembahasan langkah pendek), email
+"akun sudah jadi", lupa sandi akun orang tua lewat email, dan `/admin/email`. Kontrak skema tetap. Izin push dan deploy Pemilik 31 Des. CI push
+52973990133 dan dispatch 52973997368 hijau, recovery `sha256:810c8be7…6dfe`, backup online `20261231-203833`, `--terapkan` exit 0; container healthy,
+restart 0. Tes lokal terarah 2.782 lolos, 1 gagal yang juga gagal di dc2f2643 (`test_orang_tua_ditolak_di_permukaan_guru_admin_dan_murid` masih
+mengharapkan `/masuk`, aplikasi mengalihkan orang tua ke `/orang-tua`). Belum diuji: HP sungguhan dan pengiriman email lupa sandi di live.
+
 **Live 31 Des 2026 18:49 WIB: dc2f2643** (`dc2f2643b8a8a6acc67edd7308599d6c1f12c77e`, digest `sha256:6193a4f5…60c5`): rilis rutin menggantikan
 1e9e0dbf. Isi: tanggal pengumuman hasil TKA menjadi 10 Mei 2027 di /tka dan PDF panduan orang tua. Izin push dan deploy Pemilik 31 Des.
 CI push 52958807451 dan dispatch 52958815836 hijau, recovery `sha256:5bd570c1…051a`, backup online `20261231-184925`, `--terapkan` exit 0.
