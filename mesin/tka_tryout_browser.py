@@ -131,6 +131,7 @@ SKRIP_TRYOUT = """
   function hapusSimpanan() {
     try {
       window.localStorage.removeItem(akar.dataset.simpan);
+      window.localStorage.removeItem(akar.dataset.simpan + '_hasil');
     } catch (e) {
       tandaiTakTersimpan();
     }

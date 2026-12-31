@@ -71,6 +71,10 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Penanda asal `untuk=tka` diurus `tka_asal` (query dan kolom tersembunyi dari hasil tryout sampai PIN pertama, tanpa DB;
   nilai lain ditolak di POST). Supaya bertahan tanpa skema baru, daftar dari tryout juga mengirim kuki fungsional
   `jagomat_tka=1` yang hanya dibaca beranda orang tua dan form PIN untuk memilih tautan, bukan akses. Kartu beranda anak ada di `tka_kartu_anak` (CSS-nya hanya dimuat bila tampil).
+  Halaman bahan: `tka_bahan_pages` (markup), `tka_bahan_browser` (skrip, hash CSP di `web._kirim_privat`), `tka_bahan_style`. Layar
+  hasil tryout menulis ringkasan `<nama simpanan>_hasil` (jumlah tepat/keliru per kelompok dan materi saran, tanpa jawaban) di
+  `localStorage`; "Ulangi" ikut menghapusnya. Syarat server tawaran Mini Class di `tka_tawaran` (baca-saja, galat = tanpa tawaran),
+  tampilannya di `tka_tawaran_pages`. `tka_bahan.RINGKASAN_MATERI` hanya memuat materi yang benar-benar dibahas PDF-nya.
   Hitungan `tka*` memperluas CHECK `kunjungan.halaman` dengan mekanisme `_perluas_sumber`.
 - `panel_session.py` membatasi kuki khusus ke jalur admin atau guru. Layanan bersama lewat `/<peran>/ruang/…` dipetakan ke router asli dengan validasi peran, tanpa fallback ke sesi umum. Pintu umum tetap memakai `osn_sesi`.
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.

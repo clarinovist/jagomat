@@ -510,6 +510,10 @@ class Penangan(BaseHTTPRequestHandler):
         if SKRIP_BANTU_AI.encode() in isi:
             izin_skrip = izin_skrip.replace(
                 "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BANTU_AI)) + " ", 1)
+        from tka_bahan_browser import SKRIP_BAHAN
+        if SKRIP_BAHAN.encode() in isi:
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BAHAN)) + " ", 1)
         from lomba_video_pemutar import SKRIP_VIDEO
         if SKRIP_VIDEO.encode() in isi:
             izin_skrip = izin_skrip.replace(

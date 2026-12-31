@@ -17,6 +17,15 @@ RINGKASAN = (
     ("satuan-volume", "Satuan dan volume"),
     ("membaca-data", "Membaca data"),
 )
+# Materi soal -> ringkasan yang benar-benar membahasnya. Materi lain diarahkan ke pembahasan, bukan ke PDF yang meleset.
+RINGKASAN_MATERI = MappingProxyType({
+    "Hubungan pecahan, desimal, dan persen": "pecahan-persen",
+    "Keliling dan luas bangun datar": "keliling-luas",
+    "Volume kubus, balok, dan gabungannya": "satuan-volume",
+    "Volume benda dengan satuan baku": "satuan-volume",
+    "Mengambil informasi dan memakai data": "membaca-data",
+    "Penyajian data: gambar, piktogram, diagram batang, tabel": "membaca-data",
+})
 PANDUAN = ("panduan-orang-tua", "Panduan orang tua")
 BERKAS = MappingProxyType(dict(RINGKASAN + (PANDUAN,)))
 

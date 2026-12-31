@@ -199,6 +199,23 @@ FUNGSI_HASIL = """
       .concat(isiJawaban(i, status), [tombolLanjut(i)]));
   }
 
+  /* Ringkasan untuk halaman bahan (`tka_bahan_browser`), tetap di HP ini:
+     kelompok = [nama, tepat, keliru, jumlah soal]; saran = [kelompok, materi...] atau kosong. */
+  function simpanRingkas(status) {
+    const banyak = (nama, s) => butir.filter((b, i) => b.kelompok === nama && (!s || status[i] === s)).length;
+    const saran = saranMateri(butir, status, data.kelompok);
+    const ringkas = {
+      kelompok: data.kelompok.map(nama => [nama, banyak(nama, 'benar'), banyak(nama, 'keliru'), banyak(nama)])
+        .filter(b => b[3]),
+      saran: saran ? [saran.kelompok].concat(saran.materi.map(m => m.materi)) : []
+    };
+    try {
+      window.localStorage.setItem(akar.dataset.simpan + '_hasil', JSON.stringify(ringkas));
+    } catch (e) {
+      tandaiTakTersimpan();
+    }
+  }
+
   function tampilHasil() {
     const status = butir.map((_, i) => nilai(i));
     const meleset = status.filter(s => s !== 'benar').length;
@@ -209,6 +226,7 @@ FUNGSI_HASIL = """
     el('tka-bahas-judul').textContent = meleset ? 'Lihat ' + meleset + ' soal yang belum tepat' : 'Lihat caranya';
     ganti(el('tka-bahas-kisi'), status.map((s, i) => tombolHasil(i, s)));
     tutupKartu();
+    if (bisaSimpan) simpanRingkas(status);
     el('tka-ulangi-yakin').hidden = true;
     el('tka-ulangi').hidden = false;
     tampilkan('hasil');

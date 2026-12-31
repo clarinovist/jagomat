@@ -80,7 +80,7 @@ def test_halaman_memuat_tiga_tryout_ringkasan_dan_panduan():
 @pytest.mark.parametrize("peran,kembali", [
     ("orang_tua", "/orang-tua"), ("murid", "/"), ("guru", "/"), ("admin", "/")])
 def test_tautan_kembali_menurut_peran(peran, kembali):
-    assert '<a class="aot-polos" href="%s">Kembali</a>' % kembali in _halaman(peran)
+    assert '<a href="%s">Beranda</a>' % kembali in _halaman(peran)
 
 
 def test_bahan_belum_ada_hanya_terlihat_saat_pratinjau():

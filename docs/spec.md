@@ -100,6 +100,11 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   berurutan: nilai, materi yang didahulukan (kelompok dengan porsi keliru terbesar), grafik per kelompok, tombol daftar,
   lalu kotak nomor 1-30 yang membuka satu pembahasan. Pembahasan berupa langkah pendek dan hitungan, bukan paragraf. Tryout tidak
   terbuka di sesi orang tua: tombolnya memindahkan HP ke mode anak, dan kembali ke halaman Ayah/Bunda memakai PIN.
+  Halaman bahan menampilkan jalur tiga tryout dengan nilai dan hasil terakhir yang dibaca dari peramban HP itu; bila anaknya lebih
+  dari satu, nilai tidak dipasangkan ke nama. Tawaran Mini Class (disetujui Pemilik 31 Des 2026) hanya untuk orang tua dan hanya
+  bila dua tryout terakhir sama-sama keliru di atas 30% dan minimal 3 soal pada kelompok yang sama (soal kosong tidak dihitung),
+  `PAKET_BELAJAR` menyala, harga admin terbaca, dan belum ada anak yang punya paket aktif. Tombolnya WhatsApp admin tanpa data
+  anak; tidak menyebut kelas TKA dan tidak menjanjikan nilai.
 - **Meta Pixel** (mati sampai admin mengisi ID Pixel di Pengaturan layanan, `/admin/sakelar`; kosongkan untuk
   mematikan, tanpa rilis): hanya untuk pengunjung dari tautan iklan
   (`?dari=iklan`). PageView di `/`, `/cek-kemampuan`, dan `/tka` bagi yang belum masuk; CompleteRegistration di halaman antara

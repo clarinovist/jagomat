@@ -116,12 +116,15 @@ def _bahan(penangan) -> bool:
         return _alihkan(penangan, "/masuk")
     import akun_ortu_http
     import tka_bahan_pages
+    import tka_tawaran
 
+    anak = akun_ortu_http.anak_untuk_tryout(penangan)
     tersedia = frozenset(kode for kode in tka_bahan.BERKAS if tka_bahan.ada(kode))
     isi = tka_bahan_pages.halaman(
-        identitas[1], tersedia, tka_soal.pratinjau(), anak=akun_ortu_http.anak_untuk_tryout(penangan),
-        mode_anak=akun_ortu_http.mode_anak_aktif(penangan))
-    penangan._kirim_privat(isi, skrip_sandi=True)
+        identitas[1], tersedia, tka_soal.pratinjau(), anak=anak,
+        mode_anak=akun_ortu_http.mode_anak_aktif(penangan), tawaran=tka_tawaran.untuk(anak),
+        sidik={nomor: tka_soal.sidik(nomor) for nomor in tka_soal.NOMOR_TRYOUT})
+    penangan._kirim_privat(isi)
     return True
 
 

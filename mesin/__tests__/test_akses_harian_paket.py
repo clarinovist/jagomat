@@ -217,3 +217,22 @@ def test_les_tetap_menang_atas_paket(gate_nyala, kon_belajar, admin_db):
         kelas_kit.lunas(kon_admin, siswa, "mini")
         assert _status_order_terakhir(kon_admin, siswa, KINI_DALAM_JENDELA) == dasar.STATUS_AKTIF
     assert ah.akses(kon_belajar, siswa, KINI_DALAM_JENDELA) == ah.Akses(True, "les", None)
+
+
+def test_tawaran_tka_mengenali_paket_aktif(gate_nyala, kon_belajar, admin_db, monkeypatch):
+    """`tka_tawaran`: hanya paket lunas yang masih berlaku menahan tawaran; DB tak terbaca = dianggap sudah punya."""
+    from types import SimpleNamespace
+
+    import harian_waktu
+    import tka_tawaran
+
+    monkeypatch.setattr(harian_waktu, "kini_baku", lambda _epoch: KINI_DALAM_JENDELA)
+    lunas, belum = (SimpleNamespace(siswa_id=_anak(kon_belajar, "guru-luar")) for _ in range(2))
+    with js.buka(admin_db, tulis_data=True) as kon_admin:
+        kelas_kit.lunas(kon_admin, lunas.siswa_id, "mini")
+    assert tka_tawaran._ada_paket_aktif((belum,)) is False
+    assert tka_tawaran._ada_paket_aktif((belum, lunas)) is True
+    monkeypatch.setattr(harian_waktu, "kini_baku", lambda _epoch: "2027-12-31T00:00:00")
+    assert tka_tawaran._ada_paket_aktif((lunas,)) is False
+    monkeypatch.setattr(admin_store, "BAWAAN", admin_db.parent / "tidak-ada.db")
+    assert tka_tawaran._ada_paket_aktif((belum,)) is True
