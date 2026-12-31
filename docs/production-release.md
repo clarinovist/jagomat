@@ -125,6 +125,10 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 17:55 WIB: 4df9773d** (`4df9773d9763ce210fd39f0ae9e589e9fc6ae6a4`, digest `sha256:ca6faa44…5127`): rilis rutin menggantikan
+38333004. Isi: kalimat tryout TKA 2 nomor 13 dan tryout 3 nomor 5 diperjelas; angka, pilihan, dan kunci tetap. Izin push dan deploy
+Pemilik 31 Des. CI push 52951339000 dan dispatch 52951347091 hijau, recovery `sha256:9e6b6fa6…4aab`, backup online `20261231-175546`, `--terapkan` exit 0.
+
 **Live 31 Des 2026 16:16 WIB: 38333004** (`383330042b9802f10ac883f2c748b2d96cd63769`, digest `sha256:3ef8fe4c…4944`): rilis rutin menggantikan
 742d7287. Isi: pembahasan tryout TKA 3 nomor 11 dirinci per pernyataan. Izin push dan deploy Pemilik 31 Des. CI push 52937500572 dan
 dispatch 52937509218 hijau, recovery `sha256:d454e988…7e89`, backup online `20261231-161621`, `--terapkan` exit 0.
