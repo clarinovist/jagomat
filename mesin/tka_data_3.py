@@ -45,7 +45,7 @@ SOAL = (
     Soal(no=11, materi='Kelipatan, faktor, KPK, dan FPB', kelompok='Bilangan', bentuk='banyak',
          tanya='Klub wayang punya 42 batang bambu tipis dan 63 batang bambu tebal. Semua batang dibagi ke beberapa kotak. Setiap kotak mendapat jumlah batang tipis yang sama dan jumlah batang tebal yang sama. Pilih semua pernyataan yang benar.',
          opsi=('Jumlah kotak terbanyak adalah 21.', 'Jika ada 7 kotak, setiap kotak mendapat 6 batang tipis dan 9 batang tebal.', 'Batang bambu bisa dibagi rata ke 9 kotak.', 'KPK dari 42 dan 63 adalah 105.'), kunci=(0, 1),
-         bahas='FPB dari 42 dan 63 adalah 21. Untuk 7 kotak, 42 ÷ 7 = 6 dan 63 ÷ 7 = 9. Angka 42 tidak habis dibagi 9. KPK dari 42 dan 63 adalah 126.', gambar=''),
+         bahas='42 = 2 × 3 × 7 dan 63 = 3 × 3 × 7. FPB-nya 3 × 7 = 21, jadi pernyataan pertama benar. Untuk 7 kotak, 42 ÷ 7 = 6 batang tipis dan 63 ÷ 7 = 9 batang tebal, jadi pernyataan kedua benar. Angka 42 tidak habis dibagi 9, jadi pernyataan ketiga salah. KPK dari 42 dan 63 adalah 2 × 3 × 3 × 7 = 126, bukan 105, jadi pernyataan keempat salah.', gambar=''),
     Soal(no=12, materi='Bentuk segitiga, segiempat, segi banyak', kelompok='Geometri dan pengukuran', bentuk='bs',
          tanya='Pada motif kain ada tiga bangun. Bangun P adalah segitiga dengan panjang sisi 8 cm, 8 cm, dan 11 cm. Bangun Q adalah persegi panjang berukuran 8 cm × 11 cm. Bangun R adalah segi enam. Tentukan benar atau salah untuk setiap pernyataan.',
          opsi=('P adalah segitiga sama kaki.', 'Q adalah persegi karena keempat sudutnya siku-siku.', 'R memiliki dua sisi lebih banyak daripada Q.'), kunci=(0, 2),
