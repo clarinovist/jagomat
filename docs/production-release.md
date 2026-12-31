@@ -125,6 +125,12 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 18:45 WIB: 1e9e0dbf** (`1e9e0dbfd637db456ddd7dfc26693b95d367db68`, digest `sha256:54644635…6def`): rilis rutin menggantikan
+4df9773d. Isi: daftar dari tryout TKA diantar sampai bahan TKA (`untuk=tka`, kuki fungsional `jagomat_tka`), kartu "Tryout TKA" di beranda anak
+kelas 6, keterangan ragu-ragu, label "Belum lengkap", dan `manifest-src` di CSP privat. Kontrak skema dan sakelar tetap. Izin push dan deploy
+Pemilik 31 Des. CI push 52958106330 dan dispatch 52958104820 hijau, recovery `sha256:535b4278…134d`, backup online `20261231-184423`,
+`--terapkan` exit 0; container healthy, restart 0. Tes lokal terarah 643 lolos. Belum diuji: pendaftaran sungguhan di live dan HP sungguhan.
+
 **Live 31 Des 2026 17:55 WIB: 4df9773d** (`4df9773d9763ce210fd39f0ae9e589e9fc6ae6a4`, digest `sha256:ca6faa44…5127`): rilis rutin menggantikan
 38333004. Isi: kalimat tryout TKA 2 nomor 13 dan tryout 3 nomor 5 diperjelas; angka, pilihan, dan kunci tetap. Izin push dan deploy
 Pemilik 31 Des. CI push 52951339000 dan dispatch 52951347091 hijau, recovery `sha256:9e6b6fa6…4aab`, backup online `20261231-175546`, `--terapkan` exit 0.
