@@ -125,6 +125,14 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 15:25 WIB: 327af86c** (`327af86c4d8d44af053d9d7bf7baf56a2259f120`, digest `sha256:bfe9706c…bcd6`): rilis rutin menggantikan
+a16281e1. Isi: **tryout TKA kelas 6 terbuka untuk umum** (90 soal, 21 gambar, 5 PDF; terbuka otomatis karena bahan lengkap), dan tryout dari
+akun orang tua masuk lewat mode anak. Kontrak skema dan sakelar tetap. Izin push dan deploy Pemilik 31 Des. CI push 52930242480 dan
+dispatch 52930522929 hijau pada SHA yang sama (dispatch 52930250025 gagal karena galat sesaat GHCR saat mengirim image), recovery
+`sha256:84339489…0c03`, backup online `20261231-152527`, `rilis_rutin.py --terapkan` exit 0. Cek publik: `/tka` dan tryout 1 200, tryout 2
+ke `/daftar`, bahan dan PDF ke `/masuk`, HTML tryout tanpa kunci. Belum diuji: HP sungguhan, alur akun orang tua di live, soal yang diubah
+belum dikerjakan ulang oleh guru, tanggal jadwal TKA belum bersumber resmi. Menutup lagi: hapus satu modul `tka_data_<n>.py` atau PDF, lalu rilis.
+
 **Live 31 Des 2026 06:12 WIB: a16281e1** (`a16281e17ee06ffdf3df9e358f9e2f7da1892c83`, digest `sha256:7ec37975…3050`): rilis rutin menggantikan
 620bc216. Isi: email orang tua lewat Resend (wajib di `/daftar`, `/orang-tua/email`, konfirmasi dua langkah, tautan berhenti, kabar tagihan,
 masa paket, dan jadwal; TANPA sakelar, aktif sejak rilis) beserta kebijakan dan copy barunya, dan kartu Meta Pixel di `/admin/sakelar`
