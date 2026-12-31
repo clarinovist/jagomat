@@ -142,7 +142,8 @@ tertutup (`/tka*` dijawab sama dengan rute tak dikenal). Kontrak skema dan sakel
 pertama. Izin push dan deploy Pemilik 30 Des. CI push 52772084093 dan dispatch 52772083835 hijau pada SHA yang sama, recovery
 `sha256:2634b2ac…cacc4`, backup online `20261230-214308`, `rilis_rutin.py --terapkan` exit 0 (kandidat sehat, smoke publik lulus).
 Belum diuji: Pixel dengan Meta sungguhan, TKA di HP sungguhan. Sebelum Pixel dihidupkan: `/orang-tua/selesai-daftar` belum memeriksa
-bahwa pendaftarnya memang dari iklan. Sebelum TKA dibuka: `/tka/bahan` memakai sesi orang tua, belum mode anak.
+bahwa pendaftarnya memang dari iklan. Sebelum TKA dibuka: `/tka/bahan` memakai sesi orang tua, belum mode anak
+(diperbaiki di source 31 Des 2026, belum dirilis).
 
 **Live 30 Des 2026 12:04 WIB: db005fa9** (`db005fa9093f1bd43e44695dc35eec7d0ed810d7`, digest `sha256:4bfa4f28…267f`): rilis rutin menggantikan
 6ab9b2f8. Temuan daftar uji Mutia 30 Des: tautan WhatsApp admin (atur jadwal, kartu tagihan, akun orang tua) membawa pesan siap kirim,

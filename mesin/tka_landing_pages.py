@@ -96,7 +96,7 @@ AGENDA = (
      "Kerjakan tryout 2, lalu lihat apakah materi yang dilatih sudah lebih lancar."),
     ("5 sampai 8 April", "Ujian TKA",
      "Tryout 3 selesai di bulan Maret. Pekan ujian cukup mengulang ringkasan dan tidur cukup."),
-    ("14 Mei", "Pengumuman hasil",
+    ("Mei 2027", "Pengumuman hasil",
      "Hasilnya bisa menjadi salah satu pertimbangan jalur prestasi masuk SMP. Aturannya mengikuti daerah."),
 )
 

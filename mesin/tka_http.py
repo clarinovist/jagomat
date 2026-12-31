@@ -1,10 +1,12 @@
 """Rute GET Tryout TKA kelas 6: `/tka`, tryout, kunci, halaman bahan, dan berkas PDF.
 
 Dipanggil sebelum palang guru. Selama `tka_soal.terbuka()` False, atau untuk jalur yang tidak dikenal, mengembalikan
-False sehingga responsnya sama persis dengan rute tak dikenal. Tidak ada POST, dan tidak membaca data anak.
+False sehingga responsnya sama persis dengan rute tak dikenal. Tidak ada POST. Satu-satunya data keluarga ialah nama
+anak milik orang tua itu sendiri di halaman bahan, dibaca oleh `akun_ortu_http`.
 Jawaban anak tidak pernah dikirim ke server; kunci hanya lewat `/tka/kunci/<n>`.
 
-Akses: `/tka` dan tryout 1 publik; tryout 2-3, bahan, dan berkas butuh identitas (peran apa pun).
+Akses: `/tka` dan tryout 1 publik; tryout 2-3, bahan, dan berkas butuh identitas (peran apa pun). Sesi orang tua tidak
+pernah menampilkan tryout: dialihkan ke bahan, lalu masuk mode anak lewat `akun_ortu_http`.
 Meta Pixel hanya di `/tka` (lewat `funnel_http`, untuk anonim dari `?dari=iklan`).
 """
 from __future__ import annotations
@@ -14,6 +16,7 @@ import re
 import urllib.parse
 from typing import Optional
 
+import auth
 import funnel_http
 import pantauan_asal
 import pantauan_kunjungan
@@ -21,6 +24,7 @@ import tka_bahan
 import tka_soal
 
 JALUR = "/tka"
+JALUR_BAHAN = "/tka/bahan"
 HALAMAN_LANDING = "tka"
 HALAMAN_TRYOUT = "tka_tryout"
 HALAMAN_SELESAI = "tka_selesai"
@@ -33,6 +37,11 @@ _POLA_BERKAS = re.compile(r"/tka/berkas/([a-z-]+)\.pdf")
 
 def _anonim(penangan) -> bool:
     return penangan._identitas() is None
+
+
+def _orang_tua(penangan) -> bool:
+    identitas = penangan._identitas()
+    return identitas is not None and identitas[1] == auth.PERAN_ORANG_TUA
 
 
 def _alihkan(penangan, tujuan: str) -> bool:
@@ -71,6 +80,8 @@ def _landing(penangan) -> bool:
 def _tryout(penangan, nomor: int) -> bool:
     if nomor != TRYOUT_PUBLIK and _anonim(penangan):
         return _ke_daftar(penangan)
+    if _orang_tua(penangan):  # anak tidak boleh memegang HP dengan sesi orang tua: pilih anak dulu, lalu mode anak
+        return _alihkan(penangan, JALUR_BAHAN)
     import tka_tryout_pages
 
     isi = tka_tryout_pages.halaman(
@@ -102,10 +113,14 @@ def _bahan(penangan) -> bool:
     identitas = penangan._identitas()
     if identitas is None:
         return _alihkan(penangan, "/masuk")
+    import akun_ortu_http
     import tka_bahan_pages
 
     tersedia = frozenset(kode for kode in tka_bahan.BERKAS if tka_bahan.ada(kode))
-    penangan._kirim_privat(tka_bahan_pages.halaman(identitas[1], tersedia, tka_soal.pratinjau()), skrip_sandi=True)
+    isi = tka_bahan_pages.halaman(
+        identitas[1], tersedia, tka_soal.pratinjau(), anak=akun_ortu_http.anak_untuk_tryout(penangan),
+        mode_anak=akun_ortu_http.mode_anak_aktif(penangan))
+    penangan._kirim_privat(isi, skrip_sandi=True)
     return True
 
 
@@ -125,7 +140,7 @@ def _berkas(penangan, kode: str) -> bool:
     ))
 
 
-_RUTE_TETAP = {JALUR: _landing, "/tka/bahan": _bahan}
+_RUTE_TETAP = {JALUR: _landing, JALUR_BAHAN: _bahan}
 _RUTE_POLA = (
     (_POLA_TRYOUT, _tryout, int),
     (_POLA_KUNCI, _kunci, int),

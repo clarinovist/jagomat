@@ -34,6 +34,7 @@ import pin_orang_tua_store
 import sessions
 import support_settings
 import surel_ortu_alamat
+import tka_bahan_pages
 import tka_soal
 from support_pages import halaman_pesan, isi_isian_ditolak
 from surel_ortu_dasar import STATUS_BERHENTI, STATUS_MENUNGGU, GalatSurelOrtu
@@ -162,6 +163,19 @@ def _url_dukungan() -> str:
 def _bahan_tka_untuk(anak) -> bool:
     """Ada anak kelas 6 DAN halaman TKA sudah dibuka."""
     return any(a.kelas_sekolah == tka_soal.KELAS_TKA for a in anak) and tka_soal.terbuka()
+
+
+def anak_untuk_tryout(penangan) -> tuple:
+    """Anak milik orang tua yang sedang masuk, untuk tombol tryout TKA: yang kelas 6, atau semua bila tidak ada.
+
+    `()` untuk peran lain. Hanya memilih tombol; kepemilikan diperiksa lagi oleh `_post_mulai`.
+    """
+    principal = penangan._principal()
+    if principal is None or not _ortu(principal):
+        return ()
+    with database.buka() as kon:
+        anak = layanan.daftar_anak(kon, principal.id_akun)
+    return tuple(a for a in anak if a.kelas_sekolah == tka_soal.KELAS_TKA) or anak
 
 
 def _ajakan_email(id_akun: str) -> str:
@@ -363,6 +377,8 @@ def _tujuan_mulai(data: Optional[dict]) -> Optional[str]:
         return TUJUAN_MULAI
     if data is None or set(data) != {"ke"}:
         return None
+    if data["ke"] in tka_bahan_pages.TUJUAN_TRYOUT:
+        return tka_bahan_pages.TUJUAN_TRYOUT[data["ke"]] if tka_soal.terbuka() else None
     return akun_ortu_ruang.TUJUAN_ANAK.get(data["ke"])
 
 

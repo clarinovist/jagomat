@@ -26,7 +26,8 @@ import tka_soal
 from akun_ortu_kit import PIN, daftarkan, pasang_pin
 from harian_mutasi_kit import uji_mutasi
 from pixel_kit import PIXEL, pasang_pixel
-from test_akun_ortu_http import _identitas, daftarkan_kedua, keluarga, minta, server, token_ortu  # noqa: F401
+from test_akun_ortu_http import (  # noqa: F401
+    RUTE_MULAI, WA_LAIN, _identitas, daftarkan_kedua, keadaan, keluarga, kuki_baru, minta, server, token_ortu)
 from test_pantauan_kunjungan import PERAMBAN, _kunjungan, _tunggu
 from test_tka_soal import PDF, buka_tka, pasang_pdf, tutup_tka
 
@@ -38,10 +39,11 @@ JALUR = ("/tka", "/tka/tryout/1", "/tka/tryout/2", "/tka/tryout/3", "/tka/kunci/
          "/tka/bahan", BERKAS)
 ASING = ("/tka/tryout", "/tka/tryout/0", "/tka/tryout/4", "/tka/tryout/1/x", "/tka/kunci/4", "/tka/apa",
          "/tka/berkas/rahasia.pdf", "/tka/berkas/pecahan-persen", "/tka/berkas")
-# Kode untuk anonim; peran apa pun yang sudah masuk selalu 200.
+# Kode untuk anonim; peran yang sudah masuk selalu 200, kecuali tryout di sesi orang tua (ORTU).
 ANONIM = {"/tka": (200, None), "/tka/tryout/1": (200, None), "/tka/tryout/2": (303, "/daftar"),
           "/tka/tryout/3": (303, "/daftar"), "/tka/kunci/1": (200, None), "/tka/kunci/2": (303, "/daftar"),
           "/tka/kunci/3": (303, "/daftar"), "/tka/bahan": (303, "/masuk"), BERKAS: (303, "/masuk")}
+ORTU = {"/tka/tryout/%d" % n: (303, "/tka/bahan") for n in (1, 2, 3)}
 
 
 @pytest.fixture(autouse=True)
@@ -100,7 +102,7 @@ def test_tidak_ada_rute_post(server, keluarga, terbuka, jalur):
 @pytest.mark.parametrize("jalur", JALUR)
 def test_matriks_akses(server, keluarga, terbuka, jalur, peran):
     kode, _isi, header = _ambil(server, jalur, _identitas(keluarga, peran))
-    harap = ANONIM[jalur] if peran == "anonim" else (200, None)
+    harap = {"anonim": ANONIM, "ortu": ORTU}.get(peran, {}).get(jalur, (200, None))
     assert (kode, header.get("Location")) == harap
 
 
@@ -122,7 +124,7 @@ def test_kunci_json_tanpa_cache(server, keluarga, terbuka, nomor):
 
 @pytest.mark.parametrize("nomor", (1, 2, 3))
 def test_html_tryout_tanpa_kunci_dan_pembahasan(server, keluarga, terbuka, nomor):
-    kode, isi, header = _ambil(server, "/tka/tryout/%d" % nomor, {"token": token_ortu(keluarga)})
+    kode, isi, header = _ambil(server, "/tka/tryout/%d" % nomor, _identitas(keluarga, "mode_anak"))
     assert kode == 200 and "Tanya-SINTETIS%d-1" % nomor in isi
     assert "Bahas-SINTETIS" not in isi and '"kunci":' not in isi and '"bahas":' not in isi
     assert 'data-kunci="/tka/kunci/%d"' % nomor in isi
@@ -194,12 +196,12 @@ def test_pixel_tidak_untuk_yang_sudah_masuk(server, keluarga, terbuka, peran):
 # --- hitungan kunjungan --------------------------------------------------------
 
 def test_tiga_hitungan_dan_muat_ulang_tidak_dihitung(server, keluarga, terbuka):
-    ortu = {"token": token_ortu(keluarga)}
+    anak = _identitas(keluarga, "mode_anak")
     for jalur in ("/tka?dari=iklan", "/tka/tryout/1?dari=iklan", "/tka/kunci/1?dari=iklan",
                   "/tka/kunci/1?dari=iklan&ulang=1", "/tka/kunci/1?ulang=1"):
         assert _ambil(server, jalur)[0] == 200
     for jalur in ("/tka/tryout/2", "/tka/tryout/3", "/tka/kunci/2", "/tka/bahan", BERKAS):
-        assert _ambil(server, jalur, ortu)[0] == 200
+        assert _ambil(server, jalur, anak)[0] == 200
     assert _ambil(server, "/tka/tryout/2")[0] == 303
     harap = {("tka", "iklan"): 1, ("tka_tryout", "iklan"): 1, ("tka_selesai", "iklan"): 1}
     assert _tunggu(harap) == harap
@@ -254,6 +256,53 @@ def test_pin_pertama_dua_anak_salah_satu_kelas_6(server, monkeypatch, tmp_path, 
     hasil = daftarkan(server.lembaga, kelas_sekolah=6)
     daftarkan_kedua(server, hasil)
     assert _buat_pin_lalu_mulai(server, hasil)[1] == (303, tujuan)
+
+
+# --- serah terima tryout ke mode anak ------------------------------------------
+
+@pytest.mark.parametrize("nomor", (1, 2, 3))
+def test_tryout_dari_orang_tua_masuk_mode_anak(server, keluarga, terbuka, nomor):
+    token = token_ortu(keluarga)
+    kode, _isi, header = minta(server, RUTE_MULAI.format(keluarga.siswa_id), token=token, data={"ke": "tka-%d" % nomor})
+    assert (kode, header["Location"]) == (303, "/tka/tryout/%d" % nomor)
+    anak = kuki_baru(header)
+    assert sessions.asal_mode_anak(anak) == keluarga.principal.id_akun
+    assert sessions.ambil_principal(token) is None  # sesi orang tua sudah tidak ada di HP itu
+    assert minta(server, "/tka/tryout/%d" % nomor, token=anak)[0] == 200
+    kode, _isi, header = minta(server, "/orang-tua", token=anak)
+    assert (kode, header["Location"]) == (303, "/orang-tua/kunci")
+
+
+def test_tujuan_tryout_saat_tertutup_ditolak_tanpa_efek(server, keluarga, tertutup):
+    token = token_ortu(keluarga)
+    awal = keadaan(server)
+    kode, _isi, header = minta(server, RUTE_MULAI.format(keluarga.siswa_id), token=token, data={"ke": "tka-1"})
+    assert kode == 400 and "Set-Cookie" not in header and keadaan(server) == awal
+
+
+def test_tujuan_tryout_menjaga_kepemilikan_dan_pin(server, keluarga, terbuka):
+    lain = daftarkan(server.lembaga, 2, wa=WA_LAIN, nama_anak="Nadia Sintetis")
+    kode, _isi, header = minta(server, RUTE_MULAI.format(lain.siswa_id), token=token_ortu(keluarga), data={"ke": "tka-1"})
+    assert kode == 404 and "Set-Cookie" not in header
+    kode, _isi, header = minta(server, RUTE_MULAI.format(lain.siswa_id), token=token_ortu(lain), data={"ke": "tka-1"})
+    assert (kode, header["Location"]) == (303, "/orang-tua/pin") and "Set-Cookie" not in header
+
+
+def test_bahan_orang_tua_hanya_memuat_anak_kelas_6_miliknya(server, terbuka):
+    hasil = daftarkan(server.lembaga, kelas_sekolah=6)
+    kedua = daftarkan_kedua(server, hasil)
+    lain = daftarkan(server.lembaga, 3, wa="6281200000003", nama_anak="Tari Sintetis", kelas_sekolah=6)
+    isi = _ambil(server, "/tka/bahan", {"token": token_ortu(hasil)})[1]
+    assert isi.count('action="%s"' % RUTE_MULAI.format(hasil.siswa_id)) == 3
+    assert RUTE_MULAI.format(kedua) not in isi
+    assert RUTE_MULAI.format(lain.siswa_id) not in isi and "Nadia" not in isi and "Tari" not in isi
+    assert 'href="/tka/tryout/' not in isi
+
+
+def test_bahan_mode_anak_tanpa_panduan_dan_bisa_memanggil(server, keluarga, terbuka):
+    isi = _ambil(server, "/tka/bahan", _identitas(keluarga, "mode_anak"))[1]
+    assert 'href="/tka/tryout/2"' in isi and 'href="/orang-tua/kunci"' in isi
+    assert "panduan-orang-tua" not in isi and "/mulai" not in isi
 
 
 def _beranda(server, hasil) -> str:
@@ -389,7 +438,7 @@ _GUARD_DAFTAR = "    if nomor != TRYOUT_PUBLIK and _anonim(penangan):\n        r
 
 @pytest.mark.parametrize("berkas,ganti,tes", [
     ("tka_http.py", [("    if not tka_soal.terbuka():\n        return False\n", "")], "test_tertutup_semua_jalur"),
-    ("tka_http.py", [(_GUARD_DAFTAR + "    import tka_tryout_pages", "    import tka_tryout_pages")],
+    ("tka_http.py", [(_GUARD_DAFTAR + "    if _orang_tua", "    if _orang_tua")],
      "test_matriks_akses"),
     ("tka_http.py", [(_GUARD_DAFTAR + "    isi = json.dumps", "    isi = json.dumps")], "test_matriks_akses"),
     ("tka_http.py", [('    if identitas is None:\n        return _alihkan(penangan, "/masuk")\n',
@@ -399,9 +448,12 @@ _GUARD_DAFTAR = "    if nomor != TRYOUT_PUBLIK and _anonim(penangan):\n        r
     ("tka_http.py", [("    funnel_http._kirim_funnel(penangan, isi)\n",
                       "    funnel_http._kirim_funnel(penangan, isi, halaman_depan=True)\n")], "test_pixel_hanya"),
     ("tka_http.py", [(" and not _muat_ulang(penangan.path)", "")], "test_tiga_hitungan"),
+    ("tka_http.py", [("    if _orang_tua(penangan):", "    if False:")], "test_matriks_akses"),
+    ("akun_ortu_http.py", [("[data[\"ke\"]] if tka_soal.terbuka() else None", "[data[\"ke\"]]")],
+     "test_tujuan_tryout_saat_tertutup"),
     ("pantauan_dasar.py", [('"kunjungan": SUMBER_SAH + HALAMAN_SAH}', '"kunjungan": SUMBER_SAH}')],
      "test_migrasi_check_halaman"),
 ], ids=["tertutup", "tryout_butuh_masuk", "kunci_butuh_masuk", "bahan_butuh_masuk", "berkas_butuh_masuk",
-        "pixel", "muat_ulang", "migrasi_halaman"])
+        "pixel", "muat_ulang", "tryout_di_sesi_orang_tua", "tujuan_saat_tertutup", "migrasi_halaman"])
 def test_guard_merah_saat_dimatikan(tmp_path, berkas, ganti, tes):
     uji_mutasi(tmp_path, berkas, ganti, TES, tes, SALIN)

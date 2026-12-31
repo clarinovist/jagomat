@@ -1,5 +1,6 @@
 """Berkas PDF bahan TKA (allowlist, awalan %PDF-) dan halaman "Bahan TKA kelas 6". Data sintetis."""
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -42,8 +43,25 @@ def test_bukan_pdf_ditolak(folder, isi):
     assert tka_bahan.ada("membaca-data") is False and tka_bahan.baca("membaca-data") is None
 
 
-def _halaman(peran="orang_tua", tersedia=frozenset(tka_bahan.BERKAS), pratinjau=False) -> str:
-    return tka_bahan_pages.halaman(peran, tersedia, pratinjau).decode("utf-8")
+ANAK = (SimpleNamespace(siswa_id=7, nama="Bima <Sintetis>"), SimpleNamespace(siswa_id=9, nama="Sari Sintetis"))
+
+
+def _halaman(peran="murid", tersedia=frozenset(tka_bahan.BERKAS), pratinjau=False, **lain) -> str:
+    return tka_bahan_pages.halaman(peran, tersedia, pratinjau, **lain).decode("utf-8")
+
+
+def test_orang_tua_membuka_tryout_lewat_form_per_anak():
+    isi = _halaman("orang_tua", anak=ANAK)
+    for anak in ANAK:
+        assert isi.count('action="/orang-tua/anak/%d/mulai"' % anak.siswa_id) == 3
+    assert isi.count('name="ke" value="tka-2"') == 2 and 'href="/tka/tryout/' not in isi
+    assert "Bima &lt;Sintetis&gt;" in isi and "<Sintetis>" not in isi
+    assert tka_bahan_pages.COPY_SERAH in isi
+
+
+def test_orang_tua_tanpa_anak_tidak_diberi_tombol_tryout():
+    isi = _halaman("orang_tua")
+    assert tka_bahan_pages.COPY_TANPA_ANAK in isi and "/mulai" not in isi and 'href="/tka/tryout/' not in isi
 
 
 def test_halaman_memuat_tiga_tryout_ringkasan_dan_panduan():
