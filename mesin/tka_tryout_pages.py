@@ -97,34 +97,63 @@ def _ajakan(punya_akun: bool) -> str:
     if punya_akun:
         return '<p><a class="tka-t-tombol" href="/tka/bahan">Kembali ke bahan TKA</a></p>'
     return (
-        f'<div class="tka-t-ajakan"><a class="tka-t-tombol" href="{tka_asal.tandai("/daftar")}">'
-        "Daftar gratis untuk lanjut</a>"
-        "<p>Isinya tryout 2 dan 3, 4 ringkasan materi, dan panduan orang tua.</p></div>"
+        '<div class="tka-t-ajakan"><h3>Simpan bahan TKA-nya</h3>'
+        "<p>Tryout 2 dan 3, 4 ringkasan materi, dan panduan untuk Bunda. Gratis.</p>"
+        f'<a class="tka-t-tombol tka-t-koral" href="{tka_asal.tandai("/daftar")}">Daftar gratis</a></div>'
     )
 
 
-def _layar_hasil(nomor: int, punya_akun: bool) -> str:
-    return f"""<section data-layar="hasil" hidden>
-<div class="tka-t-kartu">
+def _puncak_hasil(nomor: int) -> str:
+    return f"""<div class="tka-t-puncak">
+{brand.maskot("memeriksa", kelas="tka-t-maskot")}
+<p class="tka-t-skor"><strong id="tka-benar"></strong> dari {tka_soal.JUMLAH_SOAL}</p>
 <h2 tabindex="-1">Hasil tryout {nomor}</h2>
-<p class="tka-t-skor"><strong id="tka-benar"></strong> benar dari {tka_soal.JUMLAH_SOAL}</p>
 <p id="tka-jumlah-kosong"></p>
-<div id="tka-kelompok"></div>
-</div>
-<div class="tka-t-kartu">
+</div>"""
+
+
+def _saran_dan_grafik() -> str:
+    return """<div class="tka-t-saran-kotak">
+<p id="tka-saran-label" class="tka-t-mulai-dari">Mulai dari sini</p>
 <h3 id="tka-saran-judul"></h3>
-<ol id="tka-saran" class="tka-t-saran"></ol>
+<p id="tka-saran-utama">Terutama:</p>
+<ul id="tka-saran" class="tka-t-saran"></ul>
 <p id="tka-saran-pesan"></p>
-<div id="tka-kosong" hidden><h3>Belum selesai dijawab</h3><ul id="tka-kosong-daftar"></ul></div>
-<p class="tka-t-hati">{_e(COPY_HATI)}</p>
 </div>
-<h3 class="tka-t-judul-bahas">Pembahasan</h3>
-<div id="tka-bahas" class="tka-t-bahas"></div>
-<div class="tka-t-kartu">{_ajakan(punya_akun)}
-{_tombol_kedua("tka-ulangi", "Ulangi dari awal")}
+<div class="tka-t-kartu"><div id="tka-kelompok"></div></div>"""
+
+
+def _legenda_hasil() -> str:
+    butir = (("benar", "✓ Tepat"), ("keliru", "! Belum tepat"), ("kosong", "– Belum dijawab"),
+             ("separuh", "… Belum lengkap"))
+    daftar = "".join(f'<li class="tka-t-h tka-t-h-{jenis}">{_e(teks)}</li>' for jenis, teks in butir)
+    return f'<ul class="tka-t-legenda">{daftar}</ul>'
+
+
+def _pembahasan_hasil() -> str:
+    return f"""<h3 id="tka-bahas-judul" class="tka-t-judul-bahas"></h3>
+<p class="tka-t-petunjuk">Tekan nomor untuk membuka caranya.</p>
+<ol id="tka-bahas-kisi" class="tka-t-kisi-hasil"></ol>
+{_legenda_hasil()}
+<div id="tka-bahas"></div>
+<p class="tka-t-hati">{_e(COPY_HATI)}</p>"""
+
+
+def _ulangi() -> str:
+    return f"""<div class="tka-t-ulangi">{_tombol_kedua("tka-ulangi", "Ulangi dari awal")}
 <div id="tka-ulangi-yakin" hidden><p>Semua jawaban tryout ini akan dihapus dari HP ini. Lanjutkan?</p>
 <div class="tka-t-aksi">{_tombol_kedua("tka-ulangi-batal", "Batal")}{_tombol("tka-ulangi-ya", "Ya, hapus")}</div></div>
-</div>
+</div>"""
+
+
+def _layar_hasil(nomor: int, punya_akun: bool) -> str:
+    """Urutan tetap: nilai, saran, grafik, ajakan (tepat di bawah grafik), pembahasan, lalu ulangi."""
+    return f"""<section data-layar="hasil" hidden>
+{_puncak_hasil(nomor)}
+{_saran_dan_grafik()}
+{_ajakan(punya_akun)}
+{_pembahasan_hasil()}
+{_ulangi()}
 </section>"""
 
 

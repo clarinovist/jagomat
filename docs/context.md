@@ -57,7 +57,11 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 
 - Tryout TKA (30 Des 2026): `tka_soal` (bank soal, pemeriksaan, sakelar `terbuka()` = tiga modul data sah dan semua PDF
   `aset/tka/`, atau env `TKA_PRATINJAU=1` untuk pratinjau dengan soal contoh `tka_contoh`). Soal asli ada di
-  `tka_data_<n>.py` hasil `scripts/tka_impor.py` dari lembar guru (ditolak bila kunci beda dengan jawaban guru). Gambar soal berupa SVG statis di
+  `tka_data_<n>.py` hasil `scripts/tka_impor.py` dari lembar guru (ditolak bila kunci beda dengan jawaban guru). Langkah pembahasan ditulis tangan di
+  `tka_langkah_<n>.py` (dimuat `tka_langkah`), terpisah dari hasil impor dan terikat `SIDIK` soalnya; tidak cocok = kembali ke
+  teks `bahas`. Langkah tidak ikut `tka_soal.sidik`, supaya jawaban yang tersimpan di HP tidak hilang saat kalimatnya
+  diperbaiki. `tka_hitung_kit` (tes) menghitung ulang semua angkanya. Skrip layar hasil ada di `tka_hasil_browser` dan
+  `tka_saran_browser`. Gambar soal berupa SVG statis di
   `tka_gambar` (registry) dan `tka_gambar_bentuk` (pembangun berskala). Rute di
   `tka_http` (GET saja, sebelum palang guru; False = rute tak dikenal); sesi orang tua tidak mendapat tryout, melainkan form serah
   terima ke mode anak di `/tka/bahan` (`ke=tka-<n>`, `akun_ortu_http`). Sakelarnya kelengkapan

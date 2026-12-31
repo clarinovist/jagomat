@@ -3,10 +3,12 @@
 Konstanta statis tanpa interpolasi (hash CSP dihitung dari isi `<script>` di respons). Soal dibaca dari blok
 JSON di halaman; teks soal hanya lewat `textContent`, dan satu-satunya `innerHTML` ialah SVG tepercaya dari
 `tka_gambar`. Jawaban hanya di `localStorage`; satu-satunya permintaan jaringan ialah GET kunci sesudah anak
-menekan Selesai. Waktu yang dihitung hanya saat halaman pengerjaan terbuka dan terlihat.
+menekan Selesai. Waktu yang dihitung hanya saat halaman pengerjaan terbuka dan terlihat. Layar hasil dan pembahasan
+ada di `tka_hasil_browser`.
 """
 from __future__ import annotations
 
+from tka_hasil_browser import FUNGSI_HASIL
 from tka_saran_browser import FUNGSI_SARAN
 
 SKRIP_TRYOUT = """
@@ -293,7 +295,7 @@ SKRIP_TRYOUT = """
     return !!k && Array.isArray(k.kunci) && Array.isArray(k.bahas)
       && k.kunci.length === butir.length && k.bahas.length === butir.length
       && k.kunci.every(a => Array.isArray(a) && a.every(Number.isInteger))
-      && k.bahas.every(b => typeof b === 'string');
+      && k.bahas.every(b => typeof b === 'string') && langkahSah(k.langkah);
   }
 
   function alamatKunci(ulang) {
@@ -350,110 +352,7 @@ SKRIP_TRYOUT = """
     tampilHasil();
   }
 
-  /* ---- hasil ---- */
-  function nilai(i) {
-    if (!terjawab(i)) return 'kosong';
-    const j = keadaan.jawab[i];
-    const k = kunci.kunci[i];
-    const tepat = butir[i].bentuk === 'bs'
-      ? j.every((v, n) => v === (k.indexOf(n) >= 0 ? 1 : 0))
-      : j.length === k.length && k.every(v => j.indexOf(v) >= 0);
-    return tepat ? 'benar' : 'keliru';
-  }
-
-  function batangKelompok(nama, status) {
-    const milik = status.filter((_, i) => butir[i].kelompok === nama);
-    if (!milik.length) return null;
-    const benar = milik.filter(s => s === 'benar').length;
-    const rel = isi(buat('div', 'tka-t-rel'), [buat('i')]);
-    rel.setAttribute('aria-hidden', 'true');
-    rel.firstChild.style.width = (benar / milik.length * 100) + '%';
-    const teks = isi(buat('div', 'tka-t-baris'),
-      [buat('span', '', nama), buat('span', '', benar + ' dari ' + milik.length)]);
-    return isi(buat('div', 'tka-t-batang'), [teks, rel]);
-  }
-
-  function pesanTanpaSaran(status) {
-    const kosongnya = status.filter(s => s === 'kosong').length;
-    if (!kosongnya) return 'Semua benar. Coba ceritakan caramu menghitung ke Ayah atau Bunda.';
-    if (kosongnya === status.length) return 'Belum ada soal yang selesai dijawab, jadi belum ada materi yang bisa disarankan.';
-    return 'Semua yang selesai kamu jawab sudah benar. Soal sisanya bisa dicoba lagi.';
-  }
-
-  function tampilSaran(status) {
-    const saran = saranMateri(butir, status, data.kelompok);
-    el('tka-saran-judul').hidden = !saran;
-    el('tka-saran-judul').textContent = saran ? 'Mulai dari ' + saran.kelompok : '';
-    ganti(el('tka-saran'), saran ? saran.materi.map(m => isi(buat('li'),
-      [buat('b', '', m.materi), buat('span', '', m.jumlah + ' soal belum tepat')])) : []);
-    el('tka-saran-pesan').textContent = saran
-      ? (saran.lain ? 'Ada ' + saran.lain + ' materi lain di kelompok ini yang belum tepat.' : '')
-      : pesanTanpaSaran(status);
-  }
-
-  function tampilKosong(status) {
-    const peta = status.reduce((p, s, i) => {
-      if (s !== 'kosong') return p;
-      const m = butir[i].materi;
-      const nomor = sebagian(i) ? (i + 1) + ' (belum lengkap)' : i + 1;
-      return new Map(p).set(m, (p.get(m) || []).concat(nomor));
-    }, new Map());
-    el('tka-kosong').hidden = !peta.size;
-    ganti(el('tka-kosong-daftar'), Array.from(peta).map(p =>
-      buat('li', '', p[0] + ': soal ' + p[1].join(', '))));
-  }
-
-  function teksPilihan(s, daftar) {
-    if (!daftar || !daftar.length) return [buat('p', '', 'belum dijawab')];
-    return [isi(buat('ul'), daftar.map(n => buat('li', '', s.opsi[n])))];
-  }
-
-  function rincianPernyataan(i) {
-    const s = butir[i];
-    const kata = v => v === 1 ? 'Benar' : v === 0 ? 'Salah' : 'belum dijawab';
-    return [isi(buat('ul', 'tka-t-rincian'), s.opsi.map((teks, n) => isi(buat('li'), [
-      buat('span', '', teks),
-      buat('small', '', 'Jawabanmu: ' + kata((keadaan.jawab[i] || [])[n])
-        + '. Yang tepat: ' + kata(kunci.kunci[i].indexOf(n) >= 0 ? 1 : 0) + '.')
-    ])))];
-  }
-
-  function rincianPilihan(i) {
-    const s = butir[i];
-    return [buat('h4', '', 'Jawabanmu')].concat(teksPilihan(s, keadaan.jawab[i]),
-      [buat('h4', '', 'Jawaban benar')], teksPilihan(s, kunci.kunci[i]));
-  }
-
-  function pembahasan(i, status) {
-    const s = butir[i];
-    const label = sebagian(i) ? 'Belum lengkap'
-      : {benar: 'Benar', keliru: 'Belum tepat', kosong: 'Belum dijawab'}[status];
-    const gambar = buat('div', 'tka-t-gambar');
-    gambar.innerHTML = s.gambar; /* SVG statis tepercaya dari tka_gambar */
-    const tanda = buat('span', 'tka-t-tanda tka-t-' + status, label);
-    const sisi = keadaan.ragu[i]
-      ? isi(buat('span', 'tka-t-tandaan'), [buat('span', 'tka-t-tanda tka-t-tadi-ragu', 'Tadi ragu-ragu'), tanda])
-      : tanda;
-    const ringkas = isi(buat('summary'), [buat('span', '', 'Soal ' + (i + 1)), sisi]);
-    const badan = isi(buat('div', 'tka-t-isi'), [buat('p', 'tka-t-tanya', s.tanya), s.gambar ? gambar : null]
-      .concat(s.bentuk === 'bs' ? rincianPernyataan(i) : rincianPilihan(i))
-      .concat([buat('h4', '', 'Langkah'), buat('p', 'tka-t-langkah', kunci.bahas[i])]));
-    return isi(buat('details'), [ringkas, badan]);
-  }
-
-  function tampilHasil() {
-    const status = butir.map((_, i) => nilai(i));
-    el('tka-benar').textContent = String(status.filter(s => s === 'benar').length);
-    el('tka-jumlah-kosong').textContent = kalimatSisa(belumDijawab(), belumLengkap());
-    ganti(el('tka-kelompok'), data.kelompok.map(nama => batangKelompok(nama, status)));
-    tampilSaran(status);
-    tampilKosong(status);
-    ganti(el('tka-bahas'), status.map((s, i) => pembahasan(i, s)));
-    el('tka-ulangi-yakin').hidden = true;
-    el('tka-ulangi').hidden = false;
-    tampilkan('hasil');
-  }
-
+""" + FUNGSI_HASIL + """
   /* ---- awal dan tombol ---- */
   function tampilBuka() {
     const sudah = keadaan.detik > 0 || keadaan.jawab.some(j => j !== null);

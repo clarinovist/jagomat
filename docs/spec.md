@@ -91,7 +91,9 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   ke sana, apa pun kelas anaknya. Peramban yang dipakai mendaftar menyimpan kuki fungsional `jagomat_tka=1` (180 hari,
   tanpa data pribadi, hanya jalur `/orang-tua`) supaya tautan bahan TKA tetap ada di beranda orang tua di situ saja; kuki
   ini tidak memberi akses. Beranda anak kelas 6 punya kartu "Tryout TKA". Tanda ragu-ragu tidak memengaruhi penilaian dan
-  tampil lagi di pembahasan. Benar/salah yang terisi sebagian disebut "Belum lengkap" dan tetap tidak mendapat skor. Tryout tidak
+  tampil lagi di pembahasan. Benar/salah yang terisi sebagian disebut "Belum lengkap" dan tetap tidak mendapat skor. Hasil
+  berurutan: nilai, materi yang didahulukan (kelompok dengan porsi keliru terbesar), grafik per kelompok, tombol daftar,
+  lalu kotak nomor 1-30 yang membuka satu pembahasan. Pembahasan berupa langkah pendek dan hitungan, bukan paragraf. Tryout tidak
   terbuka di sesi orang tua: tombolnya memindahkan HP ke mode anak, dan kembali ke halaman Ayah/Bunda memakai PIN.
 - **Meta Pixel** (mati sampai admin mengisi ID Pixel di Pengaturan layanan, `/admin/sakelar`; kosongkan untuk
   mematikan, tanpa rilis): hanya untuk pengunjung dari tautan iklan

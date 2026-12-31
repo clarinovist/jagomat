@@ -115,7 +115,7 @@ def test_ajakan_hasil_membawa_penanda_dan_sumber(terbuka):
     butir = [{"no": s.no, "materi": s.materi, "kelompok": s.kelompok, "bentuk": s.bentuk, "tanya": s.tanya,
               "opsi": list(s.opsi), "gambar": ""} for s in soal_sintetis()]
     isi = tka_tryout_pages.halaman(1, butir, sidik="abc", sumber="langsung", contoh=False, punya_akun=False)
-    assert b'href="/daftar?untuk=tka">Daftar gratis untuk lanjut' in isi
+    assert b'href="/daftar?untuk=tka">Daftar gratis</a>' in isi
     assert b'href="/daftar?untuk=tka&amp;dari=iklan"' in pantauan_asal.teruskan_sumber(isi, "iklan")
 
 

@@ -25,7 +25,7 @@ _KERANGKA = f"""
 .tka-tryout p.tka-t-pita{{margin:0 0 {T.SP_3};padding:{T.SP_2} {T.SP_4};background:{T.AKSEN_MURID_AMBER};text-align:center;font-weight:700;font-size:{T.UKURAN_TEKS_LABEL}}}
 .tka-t-kartu{{background:{T.LATAR_KARTU};border:{T.TEBAL_GARIS} solid {T.ANAK_BORDER};border-radius:{T.RADIUS_KARTU_BESAR};padding:{T.SP_5} {T.SP_4};margin-bottom:{T.SP_4}}}
 .tka-tryout p.tka-t-peringatan,.tka-tryout p.tka-t-tenang{{padding:{T.SP_3} {T.SP_4};border-radius:{T.RADIUS_SEDANG};background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
-.tka-tryout p.tka-t-peringatan:empty,.tka-tryout p.tka-t-tenang:empty,.tka-tryout p.tka-t-lanjutan:empty,#tka-saran-pesan:empty,#tka-jumlah-kosong:empty{{display:none}}
+.tka-tryout p.tka-t-peringatan:empty,.tka-tryout p.tka-t-tenang:empty,.tka-tryout p.tka-t-lanjutan:empty,#tka-saran-pesan:empty,.tka-tryout .tka-t-puncak p#tka-jumlah-kosong:empty{{display:none}}
 .tka-t-fakta{{padding-left:{T.SP_5};margin:0 0 {T.SP_4};font-weight:600}}
 """
 
@@ -60,7 +60,7 @@ _SOAL = f"""
 .tka-tryout input{{scroll-margin-bottom:{T.SP_8}}}
 """
 
-_HASIL = f"""
+_DAFTAR = f"""
 .tka-t-legenda{{display:flex;flex-wrap:wrap;gap:{T.SP_2};list-style:none;margin:0 0 {T.SP_4};padding:0;font-size:{T.UKURAN_TEKS_LABEL}}}
 .tka-t-legenda li{{padding:{T.SP_1} {T.SP_3};border:{T.TEBAL_GARIS} solid {T.BORDER_KONTROL};border-radius:{T.RADIUS_KECIL}}}
 .tka-t-legenda .tka-t-l-terisi,.tka-tryout button.tka-t-nomor.tka-t-terisi{{background:{T.AKSEN_TEAL_TUA};border-color:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH}}}
@@ -70,31 +70,79 @@ _HASIL = f"""
 .tka-tryout button.tka-t-nomor{{width:100%;min-height:{T.TINGGI_KONTROL};margin:0;padding:0;border:{T.TEBAL_GARIS} solid {T.BORDER_KONTROL};border-radius:{T.RADIUS_KECIL};background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};font:700 {T.UKURAN_BADAN_LAYAR} {T.FONT_BODY};cursor:pointer}}
 .tka-tryout button.tka-t-diragukan::after{{content:" ?"}}
 .tka-tryout button[aria-current="step"]{{box-shadow:0 0 0 3px {T.TEKS_JUDUL}}}
-.tka-tryout p.tka-t-skor{{font-size:{T.UKURAN_BAGIAN_STITCH}}}
-.tka-t-skor strong{{font:800 {T.TKA_UKURAN_ANGKA}/1.1 {T.FONT_HEADLINE};color:{T.AKSEN_TEAL_TUA}}}
-.tka-t-batang{{margin-top:{T.SP_3}}}
-.tka-t-baris{{display:flex;justify-content:space-between;gap:{T.SP_3}}}
+"""
+
+_HASIL = f"""
+.tka-t-puncak{{margin:0 -{T.SP_4} {T.SP_4};padding:{T.SP_4} {T.SP_4} {T.SP_5};background:{T.TEKS_JUDUL};color:{T.TEKS_PUTIH};text-align:center}}
+.tka-tryout .tka-t-puncak img{{display:block;width:8.5rem;height:auto;margin:0 auto {T.SP_1}}}
+.tka-tryout p.tka-t-skor{{margin:0;font:800 {T.TKA_UKURAN_SKOR}/1.1 {T.FONT_HEADLINE}}}
+.tka-t-skor strong{{font:inherit}}
+.tka-tryout .tka-t-puncak h2{{margin:{T.SP_2} 0 0;color:{T.TEKS_DI_NAVY_REDUP}}}
+.tka-tryout .tka-t-puncak p#tka-jumlah-kosong{{margin:{T.SP_2} 0 0;color:{T.TEKS_DI_NAVY_REDUP}}}
+.tka-t-saran-kotak{{margin-bottom:{T.SP_4};padding:{T.SP_4};border-radius:{T.RADIUS_KARTU_BESAR};background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
+.tka-tryout .tka-t-saran-kotak p{{margin:0}}
+.tka-tryout .tka-t-saran-kotak h3{{margin:0 0 {T.SP_2};font-size:{T.TKA_UKURAN_TANGGAL}}}
+.tka-tryout .tka-t-saran{{margin:{T.SP_1} 0 0;padding-left:{T.SP_5};font-weight:600}}
+.tka-t-batang + .tka-t-batang{{margin-top:{T.SP_3}}}
+.tka-t-baris{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 {T.SP_3};font-weight:600}}
+.tka-t-baris span:last-child{{margin-left:auto;text-align:right}}
 .tka-t-rel{{height:16px;margin-top:{T.SP_1};border-radius:{T.RADIUS_KECIL};background:{T.ANAK_NETRAL_LATAR};overflow:hidden}}
 .tka-t-rel i{{display:block;height:100%;background:{T.AKSEN_TEAL_TUA}}}
-.tka-t-saran{{padding-left:{T.SP_5};margin:0 0 {T.SP_3}}}
-.tka-t-saran li{{margin-bottom:{T.SP_2}}}
-.tka-t-saran span{{display:block;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
-.tka-tryout p.tka-t-hati{{margin:{T.SP_3} 0 0;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
-.tka-t-bahas details{{margin-bottom:{T.SP_2};background:{T.LATAR_KARTU};border:{T.TEBAL_GARIS} solid {T.ANAK_BORDER};border-radius:{T.RADIUS_KARTU}}}
-.tka-t-bahas summary{{display:flex;justify-content:space-between;align-items:center;gap:{T.SP_3};min-height:{T.TINGGI_CTA};padding:{T.SP_2} {T.SP_4};font-weight:700;cursor:pointer}}
+.tka-t-rel i.tka-t-disarankan{{background:{T.AKSEN_MURID_KORAL}}}
+.tka-tryout .tka-t-ajakan{{margin-bottom:{T.SP_6};padding:{T.SP_5} {T.SP_4};border-radius:{T.RADIUS_KARTU_BESAR};background:{T.TEKS_JUDUL};color:{T.TEKS_PUTIH}}}
+.tka-tryout .tka-t-ajakan p{{color:{T.TEKS_DI_NAVY_REDUP}}}
+.tka-tryout .tka-t-tombol.tka-t-koral{{border-color:{T.AKSEN_KORAL_TUA};border-bottom:5px solid {T.TKA_TOMBOL_TEPI_KORAL};background:{T.AKSEN_KORAL_TUA};color:{T.TEKS_PUTIH}}}
+.tka-tryout .tka-t-tombol.tka-t-koral:hover{{border-color:{T.AKSEN_KORAL_HOVER};border-bottom-color:{T.TKA_TOMBOL_TEPI_KORAL};background:{T.AKSEN_KORAL_HOVER}}}
+.tka-tryout .tka-t-kisi-hasil{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:{T.SP_2};list-style:none;margin:0 0 {T.SP_3};padding:0}}
+.tka-tryout button.tka-t-h{{position:relative;width:100%;min-height:{T.TINGGI_KONTROL};margin:0;padding:0;border:{T.TEBAL_FOKUS} solid transparent;border-radius:{T.RADIUS_SEDANG};font:700 {T.UKURAN_BADAN_LAYAR} {T.FONT_BODY};cursor:pointer}}
+.tka-tryout .tka-t-h.tka-t-h-benar{{background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
+.tka-tryout .tka-t-h.tka-t-h-keliru{{background:{T.ANAK_PERHATIAN_LATAR};border:{T.TEBAL_FOKUS} solid {T.ANAK_PERHATIAN_BORDER};color:{T.ANAK_PERHATIAN_TEKS}}}
+.tka-tryout .tka-t-h.tka-t-h-kosong{{background:{T.LATAR_KARTU};border:{T.TEBAL_GARIS} solid {T.BORDER_KONTROL};color:{T.TEKS_JUDUL}}}
+.tka-tryout .tka-t-h.tka-t-h-separuh{{background:{T.LATAR_KARTU};border:{T.TEBAL_FOKUS} dashed {T.BORDER_KONTROL};color:{T.TEKS_JUDUL}}}
+.tka-tryout button.tka-t-h::after{{position:absolute;top:2px;right:4px;font-size:{T.UKURAN_TEKS_META};line-height:1}}
+.tka-tryout button.tka-t-h-benar::after{{content:"✓"}}
+.tka-tryout button.tka-t-h-keliru::after{{content:"!"}}
+.tka-tryout button.tka-t-h-kosong::after{{content:"–"}}
+.tka-tryout button.tka-t-h-separuh::after{{content:"…"}}
+.tka-tryout button.tka-t-h[aria-pressed="true"]{{background:{T.TEKS_JUDUL};border-color:{T.TEKS_JUDUL};color:{T.TEKS_PUTIH}}}
+.tka-t-bahas-kartu{{margin-bottom:{T.SP_4};padding:{T.SP_4};background:{T.LATAR_KARTU};border:{T.TEBAL_GARIS} solid {T.ANAK_BORDER};border-radius:{T.RADIUS_KARTU_BESAR};scroll-margin-top:{T.SP_3}}}
+.tka-t-kepala{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:{T.SP_2};margin-bottom:{T.SP_2}}}
+.tka-tryout .tka-t-kepala h4{{margin:0;font-size:{T.TKA_UKURAN_TANGGAL}}}
+.tka-tryout .tka-t-kepala h4:focus{{outline:none}}
 .tka-t-tanda{{padding:{T.SP_1} {T.SP_3};border-radius:{T.RADIUS_PIL};font-size:{T.UKURAN_TEKS_LABEL};background:{T.ANAK_NETRAL_LATAR};color:{T.ANAK_NETRAL_TEKS}}}
 .tka-t-tanda.tka-t-benar{{background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
 .tka-t-tanda.tka-t-keliru{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
 .tka-t-tanda.tka-t-tadi-ragu{{background:{T.AKSEN_MURID_AMBER};color:{T.TEKS_JUDUL}}}
 .tka-t-tandaan{{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:{T.SP_2}}}
-.tka-t-bahas summary>span:first-child{{white-space:nowrap}}
-.tka-t-isi{{padding:0 {T.SP_4} {T.SP_3}}}
-.tka-t-isi ul{{margin:0 0 {T.SP_2};padding-left:{T.SP_5}}}
-.tka-t-rincian small{{display:block;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL};margin-bottom:{T.SP_2}}}
+.tka-tryout p.tka-t-redup{{color:{T.TEKS_VARIAN};white-space:pre-line}}
+.tka-tryout .tka-t-bahas-kartu .tka-t-gambar svg{{max-width:15rem;margin-bottom:{T.SP_3}}}
+.tka-t-banding{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:{T.SP_2}}}
+.tka-t-banding.tka-t-satu{{grid-template-columns:1fr}}
+.tka-t-banding div{{padding:{T.SP_2} {T.SP_3};border-radius:{T.RADIUS_KARTU}}}
+.tka-t-banding span{{display:block;font-size:{T.UKURAN_TEKS_LABEL}}}
+.tka-t-banding b{{display:block;font:800 {T.TKA_UKURAN_HITUNG}/1.3 {T.FONT_HEADLINE}}}
+.tka-t-jawabanmu{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
+.tka-t-yang-tepat{{background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
+.tka-tryout .tka-t-bahas-kartu h5{{margin:{T.SP_4} 0 0;font:700 {T.UKURAN_BADAN_LAYAR} {T.FONT_HEADLINE}}}
+.tka-tryout .tka-t-cara,.tka-tryout .tka-t-cek{{list-style:none;margin:0 0 {T.SP_4};padding:0}}
+.tka-t-cara li{{padding:{T.SP_2} 0;border-bottom:{T.TEBAL_GARIS} solid {T.ANAK_BORDER}}}
+.tka-t-cara li:last-child{{border-bottom:0}}
+.tka-t-cara span{{display:block;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
+.tka-t-cara b{{display:block;font-size:{T.TKA_UKURAN_HITUNG};line-height:1.4}}
+.tka-t-cara li:last-child b{{color:{T.AKSEN_TEAL_TUA}}}
+.tka-t-cek li{{display:flex;justify-content:space-between;align-items:center;gap:{T.SP_3};padding:{T.SP_2} 0;border-bottom:{T.TEBAL_GARIS} solid {T.ANAK_BORDER}}}
+.tka-t-cek li:last-child{{border-bottom:0}}
+.tka-t-cek b,.tka-t-cek span,.tka-t-cek small{{display:block}}
+.tka-t-cek span{{color:{T.TEKS_VARIAN}}}
+.tka-t-cek small{{color:{T.ANAK_PERHATIAN_TEKS};font-size:{T.UKURAN_TEKS_LABEL};font-weight:700}}
+.tka-t-cek em{{flex:none;padding:{T.SP_1} {T.SP_3};border-radius:{T.RADIUS_PIL};font-style:normal;font-weight:700;font-size:{T.UKURAN_TEKS_LABEL}}}
+.tka-t-cek em.tka-t-benar{{background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
+.tka-t-cek em.tka-t-keliru{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
 .tka-tryout p.tka-t-langkah{{white-space:pre-line}}
-.tka-t-ajakan{{margin-bottom:{T.SP_4}}}
-.tka-tryout .tka-t-ajakan p{{margin:{T.SP_2} 0 0;font-size:{T.UKURAN_TEKS_LABEL};color:{T.TEKS_VARIAN}}}
+.tka-tryout p.tka-t-hati{{margin:{T.SP_3} 0;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
+.tka-tryout .tka-t-bahas-kartu .tka-t-tombol{{gap:{T.SP_2};min-height:{T.TINGGI_KONTROL}}}
+@media(max-width:374px){{.tka-tryout p.tka-t-skor{{font-size:{T.TKA_UKURAN_ANGKA}}}.tka-tryout .tka-t-cara b,.tka-tryout .tka-t-banding b{{font-size:{T.TKA_UKURAN_SOAL}}}}}
 @media(prefers-reduced-motion:reduce){{.tka-tryout *{{transition:none!important;animation:none!important;scroll-behavior:auto!important}}}}
 """
 
-GAYA_TRYOUT = _KERANGKA + _TOMBOL + _SOAL + _HASIL
+GAYA_TRYOUT = _KERANGKA + _TOMBOL + _SOAL + _DAFTAR + _HASIL

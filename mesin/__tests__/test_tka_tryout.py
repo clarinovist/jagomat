@@ -86,9 +86,26 @@ def test_pita_contoh_hanya_saat_contoh():
 
 def test_ajakan_daftar_untuk_yang_belum_punya_akun():
     tanpa = _markup(_isi(punya_akun=False))
-    assert 'href="/daftar?untuk=tka">Daftar gratis untuk lanjut' in tanpa and "/tka/bahan" not in tanpa
+    assert 'href="/daftar?untuk=tka">Daftar gratis</a>' in tanpa and "/tka/bahan" not in tanpa
     punya = _markup(_isi(punya_akun=True))
     assert 'href="/tka/bahan">Kembali ke bahan TKA' in punya and 'href="/daftar' not in punya
+
+
+def test_urutan_layar_hasil_di_markup():
+    hasil = _markup(_isi()).split('data-layar="hasil"', 1)[1]
+    urutan = ("maskot-memeriksa", 'id="tka-benar"', "Hasil tryout 1", "Mulai dari sini", "Terutama:",
+              'id="tka-kelompok"', "Simpan bahan TKA-nya", "Daftar gratis", 'id="tka-bahas-judul"',
+              'id="tka-bahas-kisi"', 'class="tka-t-legenda"', 'id="tka-bahas"', P.COPY_HATI, "Ulangi dari awal")
+    letak = [hasil.index(potongan) for potongan in urutan]
+    assert letak == sorted(letak)
+    for label in ("Tepat", "Belum tepat", "Belum dijawab", "Belum lengkap"):
+        assert label in hasil
+
+
+@pytest.mark.parametrize("jenis,tanda", (("benar", "✓"), ("keliru", "!"), ("kosong", "–"), ("separuh", "…")))
+def test_status_nomor_dibedakan_warna_dan_tanda(jenis, tanda):
+    assert ".tka-tryout .tka-t-h.tka-t-h-%s{background:" % jenis in GAYA_TRYOUT
+    assert '.tka-tryout button.tka-t-h-%s::after{content:"%s"}' % (jenis, tanda) in GAYA_TRYOUT
 
 
 def test_ajakan_daftar_membawa_sumber():

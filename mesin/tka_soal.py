@@ -18,6 +18,7 @@ from typing import Iterator, Optional
 
 import tka_bahan
 import tka_gambar
+import tka_langkah
 
 _log = logging.getLogger(__name__)
 
@@ -211,13 +212,20 @@ def publik(nomor: int) -> list:
              "opsi": list(s.opsi), "gambar": tka_gambar.svg(s.gambar)} for s in tryout(nomor)]
 
 
-def kunci(nomor: int) -> dict:
-    """Kunci dan pembahasan, urut nomor."""
+def _kunci_sumber(nomor: int) -> dict:
     soal = tryout(nomor)
     return {"kunci": [list(s.kunci) for s in soal], "bahas": [s.bahas for s in soal]}
 
 
+def kunci(nomor: int) -> dict:
+    """Kunci, pembahasan sumber, dan langkah singkat, urut nomor. `bahas` tetap ada untuk halaman versi lama yang masih
+    terbuka di HP anak dan untuk soal yang belum punya langkah."""
+    return {**_kunci_sumber(nomor), "langkah": tka_langkah.untuk(nomor, tryout(nomor), sidik(nomor))}
+
+
 def sidik(nomor: int) -> str:
-    """Sidik isi tryout, supaya jawaban tersimpan tidak menempel ke soal yang sudah direvisi."""
-    isi = json.dumps([publik(nomor), kunci(nomor)], sort_keys=True, ensure_ascii=False)
+    """Sidik isi tryout, supaya jawaban tersimpan tidak menempel ke soal yang sudah direvisi.
+
+    Langkah singkat tidak ikut: mengubah cara menjelaskan tidak boleh menghapus jawaban anak yang sedang mengerjakan."""
+    isi = json.dumps([publik(nomor), _kunci_sumber(nomor)], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(isi.encode("utf-8")).hexdigest()[:PANJANG_SIDIK]
