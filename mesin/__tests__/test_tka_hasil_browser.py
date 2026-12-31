@@ -93,7 +93,7 @@ const layar = semua('[data-layar="hasil"]')[0];
 const posisi = el => layar.keturunan().indexOf(el);
 const ajakan = semua('.tka-t-ajakan', layar)[0];
 const grafik = $('tka-kelompok').parentNode;
-const saudara = layar.children;
+const saudara = grafik.parentNode.children;
 return {urutan: [posisi(semua('img', layar)[0]), posisi($('tka-benar')), posisi(semua('h2', layar)[0]),
     posisi($('tka-saran-judul')), posisi($('tka-kelompok')), posisi(ajakan), posisi($('tka-bahas-judul')),
     posisi($('tka-bahas-kisi')), posisi($('tka-bahas')), posisi($('tka-ulangi'))],

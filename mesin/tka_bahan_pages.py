@@ -3,7 +3,7 @@
 Dari sesi orang tua, tryout selalu dibuka lewat serah terima ke mode anak (form `/orang-tua/anak/<id>/mulai`), supaya
 anak tidak memegang HP dengan halaman Ayah/Bunda yang masih terbuka. Hasil diisi `tka_bahan_browser` dari ringkasan di HP;
 server tidak pernah menerimanya. Bila anaknya lebih dari satu, hasil di HP tidak bisa dipastikan milik siapa, jadi jalur
-tiap anak tetap polos dan kartu hasil hanya menyebut "HP ini".
+tiap anak tetap polos dan kartu hasil hanya menyebut "perangkat ini".
 """
 from __future__ import annotations
 
@@ -29,10 +29,10 @@ from tka_tryout_pages import AWALAN_SIMPANAN
 RUTE = "/tka/bahan"
 JUDUL = "Bahan TKA kelas 6"
 BELUM_ADA = "Belum ada berkas (pratinjau)"
-COPY_SERAH = "Saat tryout dibuka, HP ini pindah ke halaman anak. Untuk kembali, pakai PIN."
+COPY_SERAH = "Saat tryout dibuka, perangkat ini pindah ke halaman anak. Untuk kembali, pakai PIN."
 COPY_PANGGIL = "Selesai, panggil Ayah/Bunda"
 COPY_TANPA_ANAK = "Belum ada anak di akun ini, jadi tryout belum bisa dibuka."
-COPY_BULATAN = "Hasil di HP ini. Bulatan kosong: belum tepat atau belum dijawab."
+COPY_BULATAN = "Hasil di perangkat ini. Bulatan kosong: belum tepat atau belum dijawab."
 _KODE_TRYOUT = "tka-%d"
 _ALAMAT_TRYOUT = "/tka/tryout/%d"
 _ALAMAT_BERKAS = "/tka/berkas/%s.pdf"
@@ -96,8 +96,8 @@ def _semua_jalur(peran: str, anak: Sequence) -> str:
 def _kepala(peran: str, anak: Sequence, kembali: str) -> str:
     sapa = f"Ayo mulai, {_e(anak[0].nama)}!" if len(anak) == 1 else "Ayo mulai!"
     return f"""<header class="bm-atas"><div class="tka-atas"><a class="tka-merek" href="{kembali}">{brand.mark("topbar")}<span>{T.NAMA_PRODUK}</span></a><a href="{kembali}">Beranda</a></div>
-<p class="tka-label">{JUDUL}</p><h1 id="bm-judul">{sapa}</h1>
-{_semua_jalur(peran, anak)}</header>"""
+<div><p class="tka-label">{JUDUL}</p><h1 id="bm-judul">{sapa}</h1></div>
+<div>{_semua_jalur(peran, anak)}</div></header>"""
 
 
 # ── Kartu di bawah jalur ─────────────────────────────────────────────────

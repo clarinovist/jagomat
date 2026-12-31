@@ -67,7 +67,7 @@ FAQ = (
      "Tidak wajib dan tidak menentukan kelulusan, menurut penjelasan Mendikdasmen. Hasilnya dapat menjadi salah "
      "satu pertimbangan jalur prestasi masuk SMP, dan aturannya berbeda di tiap daerah, jadi cek di daerah Bunda."),
     (FAQ_DATA,
-     "Jawaban hanya ada di HP yang dipakai dan tidak dikirim ke Jagomat. Saat mendaftar, yang disimpan data yang "
+     "Jawaban hanya ada di perangkat yang dipakai dan tidak dikirim ke Jagomat. Saat mendaftar, yang disimpan data yang "
      "Bunda isi (untuk anak cukup nama panggilan), rinciannya ada di "),
 )
 
@@ -119,11 +119,13 @@ def _pembuka() -> str:
     """Layar pertama: ajakan untuk orang tua, disambung contoh hasil anak."""
     return f"""<section class="tka-buka" aria-labelledby="tka-judul">
 <div class="tka-atas"><a class="tka-merek" href="/">{brand.mark("topbar")}<span>{T.NAMA_PRODUK}</span></a><a href="/masuk">Masuk</a></div>
+<div class="tka-sapaan">
 <p class="tka-label">TKA Matematika kelas 6</p>
 <h1 id="tka-judul" tabindex="-1" data-tka-judul>“Bun, yang ini aku nggak ngerti.”</h1>
 <p class="tka-sapa">Bunda ingin bantu, tapi bingung mulai dari mana. Di sini kelihatan.</p>
 {_tombol_daftar()}
 {_tautan_kuis()}
+</div>
 <div class="tka-panggung">{_maskot(MASKOT_MENUNJUK, "tka-maskot")}{_contoh_hasil()}</div>
 </section>"""
 
@@ -217,13 +219,13 @@ def _tanya(harga_kelas) -> str:
 
 def _tanggal_dan_tanya(harga_kelas) -> str:
     baris = "".join(f"<div><span>{_e(apa)}</span><b>{_e(kapan)}</b></div>" for apa, kapan in TANGGAL)
-    return f"""<section class="tka-bag">
-<h2>Tanggal TKA SD/MI 2027</h2>
+    return f"""<section class="tka-bag tka-akhir">
+<div><h2>Tanggal TKA SD/MI 2027</h2>
 <div class="tka-tanggal">{baris}</div>
-<p class="tka-kecil">Tanggal bisa berubah. Pastikan lagi ke sekolah.</p>
+<p class="tka-kecil">Tanggal bisa berubah. Pastikan lagi ke sekolah.</p></div>
 <div class="tka-tanya-jawab">{_tanya(harga_kelas)}</div>
-{_tombol_daftar()}
-<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Kirim 5 soal ke WhatsApp anak</a>
+<div>{_tombol_daftar()}
+<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Kirim 5 soal ke WhatsApp anak</a></div>
 </section>"""
 
 
@@ -330,8 +332,8 @@ def _isi(dukungan, harga_kelas) -> str:
 <main id="konten" tabindex="-1">
 <div id="tka-depan">
 {_pembuka()}
-{_contoh_pembahasan()}
-{_yang_didapat()}
+<div class="tka-dua">{_contoh_pembahasan()}
+{_yang_didapat()}</div>
 {_tiga_langkah()}
 {_tanggal_dan_tanya(harga_kelas)}
 </div>

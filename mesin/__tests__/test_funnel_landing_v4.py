@@ -154,7 +154,7 @@ def test_maskot_satu_per_section(halaman):
     bagian = re.findall(r"<section.*?</section>", utama, flags=re.S)
     assert len(bagian) >= 7
     assert all(b.count("<img") <= 1 for b in bagian)
-    assert utama.count("<img") == 2
+    assert utama.count("<img") == 3  # pembuka, pita TKA, penutup
     assert funnel_pages.MASKOT_MENYAPA in bagian[0]
     assert funnel_landing_pages.MASKOT_MERAYAKAN in bagian[-1]
 

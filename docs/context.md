@@ -75,6 +75,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   hasil tryout menulis ringkasan `<nama simpanan>_hasil` (jumlah tepat/keliru per kelompok dan materi saran, tanpa jawaban) di
   `localStorage`; "Ulangi" ikut menghapusnya. Syarat server tawaran Mini Class di `tka_tawaran` (baca-saja, galat = tanpa tawaran),
   tampilannya di `tka_tawaran_pages`. `tka_bahan.RINGKASAN_MATERI` hanya memuat materi yang benar-benar dibahas PDF-nya.
+  Pintu dari halaman publik (menu dan pita beranda) ada di `tka_pintu`, kosong selama `terbuka()` False. Tata letak layar lebar
+  (mulai 60rem) ada di bagian `_LEBAR` tiap modul gaya; lebar isi halaman depan dan bahan diatur `--tka-lebar`.
   Hitungan `tka*` memperluas CHECK `kunjungan.halaman` dengan mekanisme `_perluas_sumber`.
 - `panel_session.py` membatasi kuki khusus ke jalur admin atau guru. Layanan bersama lewat `/<peran>/ruang/…` dipetakan ke router asli dengan validasi peran, tanpa fallback ke sesi umum. Pintu umum tetap memakai `osn_sesi`.
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.

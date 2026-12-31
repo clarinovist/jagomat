@@ -115,7 +115,7 @@ SKRIP_TRYOUT = """
     bisaSimpan = false;
     el('tka-simpan-ket').hidden = true;
     el('tka-kabar').textContent =
-      'Jawaban tidak tersimpan di HP ini. Selesaikan tanpa menutup atau memuat ulang halaman.';
+      'Jawaban tidak tersimpan di perangkat ini. Selesaikan tanpa menutup atau memuat ulang halaman.';
   }
 
   function simpan() {
@@ -207,6 +207,7 @@ SKRIP_TRYOUT = """
     ubah({jawab: diganti(keadaan.jawab, i, nilai)});
     simpan();
     tampilRuas();
+    tampilSamping();
   }
 
   function masukan(tipe, nama, nilai, dipilih) {
@@ -272,6 +273,7 @@ SKRIP_TRYOUT = """
     el('tka-mundur').disabled = i === nomor[0];
     el('tka-maju').textContent = i !== nomor[nomor.length - 1] ? 'Berikutnya'
       : cicil ? 'Selesai bagian ' + (bagianKini() + 1) : 'Selesai';
+    tampilSamping();
   }
 
   function keSoal(i) {
@@ -296,10 +298,17 @@ SKRIP_TRYOUT = """
     return isi(buat('li'), [x]);
   }
 
-  function bukaDaftar() {
-    ganti(el('tka-kisi'), cakupan().map(i => tombolNomor(i)));
-    el('tka-selesai').textContent =
+  function isiDaftar(kisi, tombol) {
+    ganti(el(kisi), cakupan().map(i => tombolNomor(i)));
+    el(tombol).textContent =
       keadaan.mode === 'bagian' ? 'Selesai bagian ' + (bagianKini() + 1) : 'Selesai mengerjakan';
+  }
+
+  /* Daftar di sebelah soal; CSS menampilkannya hanya di layar lebar. */
+  function tampilSamping() { isiDaftar('tka-kisi-samping', 'tka-selesai-samping'); }
+
+  function bukaDaftar() {
+    isiDaftar('tka-kisi', 'tka-selesai');
     tampilkan('daftar');
   }
 
@@ -356,7 +365,7 @@ SKRIP_TRYOUT = """
   }
 
   function pesanMacet(sesiHabis) {
-    const aman = bisaSimpan ? 'Jawabanmu masih aman di HP ini. ' : 'Jawabanmu masih ada selama halaman ini dibuka. ';
+    const aman = bisaSimpan ? 'Jawabanmu masih aman di perangkat ini. ' : 'Jawabanmu masih ada selama halaman ini dibuka. ';
     const saran = sesiHabis
       ? 'Sesi akun sudah habis. Minta Ayah atau Bunda masuk lagi, lalu buka tryout ini kembali.'
       : 'Periksa internet, lalu coba lagi.';
@@ -407,6 +416,7 @@ SKRIP_TRYOUT = """
     klik('tka-buka-daftar', bukaDaftar);
     klik('tka-kembali', () => keSoal(keadaan.posisi));
     klik('tka-selesai', tanyaSelesai);
+    klik('tka-selesai-samping', tanyaSelesai);
     klik('tka-belum', () => keSoal(keadaan.posisi));
     klik('tka-ya', () => keadaan.mode === 'bagian' ? selesaikanBagian() : ambilHasil());
     klik('tka-coba', ambilHasil);
@@ -417,6 +427,7 @@ SKRIP_TRYOUT = """
     el('tka-ragu').addEventListener('change', e => {
       ubah({ragu: diganti(keadaan.ragu, keadaan.posisi, e.target.checked)});
       simpan();
+      tampilSamping();
     });
   }
 

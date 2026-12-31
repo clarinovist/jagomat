@@ -84,9 +84,11 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   dan pembayaran anak tidak dipindah. Sakelar yang dimatikan lagi hanya menutup pendaftaran baru.
 - **Tryout TKA kelas 6** (keputusan Pemilik 30 dan 31 Des 2026; tertutup sampai soal dan PDF lengkap): `/tka` dan tryout 1
   tanpa daftar; tryout 2-3, ringkasan, dan panduan orang tua butuh akun. 30 soal dicicil 3 bagian tanpa
-  batas waktu dan boleh dilanjut hari lain di HP yang sama; hasil keluar sesudah ketiganya selesai. Pilihan "seperti ujian"
+  batas waktu dan boleh dilanjut hari lain di perangkat yang sama; hasil keluar sesudah ketiganya selesai. Pilihan "seperti ujian"
   tetap 30 soal dalam 75 menit. Jawaban hanya tersimpan di
   peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
+  Pintunya di halaman publik: tautan "TKA Kelas 6" di menu (tetap tampil di HP) dan pita di bawah pembuka beranda; tombol
+  utama beranda tetap tes gratis. Di layar lebar halaman TKA memakai dua kolom, dan tryout menampilkan daftar nomor di sebelah soal.
   `/tka` berbicara ke orang tua: tombol utamanya daftar, disusul contoh hasil, contoh satu pembahasan, dan yang didapat gratis
   (keputusan Pemilik 31 Des 2026); tulisannya sedikit, contoh hasil dan pembahasannya bisa ditekan. Kuis 5 soal untuk anak hanya tautan kecil dan tautan WhatsApp (`#kuis`): hasil dan cara
   singkat langsung tampil, tanpa batas waktu, tidak disimpan dan tidak dihitung pantauan; soalnya berbeda dari soal tryout. Harga Mini Class hanya satu butir tanya jawab dari harga aktif admin.

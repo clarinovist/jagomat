@@ -1,19 +1,20 @@
 """CSS `/tka` (halaman depan, kuis, hasil). Semua kelas ber-namespace `tka-`.
 
 Disisipkan setelah `GAYA_STITCH`; selektor diawali `.tka-halaman` supaya tidak bocor ke halaman lain
-dan menang atas aturan elemen bawaan. Satu kolom: latar tiap bagian selebar layar, isinya maksimal 34rem.
+dan menang atas aturan elemen bawaan. Latar tiap bagian selebar layar;
+lebar isinya `--tka-lebar`: 34rem satu kolom, dan 68rem dua kolom mulai layar 60rem (`_LEBAR`).
 Warna hanya lewat `design_tokens`.
 """
 from __future__ import annotations
 
 import design_tokens as T
 
-_SISI = "max(20px,calc((100% - 34rem)/2))"
+_SISI = "max(20px,calc((100% - var(--tka-lebar))/2))"
 _JUMLAH_KERTAS = 16
 _WARNA_KERTAS = (T.AKSEN_KORAL_TUA, T.AKSEN_TEAL_TUA, T.LATAR_KARTU, T.TEKS_JUDUL)
 
 _DASAR = f"""
-.tka-halaman{{background:{T.LATAR_MURID};color:{T.TEKS_JUDUL};font:16px/1.55 {T.FONT_BODY};overflow-x:clip;color-scheme:light}}
+.tka-halaman{{--tka-lebar:34rem;background:{T.LATAR_MURID};color:{T.TEKS_JUDUL};font:16px/1.55 {T.FONT_BODY};overflow-x:clip;color-scheme:light}}
 .tka-halaman *{{box-sizing:border-box;min-width:0}}
 .tka-halaman [hidden]{{display:none!important}}
 .tka-halaman h1,.tka-halaman h2,.tka-halaman h3{{font-family:{T.FONT_HEADLINE};font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0;color:inherit;text-wrap:balance}}
@@ -76,7 +77,7 @@ _DEPAN = f"""
 .tka-halaman p.tka-sapa{{margin-top:10px;font-weight:500;text-wrap:pretty}}
 .tka-panggung{{position:relative;margin-top:76px}}
 .tka-halaman .tka-panggung img.tka-maskot{{position:absolute;right:6px;top:-80px;width:100px;pointer-events:none;z-index:1}}
-.tka-halaman .tka-buka>.tka-tombol{{margin-top:20px}}
+.tka-halaman .tka-sapaan>.tka-tombol{{margin-top:20px}}
 .tka-halaman #tka-depan .tka-teks{{margin-top:8px;padding:12px 0;font-size:{T.TKA_UKURAN_RINCI};font-weight:600;letter-spacing:-.01em;line-height:1.4;text-wrap:balance}}
 .tka-baris span:last-child{{flex:none}}
 .tka-halaman #tka-depan .tka-buka .tka-teks,.tka-halaman .tka-buka noscript a{{color:{T.TEKS_JUDUL}}}
@@ -192,6 +193,32 @@ _KAKI = f"""
 .tka-halaman[data-layar="kuis"] .tka-kaki,.tka-halaman:not([data-layar="depan"]) .landing-lewati-st{{display:none}}
 """
 
+_LEBAR = f"""
+@media(min-width:60rem){{
+.tka-halaman{{--tka-lebar:68rem}}
+.tka-halaman #tka-hasil{{--tka-lebar:40rem}}
+.tka-halaman h2{{font-size:34px}}
+.tka-buka{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,29rem);column-gap:5rem;align-items:center;padding-top:16px;padding-bottom:56px}}
+.tka-buka .tka-atas{{grid-column:1/-1}}
+.tka-halaman .tka-buka h1{{font-size:{T.TKA_UKURAN_SKOR};line-height:1.06}}
+.tka-halaman .tka-buka p.tka-label{{font-size:{T.TKA_UKURAN_ANTAR}}}
+.tka-halaman .tka-label+h1{{margin-top:14px}}
+.tka-halaman p.tka-sapa{{margin-top:20px;max-width:27rem;font-size:{T.TKA_UKURAN_HITUNG}}}
+.tka-halaman .tka-sapaan>.tka-tombol{{max-width:21rem;margin-top:30px}}
+.tka-halaman #tka-depan .tka-buka .tka-teks{{max-width:21rem}}
+.tka-dua{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4rem;padding:72px {_SISI}}}
+.tka-halaman .tka-dua>.tka-bag{{padding:0}}
+.tka-dapat ul{{margin:20px 0 28px}}
+.tka-dapat li{{padding:26px 8px}}
+.tka-toska,.tka-akhir{{padding-top:60px;padding-bottom:64px}}
+.tka-langkah{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px}}
+.tka-langkah li,.tka-langkah li:last-child{{padding:60px 24px 0 0}}
+.tka-langkah li:not(:last-child)::after{{left:44px;right:0;top:20px;bottom:auto;width:auto;height:4px}}
+.tka-akhir{{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto 1fr;gap:28px 5rem}}
+.tka-akhir .tka-tanya-jawab{{grid-column:2;grid-row:1/3;margin:0}}
+}}
+"""
+
 _GERAK = """
 @media(prefers-reduced-motion:reduce){.tka-halaman *{animation:none!important;transition:none!important}.tka-halaman .tka-kertas{display:none}}
 """
@@ -205,4 +232,4 @@ def _sebaran_kertas() -> str:
         for n in range(_JUMLAH_KERTAS))
 
 
-GAYA_TKA = _DASAR + _TOMBOL + _SOAL + _DEPAN + _KUIS + _HASIL + _sebaran_kertas() + _KAKI + _GERAK
+GAYA_TKA = _DASAR + _TOMBOL + _SOAL + _DEPAN + _KUIS + _HASIL + _sebaran_kertas() + _KAKI + _LEBAR + _GERAK

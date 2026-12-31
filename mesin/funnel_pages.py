@@ -16,6 +16,7 @@ import brand
 import design_tokens as T
 import landing
 import peta_hero
+import tka_pintu
 from playful_style import GAYA_CERIA
 
 JALUR_DAFTAR_CEK = "/daftar?jalur=cek"
@@ -134,7 +135,8 @@ def _topbar(*, tautan_funnel: bool) -> str:
         nav = (
             '<a class="landing-nav-st" href="/cek-kemampuan">Cek kemampuan</a>\n'
             f'<a class="landing-nav-st" href="/paket-coba">{_e(NAMA_PAKET)}</a>\n'
-            '<a class="landing-nav-st" href="/daftar">Daftar</a>\n'
+            + tka_pintu.tautan_menu()
+            + '<a class="landing-nav-st" href="/daftar">Daftar</a>\n'
         )
     return f"""
 <a class="landing-lewati-st" href="#konten">Lewati ke konten</a>

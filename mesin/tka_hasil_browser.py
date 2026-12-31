@@ -199,7 +199,7 @@ FUNGSI_HASIL = """
       .concat(isiJawaban(i, status), [tombolLanjut(i)]));
   }
 
-  /* Ringkasan untuk halaman bahan (`tka_bahan_browser`), tetap di HP ini:
+  /* Ringkasan untuk halaman bahan (`tka_bahan_browser`), tetap di perangkat ini:
      kelompok = [nama, tepat, keliru, jumlah soal]; saran = [kelompok, materi...] atau kosong. */
   function simpanRingkas(status) {
     const banyak = (nama, s) => butir.filter((b, i) => b.kelompok === nama && (!s || status[i] === s)).length;

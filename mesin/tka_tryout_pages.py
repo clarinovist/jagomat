@@ -1,4 +1,4 @@
-"""Markup halaman Tryout TKA kelas 6 (`/tka/tryout/<n>`), dipakai anak di HP.
+"""Markup halaman Tryout TKA kelas 6 (`/tka/tryout/<n>`), dipakai anak di HP atau laptop.
 
 Renderer murni: soal (tanpa kunci dan pembahasan) masuk lewat argumen dan ditanam sebagai blok JSON; kunci baru
 diambil skrip (`tka_tryout_browser`) lewat `data-kunci` setelah anak selesai. Semua layar ada sebagai markup
@@ -23,7 +23,7 @@ SUMBER_BAWAAN = "langsung"
 AWALAN_SIMPANAN = "jagomat_tka"
 KOLOM_PUBLIK = ("no", "materi", "kelompok", "bentuk", "tanya", "opsi", "gambar")
 COPY_CONTOH = "Soal contoh, bukan tryout sebenarnya"
-COPY_SIMPAN = "Jawaban hanya tersimpan di HP ini."
+COPY_SIMPAN = "Jawaban hanya tersimpan di perangkat ini."
 COPY_SIAPKAN = "Siapkan kertas untuk menghitung"
 SOAL_PER_BAGIAN = 10
 JUMLAH_BAGIAN = tka_soal.JUMLAH_SOAL // SOAL_PER_BAGIAN
@@ -59,7 +59,7 @@ def _kartu_bagian(urut: int) -> str:
 
 def _layar_buka(nomor: int) -> str:
     kartu = "".join(_kartu_bagian(urut) for urut in range(1, JUMLAH_BAGIAN + 1))
-    pengantar = f"{tka_soal.JUMLAH_SOAL} soal, dicicil {JUMLAH_BAGIAN} bagian. Boleh dilanjut besok di HP yang sama."
+    pengantar = f"{tka_soal.JUMLAH_SOAL} soal, dicicil {JUMLAH_BAGIAN} bagian. Boleh dilanjut besok di perangkat yang sama."
     ujian = f"Mau seperti ujian? {tka_soal.JUMLAH_SOAL} soal, {tka_soal.MENIT} menit"
     return f"""<section data-layar="buka">
 <div class="tka-t-buka-atas">
@@ -78,8 +78,24 @@ def _layar_buka(nomor: int) -> str:
 </section>"""
 
 
+def _legenda_daftar() -> str:
+    return ('<ul class="tka-t-legenda"><li class="tka-t-l-terisi">Terjawab</li><li class="tka-t-l-separuh">Belum lengkap</li>'
+            '<li class="tka-t-l-belum">Belum</li><li class="tka-t-l-ragu">? Ragu-ragu</li></ul>')
+
+
+def _samping() -> str:
+    """Daftar nomor di sebelah soal, hanya tampil di layar lebar (pengganti tombol "Daftar nomor")."""
+    return f"""<aside class="tka-t-kartu tka-t-samping" aria-labelledby="tka-samping-judul">
+<h3 id="tka-samping-judul">Daftar nomor</h3>
+<ol id="tka-kisi-samping" class="tka-t-kisi"></ol>
+{_legenda_daftar()}
+{_tombol_kedua("tka-selesai-samping", "Selesai mengerjakan")}
+</aside>"""
+
+
 def _layar_kerja() -> str:
     return f"""<section data-layar="kerja" hidden>
+<div class="tka-t-kolom-soal">
 <div class="tka-t-bilah"><div><b id="tka-posisi"></b><span id="tka-sisa"></span></div>
 {_tombol_kedua("tka-buka-daftar", "Daftar nomor")}</div>
 <div id="tka-ruas" class="tka-t-ruas" role="img" hidden></div>
@@ -93,13 +109,15 @@ def _layar_kerja() -> str:
 <p id="tka-ragu-ket" class="tka-t-ragu-ket">Jawabanmu tetap dinilai.</p>
 </article>
 <nav class="tka-t-nav" aria-label="Pindah soal">{_tombol_kedua("tka-mundur", "Sebelumnya")}{_tombol("tka-maju", "Berikutnya")}</nav>
+</div>
+{_samping()}
 </section>"""
 
 
 def _layar_daftar_dan_yakin() -> str:
     return f"""<section data-layar="daftar" class="tka-t-kartu" hidden>
 <h2 tabindex="-1">Daftar nomor</h2>
-<ul class="tka-t-legenda"><li class="tka-t-l-terisi">Terjawab</li><li class="tka-t-l-separuh">Belum lengkap</li><li class="tka-t-l-belum">Belum</li><li class="tka-t-l-ragu">? Ragu-ragu</li></ul>
+{_legenda_daftar()}
 <ol id="tka-kisi" class="tka-t-kisi"></ol>
 <div class="tka-t-aksi">{_tombol_kedua("tka-kembali", "Kembali ke soal")}{_tombol("tka-selesai", "Selesai mengerjakan")}</div>
 </section>
@@ -163,7 +181,7 @@ def _pembahasan_hasil() -> str:
 
 def _ulangi() -> str:
     return f"""<div class="tka-t-ulangi">{_tombol_kedua("tka-ulangi", "Ulangi dari awal")}
-<div id="tka-ulangi-yakin" hidden><p>Semua jawaban tryout ini akan dihapus dari HP ini. Lanjutkan?</p>
+<div id="tka-ulangi-yakin" hidden><p>Semua jawaban tryout ini akan dihapus dari perangkat ini. Lanjutkan?</p>
 <div class="tka-t-aksi">{_tombol_kedua("tka-ulangi-batal", "Batal")}{_tombol("tka-ulangi-ya", "Ya, hapus")}</div></div>
 </div>"""
 
@@ -171,11 +189,11 @@ def _ulangi() -> str:
 def _layar_hasil(nomor: int, punya_akun: bool) -> str:
     """Urutan tetap: nilai, saran, grafik, ajakan (tepat di bawah grafik), pembahasan, lalu ulangi."""
     return f"""<section data-layar="hasil" hidden>
-{_puncak_hasil(nomor)}
+<div>{_puncak_hasil(nomor)}
 {_saran_dan_grafik()}
-{_ajakan(punya_akun)}
-{_pembahasan_hasil()}
-{_ulangi()}
+{_ajakan(punya_akun)}</div>
+<div>{_pembahasan_hasil()}
+{_ulangi()}</div>
 </section>"""
 
 

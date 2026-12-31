@@ -128,6 +128,16 @@ GAYA_LANDING_CEK = f"""
 .cek-solusi-st a:focus-visible {{ outline-color: {T.AKSEN_MURID_AMBER}; }}
 .cek-solusi-tautan-st {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; font-family: {T.FONT_HEADLINE}; text-underline-offset: 3px; }}
 
+/* Pita Tryout TKA di bawah pembuka. */
+.cek-tka-bungkus-st {{ position: relative; margin-top: {T.SP_5}; }}
+.cek-tka-st {{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: {T.SP_5}; align-items: center; background: {T.AKSEN_MURID_AMBER}; border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_4} {T.SP_6}; box-shadow: {T.BAYANGAN_TIMBUL_KARTU}; }}
+.cek-tka-st img {{ width: 104px; height: 104px; object-fit: contain; }}
+.cek-tka-isi-st {{ display: flex; flex-direction: column; gap: 6px; }}
+.cek-halaman-st .cek-tka-st h2 {{ font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; margin: 0; }}
+.cek-tka-st p {{ margin: 0; color: {T.TEKS_JUDUL}; font-weight: 500; }}
+.cek-halaman-st a.cek-tka-tombol-st {{ display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px; border-radius: {T.RADIUS_PIL}; background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; font-family: {T.FONT_HEADLINE}; font-weight: 800; text-decoration: none; text-align: center; }}
+.cek-halaman-st a.cek-tka-tombol-st:hover {{ background: {T.AKSEN_TEAL_TUA}; }}
+
 /* Demo tebak langkah. */
 .cek-demo-w-st {{ background-color: {T.LATAR_KARTU}; border: 2px solid {T.ANAK_BORDER}; border-radius: 28px; padding: 28px; overflow: hidden; background-image: linear-gradient({T.GARIS_KISI} 1px, transparent 1px), linear-gradient(90deg, {T.GARIS_KISI} 1px, transparent 1px); background-size: 24px 24px; }}
 .cek-demo-st {{ display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 28px; align-items: center; }}
@@ -213,6 +223,12 @@ GAYA_LANDING_CEK = f"""
   .cek-penutup-st {{ grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }}
   .cek-blok-st {{ padding: {T.SP_7} 0; }}
   .cek-rapat-st {{ padding-top: 0; }}
+  .cek-tka-st {{ grid-template-columns: auto minmax(0, 1fr); gap: {T.SP_3} {T.SP_4}; padding: {T.SP_4}; }}
+  .cek-tka-st img {{ width: 84px; height: 84px; }}
+  .cek-halaman-st a.cek-tka-tombol-st {{ grid-column: 1 / -1; }}
+}}
+@media (min-width: 60.01rem) {{
+  .cek-tka-bungkus-st {{ margin-top: -2.5rem; }}
 }}
 @media (min-width: 48rem) {{
   .cek-situasi-st {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}

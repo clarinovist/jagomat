@@ -73,7 +73,7 @@ def test_simpanan_terikat_nomor_dan_sidik():
 
 def test_layar_pembuka_dan_waktu():
     markup = _markup(_isi())
-    for teks in ("30 soal", "75 menit", "Siapkan kertas", "Jawaban hanya tersimpan di HP ini."):
+    for teks in ("30 soal", "75 menit", "Siapkan kertas", "Jawaban hanya tersimpan di perangkat ini."):
         assert teks in markup
     assert 'data-menit="75"' in markup
     assert "<noscript>" in markup
@@ -81,7 +81,7 @@ def test_layar_pembuka_dan_waktu():
 
 def test_pembuka_tiga_bagian():
     pembuka = _markup(_isi(nomor=2)).split('data-layar="buka"', 1)[1].split("</section>", 1)[0]
-    for teks in ("Tryout 2</h1>", "30 soal, dicicil 3 bagian. Boleh dilanjut besok di HP yang sama.",
+    for teks in ("Tryout 2</h1>", "30 soal, dicicil 3 bagian. Boleh dilanjut besok di perangkat yang sama.",
                  "maskot-membaca", "Soal 1 sampai 10, sekitar 25 menit", "Soal 11 sampai 20, sekitar 25 menit",
                  "Soal 21 sampai 30, sekitar 25 menit", "Siapkan kertas untuk menghitung", "Mulai bagian 1</button>",
                  "Mau seperti ujian? 30 soal, 75 menit", "Cicil 3 bagian saja"):

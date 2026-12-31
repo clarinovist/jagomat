@@ -288,3 +288,28 @@ def test_mutasi_kunci_hanya_sesudah_tiga_bagian(tmp_path):
     rusak = _mutan("keadaan.tuntas >= JUMLAH_BAGIAN", "keadaan.tuntas >= 1")
     assert _jalan(tmp_path, skenario) == 0
     assert _jalan(tmp_path, skenario, skrip=rusak) == 1
+
+
+def test_daftar_samping_mengikuti_jawaban_dan_ragu(tmp_path):
+    """Daftar nomor di sebelah soal (layar lebar) selalu sama dengan keadaan terakhir."""
+    hasil = _jalan(tmp_path, """
+const nomor = () => semua('button', $('tka-kisi-samping'));
+const ciri = i => [nomor()[i].className, nomor()[i].getAttribute('aria-current')];
+klik($('tka-mulai'));
+const awal = ciri(0);
+jawabSoal();
+const dijawab = ciri(0);
+$('tka-ragu').checked = true;
+$('tka-ragu').kirim('change');
+const ragu = ciri(0);
+klik(nomor()[4]);
+const lompat = [teks($('tka-posisi')), ciri(4)[1], ciri(0)[1]];
+const tombol = teks($('tka-selesai-samping'));
+klik($('tka-selesai-samping'));
+return {jumlah: nomor().length, awal: awal, dijawab: dijawab, ragu: ragu, lompat: lompat, tombol: tombol,
+  layar: layarAktif()};""")
+    assert hasil["jumlah"] == 10 and hasil["awal"] == ["tka-t-nomor", "step"]
+    assert hasil["dijawab"][0] == "tka-t-nomor tka-t-terisi"
+    assert hasil["ragu"][0] == "tka-t-nomor tka-t-terisi tka-t-diragukan"
+    assert hasil["lompat"] == ["Bagian 1, soal 5 dari 30", "step", None]
+    assert hasil["tombol"] == "Selesai bagian 1" and hasil["layar"] == ["yakin"]

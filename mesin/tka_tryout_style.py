@@ -1,4 +1,4 @@
-"""CSS halaman Tryout TKA kelas 6: utamakan HP, target sentuh besar. Semua kelas ber-namespace `tka-`.
+"""CSS halaman Tryout TKA kelas 6: utamakan HP, target sentuh besar; mulai layar 60rem memakai dua kolom (`_LEBAR`). Semua kelas ber-namespace `tka-`.
 
 Selektor diawali `.tka-tryout` supaya menang atas aturan elemen `GAYA_STITCH` tanpa bocor ke halaman lain.
 Warna hanya lewat `design_tokens`.
@@ -95,6 +95,29 @@ _DAFTAR = f"""
 .tka-tryout button[aria-current="step"]{{box-shadow:0 0 0 3px {T.TEKS_JUDUL}}}
 """
 
+_LEBAR = f"""
+.tka-tryout .tka-t-samping{{display:none}}
+@media(min-width:60rem){{
+.tka-tryout main,.tka-t-atas{{max-width:70rem}}
+.tka-tryout main>section:is([data-layar="daftar"],[data-layar="yakin"],[data-layar="muat"]){{max-width:40rem;margin-inline:auto}}
+.tka-tryout .tka-t-buka-atas{{margin:{T.SP_5} 0 {T.SP_5}}}
+.tka-tryout .tka-t-buka-atas h1{{font-size:{T.TKA_UKURAN_ANGKA};line-height:1.1}}
+.tka-tryout .tka-t-buka-atas p{{font-size:{T.TKA_UKURAN_SOAL}}}
+.tka-tryout .tka-t-buka-atas img{{width:9.5rem}}
+.tka-tryout .tka-t-jejak{{grid-template-columns:repeat(3,minmax(0,1fr));gap:{T.SP_4};margin-bottom:{T.SP_5}}}
+.tka-tryout button.tka-t-jj{{height:100%;padding:{T.SP_5} {T.SP_4}}}
+.tka-tryout [data-layar="buka"]>:is(.tka-t-tombol,.tka-t-tautan){{max-width:22rem}}
+.tka-tryout [data-layar="kerja"]{{display:grid;grid-template-columns:minmax(0,1fr) 21rem;gap:{T.SP_6};align-items:start;padding-top:{T.SP_4}}}
+.tka-tryout .tka-t-samping{{display:block;position:sticky;top:{T.SP_4};margin:0;padding:{T.SP_5}}}
+.tka-t-samping .tka-t-kisi{{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tka-tryout .tka-t-bilah #tka-buka-daftar{{display:none}}
+.tka-tryout [data-layar="kerja"] .tka-t-kartu{{padding:{T.SP_5} {T.SP_6}}}
+.tka-tryout .tka-t-nav{{position:static;margin:0;padding:0;border:0;background:none}}
+.tka-tryout [data-layar="hasil"]{{display:grid;grid-template-columns:25rem minmax(0,1fr);gap:{T.SP_6};align-items:start;padding-top:{T.SP_4}}}
+.tka-tryout .tka-t-puncak{{margin:0 0 {T.SP_4};border-radius:{T.RADIUS_KARTU_BESAR}}}
+}}
+"""
+
 _HASIL = f"""
 .tka-t-puncak{{margin:0 -{T.SP_4} {T.SP_4};padding:{T.SP_4} {T.SP_4} {T.SP_5};background:{T.TEKS_JUDUL};color:{T.TEKS_PUTIH};text-align:center}}
 .tka-tryout .tka-t-puncak img{{display:block;width:8.5rem;height:auto;margin:0 auto {T.SP_1}}}
@@ -168,4 +191,4 @@ _HASIL = f"""
 @media(prefers-reduced-motion:reduce){{.tka-tryout *{{transition:none!important;animation:none!important;scroll-behavior:auto!important}}}}
 """
 
-GAYA_TRYOUT = _KERANGKA + _TOMBOL + _BAGIAN + _SOAL + _DAFTAR + _HASIL
+GAYA_TRYOUT = _KERANGKA + _TOMBOL + _BAGIAN + _SOAL + _DAFTAR + _HASIL + _LEBAR

@@ -1,13 +1,13 @@
 """CSS halaman bahan TKA (`/tka/bahan`) dan tawaran Mini Class di dalamnya. Kelas ber-namespace `bm-`.
 
-Dipakai bersama `tka_landing_style.GAYA_TKA` (dasar, tombol, bilah atas) di bawah `.tka-halaman`. Satu kolom: latar tiap
-bagian selebar layar, isinya maksimal 34rem. Warna hanya lewat `design_tokens`.
+Dipakai bersama `tka_landing_style.GAYA_TKA` (dasar, tombol, bilah atas) di bawah `.tka-halaman`. Latar tiap bagian
+selebar layar; lebar isinya `--tka-lebar` milik `tka_landing_style`, dan mulai layar 60rem kartunya berdampingan. Warna hanya lewat `design_tokens`.
 """
 from __future__ import annotations
 
 import design_tokens as T
 
-_SISI = "max(20px,calc((100% - 34rem)/2))"
+_SISI = "max(20px,calc((100% - var(--tka-lebar))/2))"
 
 GAYA_BAHAN = f"""
 .bm-atas{{background:{T.AKSEN_MURID_AMBER};padding:8px {_SISI} 96px}}
@@ -86,5 +86,23 @@ GAYA_BAHAN = f"""
 @keyframes bm-lompat{{50%{{transform:translateY(-8px)}}}}
 @keyframes bm-pop{{from{{transform:scale(0)}}}}
 .tka-halaman .bm-panggil{{margin-top:20px}}
+@media (min-width:60rem){{
+.bm-atas{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34rem);column-gap:4rem;align-items:center;padding-top:16px;padding-bottom:120px}}
+.bm-atas .tka-atas{{grid-column:1/-1}}
+.tka-halaman .bm-atas h1{{font-size:{T.TKA_UKURAN_ANGKA};line-height:1.08}}
+.bm-kartu{{padding:28px 32px}}
+.bm-kartu .tka-tombol{{max-width:22rem}}
+#bm-hasil-isi{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem}}
+.tka-halaman a.bm-panduan{{margin-top:16px;padding-left:20px}}
+.bm-temani{{padding-top:56px;padding-bottom:64px}}
+.bm-geser{{max-width:34rem}}
+.bm-isi[data-isi="guru"]{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:0 2rem;align-items:start}}
+.bm-isi[data-isi="guru"]>:is(.bm-kelas,.bm-judul,.bm-tiket){{grid-column:1}}
+.bm-isi[data-isi="guru"]>.bm-buku{{grid-column:2;grid-row:1/4;margin-top:0;padding:28px}}
+.bm-sendiri{{max-width:34rem}}
+.bm-ubin{{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.tka-halaman .bm-ubin a{{min-height:190px;padding:20px}}
+.bm-bahan .bm-panggil{{max-width:22rem}}
+}}
 @media (prefers-reduced-motion:reduce){{.tka-halaman *,.tka-halaman *::before{{animation:none!important;transition:none!important}}}}
 """

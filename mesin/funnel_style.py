@@ -36,6 +36,11 @@ GAYA_FUNNEL = f"""
   .funnel-harga-angka-st, .funnel-skor-angka-st {{ font-size: {T.UKURAN_ANGKA_FUNNEL_HP}; }}
   .funnel-halaman-st .landing-cta-baris-st a.tombol-coral {{ width: 100%; justify-content: center; }}
 }}
+/* Tautan TKA di menu: satu-satunya tautan menu yang tetap tampil di HP. */
+.landing-topbar-st .funnel-nav-tka-st {{ display: inline-flex; color: {T.AKSEN_KORAL_TUA}; font-weight: 700; white-space: nowrap; }}
+@media (max-width: 56rem) {{
+  .landing-topbar-st:has(.funnel-nav-tka-st) .landing-nav-st:not(.funnel-nav-tka-st) {{ display: none; }}
+}}
 /* Desain baru funnel (hero, kartu contoh, langkah, blok Peta Kemampuan, akordeon, FAQ). */
 .funnel-halaman-st {{ font-family: {T.FONT_BODY}; color: {T.TEKS_VARIAN}; }}
 .funnel-halaman-st :is(h1, h2, h3) {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; text-wrap: balance; }}

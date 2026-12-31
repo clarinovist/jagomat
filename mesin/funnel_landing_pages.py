@@ -15,6 +15,7 @@ from __future__ import annotations
 import akun_ortu_teks
 import funnel_pages as P
 import paket_belajar_katalog as katalog
+import tka_pintu
 from funnel_landing_browser import SKRIP_LANDING_CEK
 from pesanan_transfer_pages import rupiah
 
@@ -494,7 +495,7 @@ def isi_cek_kemampuan(dukungan=None, harga_kelas=None, akun_ortu: bool = False) 
     """
     return f"""{P._topbar(tautan_funnel=True)}
 <main class="funnel-halaman-st cek-halaman-st" id="konten" tabindex="-1">
-{_hero()}
+{_hero()}{tka_pintu.pita_beranda()}
 {_cerita()}
 {_demo()}
 {_cara(akun_ortu)}

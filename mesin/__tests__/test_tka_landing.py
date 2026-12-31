@@ -173,7 +173,7 @@ def test_tanya_jawab_tertutup_dan_janji_data():
     isi = _halaman()
     assert "<details open" not in isi
     butir = _butir_tanya(isi, L.FAQ_DATA)
-    for teks in ("hanya ada di HP yang dipakai", "tidak dikirim ke Jagomat", "nama panggilan",
+    for teks in ("hanya ada di perangkat yang dipakai", "tidak dikirim ke Jagomat", "nama panggilan",
                  "yang disimpan data yang Bunda isi", 'href="/kebijakan-privasi"'):
         assert teks in butir
     for teks in ("Tidak wajib dan tidak menentukan kelulusan", "Mendikdasmen", "jalur prestasi"):
