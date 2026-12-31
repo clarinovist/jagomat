@@ -125,6 +125,11 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 15:38 WIB: 742d7287** (`742d72871e3a4fd3214ce3c5b9dcbbc090af6e75`, digest `sha256:e7757868…b9b1`): rilis rutin menggantikan
+327af86c. Isi: klaim "guru mengerjakan ulang setiap soal" di `/tka` dihapus sampai guru mengerjakan ulang soal yang diubah. Izin push dan
+deploy Pemilik 31 Des. CI push 52932427878 dan dispatch 52932438596 hijau, recovery `sha256:5aaa4952…7bc2`, backup online `20261231-153827`,
+`--terapkan` exit 0. 75 menit cocok dengan Kepmendikdasmen 56/2026; 30 soal dan tanggal 2027 belum bersumber resmi.
+
 **Live 31 Des 2026 15:25 WIB: 327af86c** (`327af86c4d8d44af053d9d7bf7baf56a2259f120`, digest `sha256:bfe9706c…bcd6`): rilis rutin menggantikan
 a16281e1. Isi: **tryout TKA kelas 6 terbuka untuk umum** (90 soal, 21 gambar, 5 PDF; terbuka otomatis karena bahan lengkap), dan tryout dari
 akun orang tua masuk lewat mode anak. Kontrak skema dan sakelar tetap. Izin push dan deploy Pemilik 31 Des. CI push 52930242480 dan
