@@ -20,7 +20,7 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   dipensiunkan 15 Des 2026: fiturnya selalu hidup ([katalog sakelar](katalog-sakelar.md)). Berkas contoh soal Lomba
   ada di `/data` dan tidak ikut bundle cadangan.
 - **Email orang tua dan TKA kelas 6:** live 31 Des 2026 (f28ea59c), termasuk lupa sandi lewat email, pantauan `/admin/email`,
-  dan tampilan baru TKA.
+  dan tampilan baru TKA. Halaman bahan TKA baru dan tawaran Mini Class live 31 Des 2026 (aab4b65a).
 - **Belum dibangun:** momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.

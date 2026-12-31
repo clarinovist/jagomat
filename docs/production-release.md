@@ -125,6 +125,12 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 21:06 WIB: aab4b65a** (`aab4b65a40cd0c98cbf515430a3004dd9c9e4988`, digest `sha256:6420282f…b00c`): rilis rutin menggantikan f28ea59c. Isi: halaman bahan TKA
+baru (jalur tryout, hasil dari HP, ringkasan bergambar) dan tawaran Mini Class untuk orang tua. Kontrak skema tetap. Izin push dan deploy
+Pemilik 31 Des. CI push 52977932476 dan dispatch 52977943722 hijau, recovery `sha256:0b5ce808…a868`, backup online `20261231-210535`,
+`--terapkan` exit 0; container healthy. Tes lokal terarah lolos (2.440, ditambah 11 tes mutasi beranda guru sesudah commit). Belum diuji di
+live: halaman bahan sesudah masuk, tombol WhatsApp-nya, dan HP sungguhan.
+
 **Live 31 Des 2026 20:39 WIB: f28ea59c** (`f28ea59cca1c482c6c46124fe39ad514b0fd0db2`, digest `sha256:0cd9c3ba…cf14`): rilis rutin menggantikan
 dc2f2643. Isi: tampilan baru TKA (halaman depan untuk orang tua, kuis 5 soal, tryout dicicil 3 bagian, 90 pembahasan langkah pendek), email
 "akun sudah jadi", lupa sandi akun orang tua lewat email, dan `/admin/email`. Kontrak skema tetap. Izin push dan deploy Pemilik 31 Des. CI push

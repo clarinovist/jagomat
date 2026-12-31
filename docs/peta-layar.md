@@ -21,9 +21,9 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Landing cek kemampuan gratis (`cek-kemampuan-live`) | `/`, `/cek-kemampuan` | `public_http`, `funnel_http` → `landing`, `funnel_landing_pages`, `funnel_pages` | `FUNNEL_AKTIF` | Live |
 | Contoh Peta Kemampuan | `/contoh-peta-kemampuan`, `…/lembar` | `funnel_http` → `peta_komponen`, `peta_contoh_data` | `FUNNEL_AKTIF` | Live |
 | Contoh Laporan Perkembangan | `/contoh-laporan-perkembangan` | `funnel_http` → `contoh_laporan_perkembangan` (renderer `laporan_perkembangan`, data sintetis, tanpa DB) | — | Live 3 Des |
-| Landing Tryout TKA kelas 6 | `/tka` | `tka_http` → `tka_landing_pages` | kelengkapan bahan (`tka_soal.terbuka()`); Pixel dari iklan | Belum dirilis |
-| Tryout TKA 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/tryout/<n>`, `/tka/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_soal` | idem | Belum dirilis |
-| Bahan TKA (perlu akun): jalur tryout, ringkasan dan panduan PDF, tawaran Mini Class untuk orang tua | `/tka/bahan`, `/tka/berkas/<kode>.pdf` | `tka_http` → `tka_bahan_pages`, `tka_bahan`, `tka_tawaran` | idem | Belum dirilis |
+| Landing Tryout TKA kelas 6 | `/tka` | `tka_http` → `tka_landing_pages` | kelengkapan bahan (`tka_soal.terbuka()`); Pixel dari iklan | Live |
+| Tryout TKA 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/tryout/<n>`, `/tka/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_soal` | idem | Live |
+| Bahan TKA (perlu akun): jalur tryout, ringkasan dan panduan PDF, tawaran Mini Class untuk orang tua | `/tka/bahan`, `/tka/berkas/<kode>.pdf` | `tka_http` → `tka_bahan_pages`, `tka_bahan`, `tka_tawaran` | idem | Live |
 | Anak mengerjakan cek lewat tautan | `/mulai/<token>` | `share_http` → `cek_anak_http`, `cek_anak_pages` | `FUNNEL_AKTIF` (jalur cek) | Live |
 | Masuk (Pintu Masuk layar 1: tautan daftar ikut sakelar, pesan sesudah keluar) | `/masuk`, `/masuk?keluar=1` | `auth_http` | tautan daftar: `DAFTAR_AKUN_ANAK` | Live; tampilan Pintu Masuk live 3 Des |
 | Daftar akun anak / guru | `/daftar`, `/daftar?peran=guru` | `registration_http`, `registration_anak_http` → `daftar_anak_pages`, `guru_daftar_pages`, `saran_nama_login` | `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU` | Live; tampilan Pintu Masuk live 3 Des |
