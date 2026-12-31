@@ -71,8 +71,7 @@ ISI_PAKET = (
     ("30", "Soal tryout dengan hasil per materi",
      "Bentuk soalnya beragam seperti contoh di atas. Hasil dan pembahasannya keluar begitu anak selesai."),
     ("2", "Tryout lagi untuk latihan",
-     "Masing-masing 30 soal dengan pembahasan. Guru mengerjakan ulang setiap soal tanpa melihat kunci "
-     "sebelum tryout dibagikan."),
+     "Masing-masing 30 soal dengan pembahasan."),
     ("4", "Lembar ringkasan materi tersulit",
      "Satu lembar untuk satu kelompok materi, dengan contoh soal yang dikerjakan langkah demi langkah."),
     ("1", "Halaman panduan untuk orang tua",
