@@ -109,7 +109,7 @@ _DEPAN = f"""
 .tka-oh{{display:flex;align-items:center;gap:10px;margin-top:8px;animation-delay:1.3s;font:800 {T.TKA_UKURAN_SUBJUDUL}/1.3 {T.FONT_HEADLINE}}}
 .tka-halaman .tka-oh img{{width:84px;flex:none}}
 @keyframes tka-muncul{{from{{opacity:0;transform:translateY(10px)}}}}
-.tka-halaman a.tka-wa{{display:flex;align-items:center;justify-content:center;min-height:{T.TARGET_SENTUH};margin-top:4px;color:{T.TEKS_JUDUL};font-size:{T.TKA_UKURAN_RINCI};font-weight:600;text-align:center}}
+.tka-halaman a.tka-wa{{display:flex;align-items:center;justify-content:center;min-height:{T.TARGET_SENTUH};margin-top:14px;color:{T.AKSEN_TEAL_TUA};font-size:{T.TKA_UKURAN_RINCI};font-weight:600;text-align:center}}
 .tka-bag{{padding:40px {_SISI}}}
 .tka-halaman .tka-bag h2+p{{margin-top:10px}}
 .tka-halaman .tka-batang{{display:block;width:100%;margin:8px 0 0;padding:10px 12px 12px;border:2px solid {T.ANAK_BORDER};border-radius:16px;background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};font:600 16px/1.4 {T.FONT_BODY};text-align:left}}

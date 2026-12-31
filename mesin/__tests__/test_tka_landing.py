@@ -46,7 +46,7 @@ def _butir_tanya(isi: str, tanya: str) -> str:
 
 def test_tautan_tryout_berupa_href_statis():
     tombol = re.findall(r"<a [^>]*data-tka-tryout[^>]*>", _halaman())
-    assert len(tombol) == 3  # dua tautan tanpa JS di halaman depan, dan hasil 5 soal
+    assert len(tombol) == 2  # tautan tanpa JS di halaman depan, dan hasil 5 soal
     assert all('href="/tka/tryout/1"' in t for t in tombol)
 
 
@@ -57,7 +57,7 @@ def test_daftar_tombol_utama_dan_soal_kuis_tidak_tampil_di_depan():
     assert re.findall(r'class="(tka-tombol[^"]*)"', depan) == [
         "tka-tombol", "tka-tombol tka-teal", "tka-tombol", "tka-tombol"]  # koral hanya untuk daftar; teal = "Lihat caranya"
     kuis = re.findall(r"<button [^>]*data-tka-coba[^>]*>", depan)
-    assert len(kuis) == 2 and all('class="tka-teks"' in t for t in kuis)
+    assert len(kuis) == 1 and 'class="tka-teks"' in kuis[0]  # sekali saja; di bawah cukup tautan WhatsApp
     assert depan.index("data-tka-daftar") < depan.index("data-tka-coba")
     assert not any(s.tanya in depan for s in tka_kuis.KUIS) and "tka-op" not in depan
 
@@ -96,7 +96,7 @@ def test_urutan_bagian():
     penanda = ("TKA Matematika kelas 6", "Bun, yang ini aku nggak ngerti.", "bingung mulai dari mana", "data-tka-daftar",
                "Mau anak coba dulu? 5 soal, tanpa daftar", "Hasil yang Bunda lihat", "Mulai dari sini",
                "Malam ini cukup satu materi dulu.", "Lihat caranya", "Oh, gitu caranya, Bun.", "Semuanya gratis",
-               "Pelan-pelan sampai April", "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "Kirim ke WhatsApp",
+               "Pelan-pelan sampai April", "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "Kirim 5 soal ke WhatsApp anak",
                'id="tka-kuis"', "Syarat Penggunaan", "Jagomat bukan penyelenggara TKA")
     letak = [badan.index(p) for p in penanda]
     assert letak == sorted(letak)

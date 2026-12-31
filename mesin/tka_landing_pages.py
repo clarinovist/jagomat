@@ -223,8 +223,7 @@ def _tanggal_dan_tanya(harga_kelas) -> str:
 <p class="tka-kecil">Tanggal bisa berubah. Pastikan lagi ke sekolah.</p>
 <div class="tka-tanya-jawab">{_tanya(harga_kelas)}</div>
 {_tombol_daftar()}
-{_tautan_kuis()}
-<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Anak sedang tidak ada? Kirim ke WhatsApp</a>
+<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Kirim 5 soal ke WhatsApp anak</a>
 </section>"""
 
 
