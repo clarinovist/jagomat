@@ -82,8 +82,10 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   ganti PIN dan sandi. Anak yang sudah punya wali tidak bisa membuka halaman orang tua dan pembelian dari sesinya. Akun
   anak lama disambungkan admin setelah memastikan pemohon, tidak pernah otomatis dari nomor yang sama; login, riwayat,
   dan pembayaran anak tidak dipindah. Sakelar yang dimatikan lagi hanya menutup pendaftaran baru.
-- **Tryout TKA kelas 6** (keputusan Pemilik 30 Des 2026; tertutup sampai soal dan PDF lengkap): `/tka` dan tryout 1
-  tanpa daftar; tryout 2-3, ringkasan, dan panduan orang tua butuh akun. 30 soal, 75 menit. Jawaban hanya tersimpan di
+- **Tryout TKA kelas 6** (keputusan Pemilik 30 dan 31 Des 2026; tertutup sampai soal dan PDF lengkap): `/tka` dan tryout 1
+  tanpa daftar; tryout 2-3, ringkasan, dan panduan orang tua butuh akun. 30 soal dicicil 3 bagian tanpa
+  batas waktu dan boleh dilanjut hari lain di HP yang sama; hasil keluar sesudah ketiganya selesai. Pilihan "seperti ujian"
+  tetap 30 soal dalam 75 menit. Jawaban hanya tersimpan di
   peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
   Saat tertutup semua `/tka*` berperilaku seperti halaman tidak ada dan halaman lain tidak berubah. Saat terbuka, orang
   tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda. Keluarga

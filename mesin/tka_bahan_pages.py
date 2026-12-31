@@ -54,7 +54,7 @@ def _form_tryout(siswa_id: int, nomor: int) -> str:
 
 def _kartu_tryout(peran: str, anak: Sequence) -> str:
     """Orang tua: satu kartu per anak lewat serah terima. Peran lain: tautan biasa."""
-    pengantar = "<p>Setiap tryout %d soal, waktunya %d menit.</p>" % (tka_soal.JUMLAH_SOAL, tka_soal.MENIT)
+    pengantar = "<p>Setiap tryout %d soal, bisa dicicil 3 bagian.</p>" % tka_soal.JUMLAH_SOAL
     if peran != auth.PERAN_ORANG_TUA:
         return _kartu("Tryout", pengantar + "".join(
             _tautan(_ALAMAT_TRYOUT % n, "Tryout %d" % n) for n in tka_soal.NOMOR_TRYOUT))

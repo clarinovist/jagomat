@@ -25,8 +25,7 @@ _KERANGKA = f"""
 .tka-tryout p.tka-t-pita{{margin:0 0 {T.SP_3};padding:{T.SP_2} {T.SP_4};background:{T.AKSEN_MURID_AMBER};text-align:center;font-weight:700;font-size:{T.UKURAN_TEKS_LABEL}}}
 .tka-t-kartu{{background:{T.LATAR_KARTU};border:{T.TEBAL_GARIS} solid {T.ANAK_BORDER};border-radius:{T.RADIUS_KARTU_BESAR};padding:{T.SP_5} {T.SP_4};margin-bottom:{T.SP_4}}}
 .tka-tryout p.tka-t-peringatan,.tka-tryout p.tka-t-tenang{{padding:{T.SP_3} {T.SP_4};border-radius:{T.RADIUS_SEDANG};background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
-.tka-tryout p.tka-t-peringatan:empty,.tka-tryout p.tka-t-tenang:empty,.tka-tryout p.tka-t-lanjutan:empty,#tka-saran-pesan:empty,.tka-tryout .tka-t-puncak p#tka-jumlah-kosong:empty{{display:none}}
-.tka-t-fakta{{padding-left:{T.SP_5};margin:0 0 {T.SP_4};font-weight:600}}
+.tka-tryout p.tka-t-peringatan:empty,.tka-tryout p.tka-t-tenang:empty,.tka-tryout p.tka-t-lanjutan:empty,.tka-tryout p.tka-t-usai:empty,#tka-saran-pesan:empty,.tka-tryout .tka-t-puncak p#tka-jumlah-kosong:empty{{display:none}}
 """
 
 _TOMBOL = f"""
@@ -39,11 +38,35 @@ _TOMBOL = f"""
 .tka-t-nav{{position:sticky;bottom:0;margin:0 -{T.SP_4};padding:{T.SP_3} {T.SP_4} calc({T.SP_3} + env(safe-area-inset-bottom,0px));background:{T.LATAR_MURID};border-top:{T.TEBAL_GARIS} solid {T.ANAK_BORDER}}}
 """
 
+_BAGIAN = f"""
+.tka-t-buka-atas{{display:flex;justify-content:space-between;align-items:flex-end;gap:{T.SP_2};margin:{T.SP_3} 0 {T.SP_4}}}
+.tka-tryout .tka-t-buka-atas h1{{margin:0 0 {T.SP_2}}}
+.tka-tryout .tka-t-buka-atas p{{margin:0}}
+.tka-tryout .tka-t-buka-atas img{{flex:none;width:7rem;height:auto}}
+.tka-tryout p.tka-t-usai{{padding:{T.SP_3} {T.SP_4};border-radius:{T.RADIUS_KARTU};background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS};font-weight:700}}
+.tka-tryout .tka-t-jejak{{display:grid;gap:{T.SP_3};list-style:none;margin:0 0 {T.SP_4};padding:0}}
+.tka-tryout button.tka-t-jj{{display:flex;align-items:center;gap:{T.SP_3};width:100%;min-height:{T.TINGGI_CTA};margin:0;padding:{T.SP_3} {T.SP_4};border:{T.TEBAL_FOKUS} solid {T.ANAK_BORDER};border-bottom-width:5px;border-radius:{T.RADIUS_KARTU_BESAR};background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};font:700 {T.UKURAN_BADAN_LAYAR}/1.4 {T.FONT_BODY};text-align:left;cursor:pointer}}
+.tka-tryout button.tka-t-jj.tka-t-jj-kini{{border-color:{T.AKSEN_TEAL_TUA}}}
+.tka-tryout button.tka-t-jj:disabled{{border-bottom-width:{T.TEBAL_FOKUS};border-style:dashed;background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};cursor:not-allowed}}
+.tka-tryout button.tka-t-jj-usai:disabled{{border-style:solid}}
+.tka-t-jj-n{{flex:none;display:grid;place-items:center;width:{T.TINGGI_CTA};height:{T.TINGGI_CTA};border-radius:{T.RADIUS_BULAT};background:{T.ANAK_NETRAL_LATAR};font:800 {T.TKA_UKURAN_TANGGAL} {T.FONT_HEADLINE}}}
+.tka-t-jj-kini .tka-t-jj-n{{background:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH}}}
+.tka-t-jj-usai .tka-t-jj-n{{background:{T.AKSEN_MURID_AMBER};color:{T.TEKS_JUDUL}}}
+.tka-t-jj b{{display:block}}
+.tka-t-jj-ket{{display:block;color:{T.TEKS_VARIAN};font-weight:500;font-size:{T.UKURAN_TEKS_LABEL}}}
+.tka-tryout p.tka-t-siapkan{{margin:0;font-weight:600}}
+.tka-tryout .tka-t-tautan{{display:block;width:100%;min-height:{T.TINGGI_KONTROL};margin:{T.SP_2} 0 0;padding:{T.SP_3};border:0;background:none;color:{T.AKSEN_TEAL_TUA};font:700 {T.UKURAN_BADAN_LAYAR} {T.FONT_BODY};text-decoration:underline;text-underline-offset:3px;cursor:pointer}}
+.tka-t-ruas{{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:{T.SP_1};margin-bottom:{T.SP_3}}}
+.tka-t-ruas i{{height:12px;border-radius:{T.RADIUS_PIL};background:{T.ANAK_NETRAL_LATAR}}}
+.tka-t-ruas i.tka-t-ruas-isi{{background:{T.AKSEN_TEAL_TUA}}}
+.tka-t-ruas i.tka-t-ruas-kini{{box-shadow:0 0 0 {T.TEBAL_FOKUS} {T.TEKS_JUDUL}}}
+"""
+
 _SOAL = f"""
 .tka-t-bilah{{display:flex;justify-content:space-between;align-items:center;gap:{T.SP_3};margin-bottom:{T.SP_3}}}
 .tka-t-bilah div{{display:flex;flex-direction:column}}
 .tka-t-bilah span{{color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
-.tka-tryout .tka-t-bilah .tka-t-tombol{{width:auto;min-height:{T.TARGET_SENTUH}}}
+.tka-tryout .tka-t-bilah .tka-t-tombol{{width:auto;min-height:{T.TARGET_SENTUH};padding:0 {T.SP_4};white-space:nowrap}}
 .tka-tryout p.tka-t-tanya{{font-size:{T.UKURAN_SOAL};font-weight:{T.BOBOT_SOAL};line-height:{T.LINE_HEIGHT_SOAL};white-space:pre-line}}
 .tka-t-gambar svg{{display:block;width:100%;max-width:26rem;height:auto;margin:0 auto {T.SP_4}}}
 .tka-tryout fieldset{{border:0;margin:0 0 {T.SP_3};padding:0}}
@@ -145,4 +168,4 @@ _HASIL = f"""
 @media(prefers-reduced-motion:reduce){{.tka-tryout *{{transition:none!important;animation:none!important;scroll-behavior:auto!important}}}}
 """
 
-GAYA_TRYOUT = _KERANGKA + _TOMBOL + _SOAL + _DAFTAR + _HASIL
+GAYA_TRYOUT = _KERANGKA + _TOMBOL + _BAGIAN + _SOAL + _DAFTAR + _HASIL

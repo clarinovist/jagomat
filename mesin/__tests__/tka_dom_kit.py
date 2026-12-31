@@ -1,7 +1,8 @@
 """DOM tiruan minimal untuk menjalankan skrip halaman TKA di Node, dibangun dari markup server yang asli.
 
 Markup halaman diurai jadi pohon (id, kelas, data-*, hidden ikut apa adanya), lalu skrip dijalankan di `vm` dengan
-`localStorage` dan `fetch` tiruan. Skenario ditulis dalam JS dan memakai pembantu `$`, `semua`, `teks`, `klik`.
+`localStorage`, `fetch`, dan jam tiruan. Skenario ditulis dalam JS dan memakai pembantu `$`, `semua`, `teks`, `klik`,
+`maju` (waktu berjalan), dan `picu` (peristiwa halaman seperti `pagehide`).
 Hanya yang dipakai skrip TKA yang ditiru; selector: tag, .kelas, [atribut], [atribut="nilai"], dan keturunan (spasi).
 """
 from __future__ import annotations
@@ -128,7 +129,8 @@ class Elemen {
   scrollIntoView(opsi) { dunia.digulir = dunia.digulir.concat([{elemen: this, opsi: opsi}]); }
 }
 
-const dunia = {fokus: null, digulir: [], permintaan: [], simpanan: new Map(Object.entries(SIMPANAN))};
+const dunia = {fokus: null, digulir: [], permintaan: [], simpanan: new Map(Object.entries(SIMPANAN)),
+  waktu: 0, detak: [], pendengar: {}};
 
 function bangun(simpul) {
   if (typeof simpul === 'string') return new Teks(simpul);
@@ -144,7 +146,7 @@ const document = {
   getElementById: id => badan.keturunan().find(e => e.id === id) || null,
   querySelector: sel => badan.querySelector(sel),
   createElement: tag => new Elemen(tag),
-  addEventListener() {}
+  addEventListener: (jenis, fungsi) => dengar(jenis, fungsi)
 };
 const window = {
   localStorage: {
@@ -152,10 +154,14 @@ const window = {
     setItem: (k, v) => { dunia.simpanan.set(k, String(v)); },
     removeItem: k => { dunia.simpanan.delete(k); }
   },
-  addEventListener() {},
-  setInterval() {},
+  addEventListener: (jenis, fungsi) => dengar(jenis, fungsi),
+  setInterval: fungsi => { dunia.detak = dunia.detak.concat(fungsi); },
   scrollTo() {}
 };
+function dengar(jenis, fungsi) { dunia.pendengar[jenis] = (dunia.pendengar[jenis] || []).concat(fungsi); }
+const picu = jenis => (dunia.pendengar[jenis] || []).forEach(f => f({type: jenis}));
+/* Majukan jam tiruan lalu jalankan detak, seperti `setInterval` di peramban. */
+const maju = ms => { dunia.waktu += ms; dunia.detak.forEach(f => f()); };
 async function fetch(alamat, opsi) {
   dunia.permintaan = dunia.permintaan.concat([{alamat: alamat, opsi: Object.keys(opsi)}]);
   return {redirected: false, ok: true, headers: {get: () => 'application/json'},
@@ -181,7 +187,8 @@ def jalankan(tmp_path: Path, isi: bytes, skrip: str, skenario: str, *, simpanan:
         "const SIMPANAN = %s;\n" % json.dumps(awal),
         "const KUNCI = %s;\n" % json.dumps(kunci),
         _DOM_JS,
-        "vm.runInNewContext(%s, {document, window, fetch, setTimeout, clearTimeout});\n" % json.dumps(skrip),
+        "vm.runInNewContext(%s, {document, window, fetch, setTimeout, clearTimeout, Date: {now: () => dunia.waktu}});\n"
+        % json.dumps(skrip),
         "(async () => {\nawait tunggu();\n%s\n})().then(h => console.log(JSON.stringify(h === undefined ? null : h)))"
         % skenario,
         ".catch(galat => { console.error(galat.stack || galat); process.exit(1); });\n",

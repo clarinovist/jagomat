@@ -79,6 +79,22 @@ def test_layar_pembuka_dan_waktu():
     assert "<noscript>" in markup
 
 
+def test_pembuka_tiga_bagian():
+    pembuka = _markup(_isi(nomor=2)).split('data-layar="buka"', 1)[1].split("</section>", 1)[0]
+    for teks in ("Tryout 2</h1>", "30 soal, dicicil 3 bagian. Boleh dilanjut besok di HP yang sama.",
+                 "maskot-membaca", "Soal 1 sampai 10, sekitar 25 menit", "Soal 11 sampai 20, sekitar 25 menit",
+                 "Soal 21 sampai 30, sekitar 25 menit", "Siapkan kertas untuk menghitung", "Mulai bagian 1</button>",
+                 "Mau seperti ujian? 30 soal, 75 menit", "Cicil 3 bagian saja"):
+        assert teks in pembuka, teks
+    assert pembuka.count('class="tka-t-jj"') == 3
+
+
+def test_pembagian_soal_sama_di_server_dan_skrip():
+    assert "const UKURAN_BAGIAN = %d;" % P.SOAL_PER_BAGIAN in SKRIP_TRYOUT
+    assert "const JUMLAH_BAGIAN = %d;" % P.JUMLAH_BAGIAN in SKRIP_TRYOUT
+    assert P.SOAL_PER_BAGIAN * P.JUMLAH_BAGIAN == 30
+
+
 def test_pita_contoh_hanya_saat_contoh():
     assert P.COPY_CONTOH in _markup(_isi(contoh=True))
     assert P.COPY_CONTOH not in _markup(_isi(contoh=False))

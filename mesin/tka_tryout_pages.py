@@ -24,6 +24,9 @@ AWALAN_SIMPANAN = "jagomat_tka"
 KOLOM_PUBLIK = ("no", "materi", "kelompok", "bentuk", "tanya", "opsi", "gambar")
 COPY_CONTOH = "Soal contoh, bukan tryout sebenarnya"
 COPY_SIMPAN = "Jawaban hanya tersimpan di HP ini."
+COPY_SIAPKAN = "Siapkan kertas untuk menghitung"
+SOAL_PER_BAGIAN = 10
+JUMLAH_BAGIAN = tka_soal.JUMLAH_SOAL // SOAL_PER_BAGIAN
 COPY_HATI = "Tiap materi baru dilihat dari satu atau dua soal, jadi anggap ini petunjuk awal."
 
 
@@ -44,15 +47,33 @@ def _tombol_kedua(id_tombol: str, teks: str) -> str:
     return _tombol(id_tombol, teks, "tka-t-tombol tka-t-kedua")
 
 
+def _kartu_bagian(urut: int) -> str:
+    """Satu kartu jejak; keadaan selesai/giliran/terkunci diisi skrip dari simpanan."""
+    awal, akhir = (urut - 1) * SOAL_PER_BAGIAN + 1, urut * SOAL_PER_BAGIAN
+    menit = tka_soal.MENIT // JUMLAH_BAGIAN
+    return f"""<li><button type="button" class="tka-t-jj" id="tka-bagian-{urut}" disabled>
+<span class="tka-t-jj-n" id="tka-bagian-n-{urut}" aria-hidden="true">{urut}</span>
+<span><b>Bagian {urut}</b><span class="tka-t-jj-ket" id="tka-bagian-ket-{urut}">Soal {awal} sampai {akhir}, sekitar {menit} menit</span></span>
+</button></li>"""
+
+
 def _layar_buka(nomor: int) -> str:
-    butir = (f"{tka_soal.JUMLAH_SOAL} soal", f"{tka_soal.MENIT} menit", "Siapkan kertas untuk menghitung")
-    daftar = "".join(f"<li>{_e(b)}</li>" for b in butir)
-    return f"""<section data-layar="buka" class="tka-t-kartu">
-<h1 tabindex="-1">Tryout TKA Matematika {nomor}</h1>
-<ul class="tka-t-fakta">{daftar}</ul>
+    kartu = "".join(_kartu_bagian(urut) for urut in range(1, JUMLAH_BAGIAN + 1))
+    pengantar = f"{tka_soal.JUMLAH_SOAL} soal, dicicil {JUMLAH_BAGIAN} bagian. Boleh dilanjut besok di HP yang sama."
+    ujian = f"Mau seperti ujian? {tka_soal.JUMLAH_SOAL} soal, {tka_soal.MENIT} menit"
+    return f"""<section data-layar="buka">
+<div class="tka-t-buka-atas">
+<div><h1 tabindex="-1">Tryout {nomor}</h1><p id="tka-cicil-ket">{_e(pengantar)}</p></div>
+{brand.maskot("membaca")}
+</div>
+<p id="tka-kabar-bagian" class="tka-t-usai" role="status"></p>
+<ol id="tka-jejak" class="tka-t-jejak">{kartu}</ol>
+<p class="tka-t-siapkan">{_e(COPY_SIAPKAN)}</p>
 <p id="tka-simpan-ket">{_e(COPY_SIMPAN)}</p>
 <p id="tka-lanjutan" class="tka-t-lanjutan"></p>
-{_tombol("tka-mulai", "Mulai", atribut=" disabled")}
+{_tombol("tka-mulai", "Mulai bagian 1", atribut=" disabled")}
+{_tombol("tka-ujian", ujian, "tka-t-tautan", " hidden")}
+{_tombol("tka-cicil", f"Cicil {JUMLAH_BAGIAN} bagian saja", "tka-t-tautan", " hidden")}
 <noscript><p>Tryout ini butuh JavaScript. Nyalakan JavaScript di peramban, lalu muat ulang halaman.</p></noscript>
 </section>"""
 
@@ -61,6 +82,7 @@ def _layar_kerja() -> str:
     return f"""<section data-layar="kerja" hidden>
 <div class="tka-t-bilah"><div><b id="tka-posisi"></b><span id="tka-sisa"></span></div>
 {_tombol_kedua("tka-buka-daftar", "Daftar nomor")}</div>
+<div id="tka-ruas" class="tka-t-ruas" role="img" hidden></div>
 <p id="tka-habis" class="tka-t-tenang" role="status"></p>
 <article class="tka-t-kartu">
 <h2 id="tka-judul-soal" tabindex="-1"></h2>
@@ -82,7 +104,7 @@ def _layar_daftar_dan_yakin() -> str:
 <div class="tka-t-aksi">{_tombol_kedua("tka-kembali", "Kembali ke soal")}{_tombol("tka-selesai", "Selesai mengerjakan")}</div>
 </section>
 <section data-layar="yakin" class="tka-t-kartu" hidden>
-<h2 tabindex="-1">Selesai sekarang?</h2>
+<h2 id="tka-yakin-judul" tabindex="-1">Selesai sekarang?</h2>
 <p id="tka-sisa-soal"></p>
 <div class="tka-t-aksi">{_tombol_kedua("tka-belum", "Kembali mengerjakan")}{_tombol("tka-ya", "Ya, lihat hasil")}</div>
 </section>

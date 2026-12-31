@@ -61,7 +61,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `tka_langkah_<n>.py` (dimuat `tka_langkah`), terpisah dari hasil impor dan terikat `SIDIK` soalnya; tidak cocok = kembali ke
   teks `bahas`. Langkah tidak ikut `tka_soal.sidik`, supaya jawaban yang tersimpan di HP tidak hilang saat kalimatnya
   diperbaiki. `tka_hitung_kit` (tes) menghitung ulang semua angkanya. Skrip layar hasil ada di `tka_hasil_browser` dan
-  `tka_saran_browser`. Gambar soal berupa SVG statis di
+  `tka_saran_browser`, tiga bagian di `tka_bagian_browser`. Simpanan HP bertambah `mode` dan `tuntas`; simpanan lama tanpa
+  keduanya yang sudah dimulai dibaca sebagai mode ujian supaya jawaban dan waktunya tidak hilang. Gambar soal berupa SVG statis di
   `tka_gambar` (registry) dan `tka_gambar_bentuk` (pembangun berskala). Rute di
   `tka_http` (GET saja, sebelum palang guru; False = rute tak dikenal); sesi orang tua tidak mendapat tryout, melainkan form serah
   terima ke mode anak di `/tka/bahan` (`ke=tka-<n>`, `akun_ortu_http`). Sakelarnya kelengkapan
