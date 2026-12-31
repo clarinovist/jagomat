@@ -982,29 +982,15 @@ MALAM_ALAS_DIAGRAM = "#F2F6FA"        # alas terang lokal untuk SVG bertinta gel
 MALAM_SOROT = "#FFC46B"               # kata yang ditekankan di gelembung maskot (terang: koral)
 
 # ─────────────────────────────────────────────────────────────────────
-# Halaman TKA (`/tka`, desain disetujui Pemilik 30 Des 2026): adegan kamar malam
-# dan teks di atas latar gelap/toska. Warna lain memakai token yang sudah ada.
+# Halaman TKA (`/tka` dan tryout, tampilan baru 31 Des 2026).
+# Warna lain memakai token yang sudah ada.
 # ─────────────────────────────────────────────────────────────────────
-TKA_MALAM_DINDING = "#223055"
-TKA_MALAM_JENDELA = "#0f1830"
-TKA_MALAM_KUSEN = "#3a4a78"
-TKA_MALAM_BULAN = "#FFF1CF"
-TKA_MALAM_MEJA = LAPORAN_V3_PAPAN
-TKA_MALAM_MEJA_TEPI = "#a9713a"
-TKA_MALAM_SOROT = "#FFD37A"
-TKA_MALAM_GARIS = "#3a4666"
-TKA_MALAM_TEKS = "#e6eaf4"          # teks di atas navy (TEKS_JUDUL)
-TKA_MALAM_SOROT_TEKS = "#FFE2A3"    # kalimat penenang dan judul agenda
-TKA_TOSKA_TEKS_LEMBUT = "#dcefeb"   # teks pendukung di atas AKSEN_TEAL_TUA
 # Ukuran huruf desain `/tka` yang tidak ada di skala layar; dipakai juga angka skor tryout.
 TKA_UKURAN_RINCI = "15px"           # teks padat di kartu dan agenda
 TKA_UKURAN_ANTAR = "17px"           # paragraf pengantar, tombol, pertanyaan FAQ
 TKA_UKURAN_SUBJUDUL = "19px"
 TKA_UKURAN_TANGGAL = "21px"
 TKA_UKURAN_MEREK = "24px"           # nama di bilah atas; sama dengan topbar murid
-TKA_UKURAN_SKOR_CONTOH = "26px"
-TKA_UKURAN_HARGA = "34px"
-TKA_UKURAN_ANGKA_HP = "44px"
 TKA_UKURAN_ANGKA = "56px"
 TKA_UKURAN_SOAL = "19px"            # soal kuis dan angka langkah di layar sempit
 TKA_UKURAN_HITUNG = "20px"          # hitungan di "Caranya", jawaban di kotak pembanding

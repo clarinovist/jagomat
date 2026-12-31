@@ -1,8 +1,9 @@
-"""Skrip landing `/tka`: kuis 3 soal dan tombol lekat di HP. Peningkatan saja.
+"""Skrip `/tka`: buka layar kuis/hasil di halaman yang sama dan nilai 5 soal.
 
-Konstanta statis tanpa interpolasi (hash CSP dihitung dari isi `<script>` di respons). Soal kuis dibaca dari
-blok JSON di halaman; semua teks dipasang lewat `textContent`. Alamat tombol "Lanjut tryout" diambil dari
-tombol utama supaya `?dari=` yang ditambahkan server ikut terbawa. Tanpa jaringan dan tanpa penyimpanan.
+Konstanta statis tanpa interpolasi (hash CSP dihitung dari isi `<script>` di respons). Semua soal, gambar, langkah,
+dan tautan sudah dirender server (`tka_landing_pages`); skrip hanya membuka-tutup elemen, memberi tanda, dan
+memasang teks pendek lewat `textContent`. Tautan tryout dan daftar tidak disentuh. Jawaban hanya di memori halaman:
+tanpa jaringan dan tanpa penyimpanan.
 """
 from __future__ import annotations
 
@@ -11,187 +12,187 @@ SKRIP_TKA = """
   'use strict';
   const halaman = document.querySelector('.tka-halaman');
   if (!halaman) return;
+  const semua = (akar, pemilih) => Array.from(akar.querySelectorAll(pemilih));
+  const satu = (pemilih, akar) => (akar || halaman).querySelector(pemilih);
+  const bagian = nama => document.getElementById('tka-' + nama);
+  const kartu = semua(halaman, '[data-tka-soal]');
+  const lembar = semua(halaman, '[data-tka-lembar]');
+  const kunci = kartu.map(k => k.getAttribute('data-kunci').split(',').map(Number));
+  const jumlah = kartu.length;
+  const awal = () => ({ke: 0, pilih: kartu.map(() => []), nilai: []});
+  let keadaan = awal();
+  let layar = 'depan';
 
-  function buat(tag, kelas, teks) {
-    const el = document.createElement(tag);
-    if (kelas) el.className = kelas;
-    if (teks !== undefined) el.textContent = teks;
-    return el;
+  const sudah = () => keadaan.nilai.length > keadaan.ke;
+  const selesai = () => keadaan.ke >= jumlah;
+  const jenis = i => kartu[i].getAttribute('data-jenis');
+
+  function lengkap(i) {
+    const pilih = keadaan.pilih[i];
+    if (jenis(i) !== 'bs') return pilih.length > 0;
+    return kunci[i].every((_, n) => pilih[n] === 0 || pilih[n] === 1);
   }
 
-  function isi(induk, anak) {
-    anak.forEach(a => { if (a) induk.appendChild(a); });
-    return induk;
+  function tepat(i) {
+    const pilih = keadaan.pilih[i];
+    if (jenis(i) === 'bs') return kunci[i].every((v, n) => pilih[n] === v);
+    return pilih.length === kunci[i].length && kunci[i].every(v => pilih.includes(v));
   }
 
-  function lengkap(s, j) {
-    return s.jenis === 'bs' ? s.opsi.every((_, n) => j[n] === 0 || j[n] === 1) : j.length > 0;
+  function pilihanBaru(i, n, nilai) {
+    const lama = keadaan.pilih[i];
+    if (jenis(i) === 'pg') return [n];
+    if (jenis(i) === 'bs') return kunci[i].map((_, m) => (m === n ? nilai : lama[m]));
+    return lama.includes(n) ? lama.filter(v => v !== n) : lama.concat(n);
   }
 
-  function benar(s, j) {
-    if (s.jenis === 'bs') return s.kunci.every((v, n) => j[n] === v);
-    return j.length === s.kunci.length && s.kunci.every(v => j.includes(v));
+  function tandai(tombol, i) {
+    const n = Number(tombol.getAttribute('data-tka-pilih'));
+    const nilai = Number(tombol.getAttribute('data-nilai'));
+    const bs = jenis(i) === 'bs';
+    const dipilih = bs ? keadaan.pilih[i][n] === nilai : keadaan.pilih[i].includes(n);
+    const benar = bs ? kunci[i][n] === nilai : kunci[i].includes(n);
+    const dinilai = sudah();
+    tombol.setAttribute('aria-pressed', String(dipilih));
+    tombol.disabled = dinilai;
+    tombol.classList.toggle('tka-benar', dinilai && benar);
+    tombol.classList.toggle('tka-keliru', dinilai && dipilih && !benar);
+    tombol.classList.toggle('tka-samar', dinilai && !dipilih && !benar);
   }
 
-  function kepala(teks, jumlah, terisi) {
-    const titik = buat('span', 'tka-titik');
-    titik.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < jumlah; i++) titik.appendChild(buat('i', i < terisi ? 'tka-isi' : ''));
-    return isi(buat('div', 'tka-kepala'), [buat('span', '', teks), titik]);
+  function pasangRupa(akar, nama) {
+    semua(akar, '[data-tka-rupa]').forEach(g => { g.hidden = g.getAttribute('data-tka-rupa') !== nama; });
   }
 
-  function diagram(data) {
-    const kotak = buat('div', 'tka-diagram');
-    const puncak = Math.max.apply(null, data.map(d => d[1]));
-    kotak.setAttribute('role', 'img');
-    kotak.setAttribute('aria-label', data.map(d => d[0] + ' ' + d[1]).join(', '));
-    data.forEach(d => {
-      const batang = isi(buat('div', '', String(d[1])), [buat('span', '', d[0])]);
-      batang.style.height = (d[1] / puncak * 100) + '%';
-      kotak.appendChild(batang);
+  function gambarRuas() {
+    semua(halaman, '[data-tka-ruas]').forEach((ruas, i) => {
+      const dinilai = i < keadaan.nilai.length;
+      ruas.classList.toggle('tka-r-tepat', dinilai && keadaan.nilai[i]);
+      ruas.classList.toggle('tka-r-belum', dinilai && !keadaan.nilai[i]);
+      ruas.classList.toggle('tka-r-kini', !dinilai && i === keadaan.ke);
     });
-    return kotak;
+    satu('[data-tka-kemajuan]').setAttribute('aria-label', 'Soal ' + (keadaan.ke + 1) + ' dari ' + jumlah);
   }
 
-  function masukan(tipe, nama, nilai, dipilih, terkunci) {
-    const input = buat('input');
-    input.type = tipe;
-    input.name = nama;
-    input.value = String(nilai);
-    input.checked = dipilih;
-    input.disabled = terkunci;
-    return input;
+  function reaksi(i) {
+    const dinilai = sudah();
+    const benar = dinilai && keadaan.nilai[i];
+    pasangRupa(bagian('kuis'), dinilai ? (benar ? 'hore' : 'ayo') : 'pikir');
+    satu('[data-tka-balon]').textContent = !dinilai ? kartu[i].getAttribute('data-kata')
+      : benar ? 'Mantap!' : 'Tidak apa-apa, kita lihat caranya.';
+    if (!dinilai) return;
+    lembar[i].classList.toggle('tka-keliru', !benar);
+    satu('[data-tka-kabar]', lembar[i]).textContent = benar ? 'Tepat!' : lembar[i].getAttribute('data-salah');
   }
 
-  function pilihan(s, j, terkunci, ubah) {
-    const kotak = buat('div', 'tka-pilih');
-    s.opsi.forEach((teks, n) => {
-      const input = masukan(s.jenis, 'tka-s', n, j.includes(n), terkunci);
-      input.addEventListener('change', () => ubah(lama => {
-        if (s.jenis === 'radio') return [n];
-        return input.checked ? lama.concat(n) : lama.filter(v => v !== n);
-      }));
-      kotak.appendChild(isi(buat('label'), [input, buat('span', '', teks)]));
-    });
-    return kotak;
-  }
-
-  function pernyataan(s, j, terkunci, ubah) {
-    const kotak = buat('div', 'tka-nyata');
-    s.opsi.forEach((teks, n) => {
-      const nyata = buat('span', '', teks);
-      nyata.id = 'tka-p' + n;
-      kotak.appendChild(nyata);
-      [['Benar', 1], ['Salah', 0]].forEach(v => {
-        const input = masukan('radio', 'tka-n' + n, v[1], j[n] === v[1], terkunci);
-        input.setAttribute('aria-describedby', nyata.id);
-        input.addEventListener('change', () =>
-          ubah(lama => s.opsi.map((_, i) => i === n ? v[1] : lama[i])));
-        kotak.appendChild(isi(buat('label'), [input, document.createTextNode(v[0])]));
-      });
-    });
-    return kotak;
-  }
-
-  function kabar(s, tepat) {
-    const p = buat('p', tepat ? 'tka-kabar' : 'tka-kabar tka-belum');
-    p.appendChild(buat('b', '', tepat ? 'Tepat.' : 'Belum tepat, tidak apa-apa.'));
-    p.appendChild(document.createTextNode(' ' + s.bahas));
-    return p;
-  }
-
-  function tombolKuis(teks, kelas, saatKlik) {
-    const tombol = buat('button', kelas, teks);
-    tombol.type = 'button';
-    tombol.addEventListener('click', saatKlik);
-    return tombol;
-  }
-
-  function kartuSoal(soal, akses, ganti) {
-    const k = akses.baca();
-    const s = soal[k.ke];
-    const jawab = () => akses.baca().jawab[k.ke];
-    const label = k.cek ? (k.ke < soal.length - 1 ? 'Soal berikutnya' : 'Lihat hasil') : 'Periksa jawaban';
-    const tombol = tombolKuis(label, 'tka-tombol', () => ganti(Object.assign({}, akses.baca(), k.cek
-      ? {ke: k.ke + 1, cek: false}
-      : {cek: true, nilai: k.nilai.concat(benar(s, jawab()))})));
-    tombol.disabled = !k.cek && !lengkap(s, k.jawab[k.ke]);
-    const ubah = fungsi => {
-      const baru = fungsi(jawab());
-      const lama = akses.baca();
-      akses.tulis(Object.assign({}, lama, {jawab: lama.jawab.map((j, i) => i === k.ke ? baru : j)}));
-      tombol.disabled = !lengkap(s, baru);
-    };
-    const susun = s.jenis === 'bs' ? pernyataan : pilihan;
-    return [
-      kepala('Coba bareng, soal ' + (k.ke + 1) + ' dari ' + soal.length, soal.length, k.ke + (k.cek ? 1 : 0)),
-      buat('p', 'tka-soal', s.tanya),
-      buat('p', 'tka-petunjuk', s.petunjuk),
-      s.data ? diagram(s.data) : null,
-      susun(s, k.jawab[k.ke], k.cek, ubah),
-      k.cek ? kabar(s, benar(s, k.jawab[k.ke])) : null,
-      isi(buat('div', 'tka-bawah'), [tombol])
-    ];
-  }
-
-  function daftarHasil(soal, nilai) {
-    const daftar = buat('ul', 'tka-ringkas');
-    soal.forEach((s, i) => daftar.appendChild(isi(buat('li'), [
-      buat('span', '', s.materi),
-      buat('b', nilai[i] ? '' : 'tka-belum', nilai[i] ? 'Sudah tepat' : 'Perlu dilihat lagi')
-    ])));
-    return daftar;
-  }
-
-  function kartuHasil(soal, nilai, alamat, ulangi) {
-    const dulu = soal.filter((_, i) => !nilai[i]).map(s => s.materi);
-    const lanjut = buat('a', 'tka-tombol', 'Lanjut tryout');
-    lanjut.setAttribute('href', alamat);
-    return [
-      kepala('Selesai', soal.length, soal.length),
-      buat('p', 'tka-soal', dulu.length ? 'Nah, ketemu satu: ' + dulu[0].toLowerCase() + '.' : 'Tiga-tiganya tepat!'),
-      daftarHasil(soal, nilai),
-      buat('p', '', 'Ini baru tiga soal, jadi belum bisa menilai anak. Lanjutkan ke tryout 30 soal supaya materi lain ikut terlihat.'),
-      isi(buat('div', 'tka-bawah tka-bawah-pisah'), [tombolKuis('Ulangi', 'tka-tombol tka-tombol-teks', ulangi), lanjut])
-    ];
-  }
-
-  function jalankanKuis(wadah, soal, alamat) {
-    const awal = () => ({ke: 0, jawab: soal.map(() => []), cek: false, nilai: []});
-    let keadaan = awal();
-    const akses = {baca: () => keadaan, tulis: baru => { keadaan = baru; }};
-    const gambar = () => {
-      wadah.textContent = '';
-      isi(wadah, keadaan.ke >= soal.length
-        ? kartuHasil(soal, keadaan.nilai, alamat, () => ganti(awal()))
-        : kartuSoal(soal, akses, ganti));
-    };
-    function ganti(baru) {
-      keadaan = baru;
-      gambar();
-      const fokus = wadah.querySelector('.tka-bawah .tka-tombol');
-      if (fokus) fokus.focus({preventScroll: true});
+  function gambarSoal() {
+    const i = keadaan.ke;
+    kartu.forEach((k, n) => { k.hidden = n !== i; });
+    lembar.forEach((l, n) => { l.hidden = n !== i || !sudah(); });
+    semua(kartu[i], '[data-tka-pilih]').forEach(t => tandai(t, i));
+    const periksaTombol = satu('[data-tka-periksa]', kartu[i]);
+    if (periksaTombol) {
+      periksaTombol.hidden = sudah();
+      periksaTombol.disabled = !lengkap(i);
     }
-    gambar();
+    gambarRuas();
+    reaksi(i);
   }
 
-  function lekatkan() {
-    const buka = document.getElementById('tka-buka');
-    const tutup = document.getElementById('tka-tutup');
-    if (!window.IntersectionObserver || !buka || !tutup) return;
-    let lihat = {};
-    const pengamat = new IntersectionObserver(daftar => {
-      daftar.forEach(x => { lihat = Object.assign({}, lihat, {[x.target.id]: x.isIntersecting}); });
-      halaman.classList.toggle('tka-tampil', !lihat['tka-buka'] && !lihat['tka-tutup']);
+  function gambarHasil() {
+    const nilai = keadaan.nilai;
+    const skor = nilai.filter(Boolean).length;
+    const bagus = skor * 2 > jumlah;
+    const latih = kartu.filter((_, i) => !nilai[i]).slice(0, 2).map(k => k.getAttribute('data-materi'));
+    satu('[data-tka-skor]').textContent = skor + ' dari ' + jumlah;
+    satu('[data-tka-pujian]').textContent = skor === jumlah ? 'Semua tepat!'
+      : bagus ? 'Awal yang bagus!' : 'Sudah berani mencoba!';
+    satu('[data-tka-saran-label]').textContent = latih.length ? 'Bisa dilatih dulu' : 'Siap untuk';
+    satu('[data-tka-saran]').textContent = latih.length ? latih.join(' dan ') : 'tryout 30 soal';
+    semua(halaman, '[data-tka-cap]').forEach((cap, i) => {
+      cap.textContent = nilai[i] ? 'Tepat' : 'Belum tepat';
+      cap.classList.toggle('tka-belum', !nilai[i]);
     });
-    pengamat.observe(buka);
-    pengamat.observe(tutup);
+    pasangRupa(bagian('hasil'), bagus ? 'medali' : 'ayo');
+    satu('[data-tka-kertas]').hidden = !bagus;
   }
 
-  const wadah = document.getElementById('tka-lembar');
-  const data = document.getElementById('tka-kuis');
-  const utama = document.querySelector('a[data-tka-tryout]');
-  if (wadah && data && utama) jalankanKuis(wadah, JSON.parse(data.textContent), utama.getAttribute('href'));
-  lekatkan();
+  function fokusJudul() {
+    const akar = layar === 'kuis' ? kartu[keadaan.ke] : bagian(layar);
+    window.scrollTo(0, 0);
+    satu('[data-tka-judul]', akar).focus({preventScroll: true});
+  }
+
+  function tampilkan(nama) {
+    layar = nama;
+    halaman.setAttribute('data-layar', nama);
+    ['depan', 'kuis', 'hasil'].forEach(n => { bagian(n).hidden = n !== nama; });
+    fokusJudul();
+  }
+
+  function periksa() {
+    const i = keadaan.ke;
+    if (sudah() || !lengkap(i)) return;
+    keadaan = {...keadaan, nilai: keadaan.nilai.concat(tepat(i))};
+    gambarSoal();
+    satu('[data-tka-lanjut]', lembar[i]).focus({preventScroll: true});
+  }
+
+  function pilih(n, nilai) {
+    if (sudah()) return;
+    const i = keadaan.ke;
+    const baru = pilihanBaru(i, n, nilai);
+    keadaan = {...keadaan, pilih: keadaan.pilih.map((p, m) => (m === i ? baru : p))};
+    if (jenis(i) === 'pg') periksa(); else gambarSoal();
+  }
+
+  function mulai() {
+    const cara = history.state && history.state.tka ? 'replaceState' : 'pushState';
+    history[cara]({tka: 'kuis'}, '', '#kuis');
+    keadaan = awal();
+    gambarSoal();
+    tampilkan('kuis');
+  }
+
+  function lanjut() {
+    if (!sudah()) return;
+    keadaan = {...keadaan, ke: keadaan.ke + 1};
+    if (!selesai()) {
+      gambarSoal();
+      fokusJudul();
+      return;
+    }
+    history.replaceState({tka: 'hasil'}, '', '#hasil');
+    gambarHasil();
+    tampilkan('hasil');
+  }
+
+  function keluar() {
+    if (history.state && history.state.tka) history.back();
+    else tampilkan('depan');
+  }
+
+  function pindahRiwayat(peristiwa) {
+    const diKuis = peristiwa.state && peristiwa.state.tka;
+    const tujuan = !diKuis ? 'depan' : selesai() ? 'hasil' : 'kuis';
+    if (tujuan === layar) return;
+    if (tujuan === 'kuis') gambarSoal();
+    tampilkan(tujuan);
+  }
+
+  function saatDitekan(pemilih, aksi) {
+    semua(halaman, pemilih).forEach(el => el.addEventListener('click', () => aksi(el)));
+  }
+
+  saatDitekan('[data-tka-depan]', el => { mulai(); pilih(Number(el.getAttribute('data-tka-depan'))); });
+  saatDitekan('[data-tka-pilih]', el =>
+    pilih(Number(el.getAttribute('data-tka-pilih')), Number(el.getAttribute('data-nilai'))));
+  saatDitekan('[data-tka-coba]', mulai);
+  saatDitekan('[data-tka-ulang]', mulai);
+  saatDitekan('[data-tka-periksa]', periksa);
+  saatDitekan('[data-tka-lanjut]', lanjut);
+  saatDitekan('[data-tka-keluar]', keluar);
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', pindahRiwayat);
 }());
 """

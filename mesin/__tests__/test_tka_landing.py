@@ -1,20 +1,28 @@
-"""Markup landing `/tka`: tombol, harga kelas, ilustrasi, janji data, CSP, dan `?dari=`."""
+"""Markup `/tka`: urutan halaman depan, tautan, harga Mini Class, janji data, soal kuis, CSP, dan `?dari=`."""
 from __future__ import annotations
 
+import ast
 import base64
 import hashlib
-import json
+import operator
 import re
+import urllib.parse
+from fractions import Fraction
 
 import pytest
 
 import brand
 import pantauan_asal
+import tka_data_1
+import tka_data_2
+import tka_data_3
+import tka_kuis
 import tka_landing_pages as L
 import web
 from tka_landing_browser import SKRIP_TKA
 
 HARGA = {"mini": 300_000, "private": 640_000}
+_OPERATOR = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
 
 def _halaman(harga=HARGA) -> str:
@@ -27,35 +35,77 @@ def _badan(isi: str) -> str:
     return re.sub(r"<script\b[^>]*>.*?</script>", "", badan, flags=re.S)
 
 
-def test_semua_tombol_tryout_berupa_href_statis():
+def _depan(isi: str) -> str:
+    return _badan(isi).split('id="tka-depan"', 1)[1].split('id="tka-kuis"', 1)[0]
+
+
+def _butir_tanya(isi: str, tanya: str) -> str:
+    return _badan(isi).split(f"<summary>{tanya}</summary>", 1)[1].split("</details>", 1)[0]
+
+
+def test_tautan_tryout_berupa_href_statis():
     tombol = re.findall(r"<a [^>]*data-tka-tryout[^>]*>", _halaman())
-    assert len(tombol) == 4  # pembuka, paket, penutup, lekat
+    assert len(tombol) == 2  # tanpa JS di kartu depan, dan hasil 5 soal
     assert all('href="/tka/tryout/1"' in t for t in tombol)
 
 
-def test_isi_dan_tombol_ada_tanpa_js():
-    badan = _badan(_halaman())
-    assert "Harga sebuah tas Rp150.000" in badan
-    lembar = badan.split('id="tka-lembar"', 1)[1].split("</section>", 1)[0]
-    assert 'href="/tka/tryout/1"' in lembar
+def test_soal_pertama_dan_jalan_ke_tryout_ada_tanpa_js():
+    depan = _depan(_halaman())
+    assert "Harga sebuah tas Rp150.000" in depan
+    assert len(re.findall(r"<button [^>]*data-tka-depan=", depan)) == 4
+    assert 'href="/tka/tryout/1"' in depan.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
 
 
-def test_dari_diteruskan_ke_tombol():
+def test_dari_diteruskan_ke_tryout_dan_daftar_dengan_penanda_tka():
     hasil = pantauan_asal.teruskan_sumber(L.halaman(None, HARGA), "iklan").decode("utf-8")
     tombol = re.findall(r"<a [^>]*data-tka-tryout[^>]*>", hasil)
     assert tombol and all('href="/tka/tryout/1?dari=iklan"' in t for t in tombol)
+    assert 'href="/daftar?untuk=tka&amp;dari=iklan">Daftar gratis</a>' in hasil
+    assert 'href="/daftar?untuk=tka"' not in hasil
 
 
-def test_tautan_relatif_tanpa_domain():
+def test_satu_satunya_tautan_luar_adalah_bagikan_whatsapp():
     badan = _badan(_halaman())
-    assert 'href="https://' not in badan
+    luar = re.findall(r'<a [^>]*href="(?:https?:)?//[^>]*>', badan)
+    assert len(luar) == 1
+    assert 'target="_blank"' in luar[0] and 'rel="noopener"' in luar[0]
+    alamat = urllib.parse.urlparse(re.search(r'href="([^"]+)"', luar[0]).group(1))
+    assert (alamat.scheme, alamat.netloc, alamat.path) == ("https", "wa.me", "/")  # tanpa nomor tujuan
+    pesan = urllib.parse.parse_qs(alamat.query)["text"][0]
+    assert pesan.endswith(brand.URL_SITUS + "/tka?dari=wa") and "5 soal" in pesan
+
+
+def test_tautan_lain_relatif():
+    badan = _badan(_halaman())
     for jalur in ("/masuk", "/syarat-penggunaan", "/kebijakan-privasi"):
         assert f'href="{jalur}"' in badan
 
 
+def test_urutan_bagian():
+    badan = _badan(_halaman())
+    penanda = ("Bun, yang ini aku nggak ngerti.", "Soal 1 dari 5", "Sekitar 7 menit. Gratis, tanpa daftar.",
+               "Kirim ke WhatsApp", "Ini yang Bunda dapat setelah tryout", "Pelan-pelan sampai April",
+               "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "data-tka-coba", 'id="tka-kuis"',
+               "Syarat Penggunaan", "Jagomat bukan penyelenggara TKA")
+    letak = [badan.index(p) for p in penanda]
+    assert letak == sorted(letak)
+
+
+def test_tanggal_penting():
+    depan = _depan(_halaman())
+    for teks in ("6 Jan sampai 7 Feb", "5 sampai 8 April", "10 Mei 2027",
+                 "Tanggal bisa berubah. Pastikan lagi ke sekolah."):
+        assert teks in depan
+
+
+@pytest.mark.parametrize("dibuang", ("Jam delapan malam", "Rp0", "tka-ombak", "tka-lekat", "tka-malam", "tka-harga"))
+def test_bagian_lama_tidak_tersisa(dibuang):
+    assert dibuang not in _halaman()
+
+
 @pytest.mark.parametrize("terlarang", (
-    "Cek Kemampuan", "Peta Kemampuan", "49.000", "testimoni", "hitung mundur", "Draf",
-    "window.claude", "claude:search", "dibuat Jagomat untuk contoh",
+    "Cek Kemampuan", "Peta Kemampuan", "49.000", "testimoni", "hitung mundur", "Draf", "window.claude",
+    "claude:search", "Contoh:", "lemah", "gagal", "mengerjakan ulang", "nilai naik", "pasti naik",
 ))
 def test_tidak_memuat_yang_dilarang(terlarang):
     badan = _badan(_halaman())
@@ -63,58 +113,170 @@ def test_tidak_memuat_yang_dilarang(terlarang):
     assert terlarang not in SKRIP_TKA
 
 
-def test_harga_kelas_dari_argumen():
+def test_tanpa_em_dash_di_isi_tka():
+    assert "—" not in _badan(_halaman()).split('<div class="tka-kaki">', 1)[0]  # kaki bersama di luar halaman ini
+
+
+def test_harga_mini_class_dari_argumen():
+    butir = _butir_tanya(_halaman({"mini": 350_000, "private": 720_000}), L.FAQ_GURU)
+    for teks in ("Mini Class Rp350.000 per bulan", "paling banyak 5 anak", "yang gratis tetap gratis"):
+        assert teks in butir
     badan = _badan(_halaman({"mini": 350_000, "private": 720_000}))
-    for teks in ("Rp350.000", "Rp720.000", "Rp43.750 per pertemuan", "setara Rp90.000 per pertemuan"):
-        assert teks in badan
-    assert "Rp300.000" not in badan and "Rp640.000" not in badan
+    assert "Rp300.000" not in badan and "Rp720.000" not in badan and "Private" not in badan
+
+
+@pytest.mark.parametrize("harga", ({"mini": 300_000}, {"mini": 300_000, "private": None},
+                                   {"mini": 300_000, "private": 0}))
+def test_private_kosong_tidak_menghilangkan_mini_class(harga):
+    assert "Mini Class Rp300.000 per bulan" in _butir_tanya(_halaman(harga), L.FAQ_GURU)
 
 
 @pytest.mark.parametrize("harga", (
-    None, {}, {"mini": 300_000}, {"mini": 300_000, "private": None},
-    {"mini": 300_000, "private": 0}, {"mini": "300000", "private": 640_000},
+    None, {}, {"private": 640_000}, {"mini": None, "private": 640_000}, {"mini": 0}, {"mini": -1},
+    {"mini": "300000"}, {"mini": 300_000.0}, {"mini": True},
 ))
-def test_harga_tidak_lengkap_bagian_kelas_hilang(harga):
+def test_harga_mini_tidak_sah_butir_guru_hilang(harga):
     badan = _badan(_halaman(harga))
-    assert "Kalau anak lebih nyaman ditemani Guru" not in badan
-    assert "Mini Class" not in badan and "per pertemuan" not in badan
+    assert L.FAQ_GURU not in badan and "Mini Class" not in badan and "per bulan" not in badan
+    assert "Apakah harus daftar dulu?" in badan
 
 
-def test_ilustrasi_dua_anak_memakai_sebaran_30_soal():
-    for _, kelompok, _ in L.ANAK:
-        assert [k[2] for k in kelompok] == [11, 17, 2]
-        assert sum(k[1] for k in kelompok) == 18
-    badan = _badan(_halaman())
-    for teks in ("4 dari 11", "13 dari 17", "1 dari 2", "10 dari 11", "6 dari 17", "2 dari 2"):
-        assert f"<span>{teks}</span>" in badan
-    assert '<p class="tka-kecil">Contoh ilustrasi, bukan hasil anak sungguhan.</p>' in badan
+def test_contoh_hasil_memakai_sebaran_30_soal():
+    assert [k[2] for k in L.CONTOH_HASIL] == [11, 17, 2]
+    depan = _depan(_halaman())
+    for teks in ("9 dari 11", "9 dari 17", "2 dari 2"):
+        assert f"<span>{teks}</span>" in depan
+    assert "<span>Mulai dari sini</span><b>Geometri dan pengukuran</b>" in depan
+    assert '<p class="tka-kecil">Contoh ilustrasi, bukan hasil anak sungguhan.</p>' in depan
 
 
-def test_faq_data_menyebut_simpanan_di_hp():
-    butir = _badan(_halaman()).split("Data apa yang disimpan?", 1)[1].split("</details>", 1)[0]
-    for teks in ("hanya tersimpan di HP yang dipakai", "tidak dikirim ke Jagomat", "nama panggilan anak",
-                 'href="/kebijakan-privasi"'):
+def test_tanya_jawab_tertutup_dan_janji_data():
+    isi = _halaman()
+    assert "<details open" not in isi
+    butir = _butir_tanya(isi, L.FAQ_DATA)
+    for teks in ("hanya ada di HP yang dipakai", "tidak dikirim ke Jagomat", "nama panggilan",
+                 "yang disimpan data yang Bunda isi", 'href="/kebijakan-privasi"'):
         assert teks in butir
-    assert "jawaban anak." not in butir
+    for teks in ("Tidak wajib dan tidak menentukan kelulusan", "Mendikdasmen", "jalur prestasi"):
+        assert teks in _butir_tanya(isi, "Apakah TKA wajib dan menentukan kelulusan?")
+    assert "Bukan. Semua soal dibuat Jagomat." in _butir_tanya(isi, "Apakah ini soal resmi TKA?")
+    assert "perlu akun gratis" in _butir_tanya(isi, "Apakah harus daftar dulu?")
+
+
+def test_layar_hasil_disiapkan_server():
+    hasil = _badan(_halaman()).split('id="tka-hasil"', 1)[1].split("</section>", 1)[0]
+    for teks in ("Baru 5 soal, jadi anggap ini gambaran awal.", "Lanjut ke tryout, 10 soal dulu",
+                 "Simpan bahan TKA-nya", "Ulangi 5 soal", 'href="/daftar?untuk=tka"', 'href="/tka/tryout/1"'):
+        assert teks in hasil
+    assert hasil.count("data-tka-cap") == len(tka_kuis.KUIS) == 5
 
 
 def test_tanpa_form_dan_maskot_terdaftar():
     badan = _badan(_halaman())
-    assert "<form" not in badan
-    for sumber in re.findall(r'src="/aset/([^"]+)"', badan):
-        assert sumber in brand.ASET, sumber
+    assert "<form" not in badan and "<input" not in badan
+    sumber = re.findall(r'src="/aset/([^"]+)"', badan)
+    assert sumber and all(s in brand.ASET for s in sumber)
 
 
-def test_data_kuis_sah_dan_skrip_berhash_csp():
+def test_skrip_berhash_csp():
     isi = L.halaman(None, HARGA)
-    blok = re.search(rb'<script type="application/json" id="tka-kuis">(.*?)</script>', isi, re.S).group(1)
-    assert [s["materi"] for s in json.loads(blok)] == ["Persen", "Pecahan senilai", "Membaca data"]
-    assert b"<" not in blok
     sidik = base64.b64encode(hashlib.sha256(SKRIP_TKA.encode("utf-8")).digest()).decode("ascii")
     assert f"<script>{SKRIP_TKA}</script>".encode("utf-8") in isi
     assert f"'sha256-{sidik}'" in web.csp_tautan(isi)
 
 
-def test_skrip_tanpa_jaringan_dan_innerhtml():
-    for terlarang in ("innerHTML", "fetch(", "localStorage", "XMLHttpRequest", "eval("):
-        assert terlarang not in SKRIP_TKA
+@pytest.mark.parametrize("terlarang", (
+    "innerHTML", "outerHTML", "insertAdjacentHTML", "fetch(", "localStorage", "sessionStorage", "XMLHttpRequest",
+    "sendBeacon", "eval(", "href",
+))
+def test_skrip_tanpa_jaringan_penyimpanan_dan_tautan(terlarang):
+    assert terlarang not in SKRIP_TKA
+
+
+# --- soal kuis ------------------------------------------------------------------
+
+def _rapikan(tanya: str) -> str:
+    return re.sub(r"[^a-z0-9¾]", "", tanya.lower())
+
+
+def test_soal_kuis_berbeda_dari_semua_soal_tryout():
+    tryout = tka_data_1.SOAL + tka_data_2.SOAL + tka_data_3.SOAL
+    assert len(tryout) == 90
+    kuis = [_rapikan(s.tanya) for s in tka_kuis.KUIS]
+    assert len(set(kuis)) == 5
+    assert not set(kuis) & {_rapikan(s.tanya) for s in tryout}
+
+
+def test_urutan_materi_dan_tiga_soal_lama_tidak_berubah():
+    assert [s.materi for s in tka_kuis.KUIS] == ["Persen", "Keliling", "Pecahan senilai", "Waktu", "Membaca data"]
+    persen, pecahan, data = tka_kuis.KUIS[0], tka_kuis.KUIS[2], tka_kuis.KUIS[4]
+    assert persen.tanya == "Harga sebuah tas Rp150.000. Toko memberi potongan 20%. Berapa yang harus dibayar?"
+    assert persen.opsi == ("Rp30.000", "Rp120.000", "Rp130.000", "Rp148.000") and persen.kunci == (1,)
+    assert pecahan.tanya == "Mana saja yang nilainya sama dengan ¾?"
+    assert pecahan.opsi == ("0,75", "34%", "6/8", "75%") and pecahan.kunci == (0, 2, 3)
+    assert data.tanya == "Diagram buku yang dipinjam dari perpustakaan. Benar atau salah?"
+    assert data.opsi == ("Rata-ratanya 15 buku sehari", "Pinjaman Selasa dua kali Senin",
+                         "Kamis lebih banyak 12 buku dari Rabu")
+    assert data.kunci == (1, 0, 1)
+
+
+def _angka(sisi: str) -> Fraction:
+    """Nilai satu ruas hitungan bertulisan Indonesia (titik ribuan, koma desimal, persen)."""
+    teks = re.sub(r"\s*m²?$", "", sisi.strip())
+    teks = re.sub(r"(?<=\d)\.(?=\d{3})", "", teks)
+    teks = re.sub(r"(?<=\d),(?=\d)", ".", teks)
+    for lama, baru in (("¾", "(3/4)"), ("×", "*"), ("÷", "/"), ("−", "-"), ("%", "/100")):
+        teks = teks.replace(lama, baru)
+
+    def nilai(simpul) -> Fraction:
+        if isinstance(simpul, ast.BinOp):
+            return _OPERATOR[type(simpul.op)](nilai(simpul.left), nilai(simpul.right))
+        return Fraction(str(simpul.value))
+
+    return nilai(ast.parse(teks, mode="eval").body)
+
+
+def test_setiap_hitungan_di_langkah_benar():
+    diperiksa = 0
+    for soal in tka_kuis.KUIS:
+        assert 1 <= len(soal.langkah) <= 3
+        for keterangan, hitungan in soal.langkah:
+            assert 2 <= len(keterangan.split()) <= 5, keterangan
+            for klausa in (k for k in hitungan.split(", ") if "=" in k):
+                assert len({_angka(sisi) for sisi in klausa.split("=")}) == 1, klausa
+                diperiksa += 1
+    assert diperiksa == 9  # film tidak memakai "=", diperiksa tersendiri
+
+
+def test_kunci_persen_keliling_dan_pecahan_benar_secara_hitungan():
+    persen, keliling, pecahan = tka_kuis.KUIS[:3]
+    rupiah = [int(o[2:].replace(".", "")) for o in persen.opsi]
+    assert [n for n, r in enumerate(rupiah) if r == 150_000 - 150_000 * 20 // 100] == list(persen.kunci)
+    assert [n for n, o in enumerate(keliling.opsi) if int(o.split()[0]) == 2 * (12 + 8)] == list(keliling.kunci)
+    assert [n for n, o in enumerate(pecahan.opsi) if _angka(o) == Fraction(3, 4)] == list(pecahan.kunci)
+
+
+def test_kunci_dan_langkah_waktu_benar():
+    waktu = tka_kuis.KUIS[3]
+    lama = (17 * 60 + 15) - (15 * 60 + 40)
+    menit = [int(a) * 60 + int(b) for a, b in (re.findall(r"\d+", o) for o in waktu.opsi)]
+    assert [n for n, m in enumerate(menit) if m == lama] == list(waktu.kunci)
+    assert [hitungan for _, hitungan in waktu.langkah] == ["1 jam", "35 menit"] and lama == 60 + 35
+
+
+def test_kunci_membaca_data_dan_diagram_benar():
+    data = tka_kuis.KUIS[4]
+    buku = dict(tka_kuis.DATA_BUKU)
+    benar = (sum(buku.values()) / len(buku) == 15, buku["Sel"] == 2 * buku["Sen"], buku["Kam"] - buku["Rab"] == 12)
+    assert data.kunci == tuple(int(b) for b in benar)
+    for hari, jumlah in tka_kuis.DATA_BUKU:
+        assert f"{hari} {jumlah}" in data.gambar.split("<title>", 1)[1].split("</title>", 1)[0]
+
+
+def test_gambar_kuis_svg_statis_berjudul_tanpa_hex():
+    bergambar = [s for s in tka_kuis.KUIS if s.gambar]
+    assert [s.materi for s in bergambar] == ["Keliling", "Membaca data"]
+    for soal in bergambar:
+        assert soal.gambar.startswith("<svg") and "<title>" in soal.gambar
+        assert not re.search(r"#[0-9a-fA-F]{3,8}|style=|<script", soal.gambar)
+        assert soal.gambar in _halaman()
