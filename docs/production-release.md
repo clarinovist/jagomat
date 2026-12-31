@@ -125,6 +125,11 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 1 Jan 2027 05:31 WIB: 5a66ca3a** (`5a66ca3a45647a5281480610d5190d0f2780260d`, digest `sha256:71bb4323…45a7`): rilis rutin menggantikan aab4b65a. Isi: pintu TKA dari
+beranda (menu dan pita) dan tampilan desktop untuk `/tka`, tryout, dan bahan TKA. Kontrak skema tetap. Izin push dan deploy Pemilik 1 Jan. CI push
+53048428603 dan dispatch 53048426953 hijau, recovery `sha256:3dac6e03…9dfe`, backup online `20270101-053038`, `--terapkan` exit 0; container healthy,
+restart 0. Tes lokal terarah lolos; beranda, `/tka`, dan tryout 1 dilihat di live. Belum diuji di live: halaman bahan sesudah masuk dan HP sungguhan.
+
 **Live 31 Des 2026 21:06 WIB: aab4b65a** (`aab4b65a40cd0c98cbf515430a3004dd9c9e4988`, digest `sha256:6420282f…b00c`): rilis rutin menggantikan f28ea59c. Isi: halaman bahan TKA
 baru (jalur tryout, hasil dari HP, ringkasan bergambar) dan tawaran Mini Class untuk orang tua. Kontrak skema tetap. Izin push dan deploy
 Pemilik 31 Des. CI push 52977932476 dan dispatch 52977943722 hijau, recovery `sha256:0b5ce808…a868`, backup online `20261231-210535`,

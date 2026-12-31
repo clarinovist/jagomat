@@ -21,6 +21,7 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   ada di `/data` dan tidak ikut bundle cadangan.
 - **Email orang tua dan TKA kelas 6:** live 31 Des 2026 (f28ea59c), termasuk lupa sandi lewat email, pantauan `/admin/email`,
   dan tampilan baru TKA. Halaman bahan TKA baru dan tawaran Mini Class live 31 Des 2026 (aab4b65a).
+  Pintu TKA di beranda dan tampilan desktop live 1 Jan 2027 (5a66ca3a).
 - **Belum dibangun:** momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.
