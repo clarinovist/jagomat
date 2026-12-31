@@ -89,7 +89,7 @@ const history={scrollRestoration:'auto',
   replaceState(state,_,url){riwayat[posisi]={state,url};},
   back(){if(posisi===0)return;posisi--;popstate.forEach(fn=>fn({state:history.state}));},
   forward(){posisi++;popstate.forEach(fn=>fn({state:history.state}));}};
-const window={scrollTo:(x,y)=>gulir.push([x,y]),addEventListener:(n,fn)=>{if(n==='popstate')popstate.push(fn);}};
+const window={location:{hash:HASH},scrollTo:(x,y)=>gulir.push([x,y]),addEventListener:(n,fn)=>{if(n==='popstate')popstate.push(fn);}};
 vm.runInNewContext(SKRIP,{document,window,history,Array,Number,String});
 
 // ---- pembantu skenario ----
@@ -118,26 +118,26 @@ function main(hasil){satu('[data-tka-coba]').click();hasil.forEach(b=>{jawab(b);
 """
 
 
-def _jalankan(tmp_path, skenario: str, skrip: str = SKRIP_TKA):
+def _jalankan(tmp_path, skenario: str, skrip: str = SKRIP_TKA, jangkar: str = ""):
     node = shutil.which("node")
     if not node:
         pytest.skip("Node tidak tersedia; gate browser wajib sebelum rilis.")
     pohon = _Pohon()
     pohon.feed(L.halaman(None, {"mini": 300_000}).decode("utf-8"))
     berkas = tmp_path / "kuis.cjs"
-    kepala = f"const POHON={json.dumps(pohon.akar)};\nconst SKRIP={json.dumps(skrip)};\n"
+    kepala = f"const POHON={json.dumps(pohon.akar)};\nconst SKRIP={json.dumps(skrip)};\nconst HASH={json.dumps(jangkar)};\n"
     berkas.write_text(kepala + _DOM + skenario, encoding="utf-8")
     return subprocess.run([node, str(berkas)], capture_output=True, text=True, timeout=30)
 
 
-def _lolos(tmp_path, skenario: str) -> None:
-    hasil = _jalankan(tmp_path, skenario)
+def _lolos(tmp_path, skenario: str, jangkar: str = "") -> None:
+    hasil = _jalankan(tmp_path, skenario, jangkar=jangkar)
     assert hasil.returncode == 0, hasil.stderr
 
 
 _DEPAN_KELIRU = r"""
 assert.equal(layar(),'depan');
-semua('[data-tka-depan]')[0].click();
+satu('[data-tka-coba]').click();tekan(0);
 assert.equal(layar(),'kuis');assert.equal(terbuka(),0);
 assert.equal(lembar[0].hidden,false);assert.equal(kabar(),'Jawabannya Rp120.000');
 assert.equal(tanda(tombol(0)),'tka-keliru');assert.equal(tanda(tombol(1)),'tka-benar');
@@ -152,7 +152,7 @@ assert.deepEqual(gulir.at(-1),[0,0]);
 """
 
 
-def test_menekan_pilihan_di_depan_langsung_menilai_soal_1(tmp_path):
+def test_tautan_kuis_membuka_soal_1_dan_menilai_langsung(tmp_path):
     _lolos(tmp_path, _DEPAN_KELIRU)
 
 
@@ -165,7 +165,7 @@ def test_penjaga_penilaian_langsung_terbukti_menggigit(tmp_path):
 
 def test_alur_lima_soal_sampai_hasil(tmp_path):
     _lolos(tmp_path, r"""
-semua('[data-tka-depan]')[1].click();
+satu('[data-tka-coba]').click();tekan(1);
 assert.equal(kabar(),'Tepat!');assert.deepEqual(rupa('kuis'),['hore']);
 lanjut();
 assert.equal(terbuka(),1);assert.equal(lembar[1].hidden,true);
@@ -232,9 +232,21 @@ assert.equal(layar(),'depan');assert.equal(aktif.atr.id,'tka-judul');assert.deep
 assert.equal(satu('.tka-halaman').atr['data-layar'],'depan');
 history.forward();assert.equal(layar(),'kuis');
 history.back();assert.equal(layar(),'depan');
-semua('[data-tka-depan]')[1].click();
+satu('[data-tka-coba]').click();tekan(1);
 assert.equal(riwayat.length,2);assert.equal(kabar(),'Tepat!');
 history.back();
 main([true,true,true,true,true]);history.back();assert.equal(layar(),'depan');
 history.forward();assert.equal(layar(),'hasil');
 """)
+
+
+def test_tautan_untuk_anak_langsung_membuka_kuis(tmp_path):
+    _lolos(tmp_path, r"""
+assert.equal(layar(),'kuis');assert.equal(terbuka(),0);assert.equal(lembar[0].hidden,true);
+satu('[data-tka-keluar]').click();assert.equal(layar(),'depan');
+""", jangkar="#kuis")
+
+
+@pytest.mark.parametrize("jangkar", ("", "#hasil", "#lain"))
+def test_jangkar_lain_tetap_di_halaman_depan(tmp_path, jangkar):
+    _lolos(tmp_path, "assert.equal(layar(),'depan');assert.equal(riwayat.length,1);", jangkar=jangkar)

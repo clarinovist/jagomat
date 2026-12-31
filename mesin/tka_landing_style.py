@@ -76,6 +76,29 @@ _DEPAN = f"""
 .tka-halaman p.tka-sapa{{margin-top:10px;font-weight:500}}
 .tka-panggung{{position:relative;margin-top:76px}}
 .tka-halaman .tka-panggung img.tka-maskot{{position:absolute;right:6px;top:-80px;width:100px;pointer-events:none;z-index:1}}
+.tka-halaman .tka-buka>.tka-tombol{{margin-top:20px}}
+.tka-halaman #tka-depan .tka-teks{{margin-top:8px;padding:12px 0;font-size:{T.TKA_UKURAN_RINCI};font-weight:600;letter-spacing:-.01em;line-height:1.4;text-wrap:balance}}
+.tka-batang div span:last-child{{flex:none}}
+.tka-halaman #tka-depan .tka-buka .tka-teks,.tka-halaman .tka-buka noscript a{{color:{T.TEKS_JUDUL}}}
+.tka-halaman .tka-contoh h2{{font-size:22px}}
+.tka-halaman p.tka-nilai{{margin-top:8px;font-weight:600}}
+.tka-nilai b{{font:800 34px/1 {T.FONT_HEADLINE}}}
+.tka-halaman .tka-bahas{{margin-top:20px;border:1px solid {T.ANAK_BORDER}}}
+.tka-halaman .tka-bahas h3{{margin-top:18px}}
+.tka-banding{{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+.tka-banding div{{border-radius:14px;padding:10px 14px;background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
+.tka-banding div.tka-belum{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
+.tka-banding span,.tka-cara span{{display:block;font-size:14px}}
+.tka-banding b,.tka-cara b{{font-size:{T.TKA_UKURAN_HITUNG}}}
+.tka-cara{{list-style:none;margin:6px 0 0;padding:0}}
+.tka-cara li{{padding:9px 0;border-top:1px solid {T.ANAK_BORDER}}}
+.tka-cara li:first-child{{border:0}}
+.tka-cara li:last-child b{{color:{T.AKSEN_TEAL_TUA}}}
+.tka-halaman .tka-dapat{{padding-top:0}}
+.tka-dapat ul{{list-style:none;margin:16px 0 24px;padding:0}}
+.tka-dapat li{{position:relative;padding:14px 0 14px 38px;border-top:1px solid {T.ANAK_BORDER}}}
+.tka-dapat li::before{{content:"✓";position:absolute;left:4px;top:12px;font-weight:800;font-size:{T.TKA_UKURAN_HITUNG};color:{T.AKSEN_TEAL_TUA}}}
+.tka-halaman .tka-dapat li p{{margin-top:2px;color:{T.TEKS_VARIAN}}}
 .tka-halaman p.tka-janji{{margin-top:14px;text-align:center;font-size:14px;font-weight:600}}
 .tka-halaman a.tka-wa{{display:flex;align-items:center;justify-content:center;min-height:{T.TARGET_SENTUH};margin-top:4px;color:{T.TEKS_JUDUL};font-size:{T.TKA_UKURAN_RINCI};font-weight:600;text-align:center}}
 .tka-bag{{padding:40px {_SISI}}}

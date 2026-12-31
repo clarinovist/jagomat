@@ -1,4 +1,6 @@
-"""Markup `/tka`: halaman depan singkat, kuis 5 soal, dan hasilnya dalam satu halaman.
+"""Markup `/tka`: halaman depan untuk orang tua, kuis 5 soal, dan hasilnya dalam satu halaman.
+
+Tombol utama halaman depan ialah daftar (keputusan Pemilik 31 Des 2026); kuis hanya tautan kecil untuk anak.
 
 Renderer murni: tanpa DB, tanpa data keluarga/anak, tanpa form. Harga Mini Class hanya dari argumen
 `harga_kelas` (harga aktif admin yang dibaca pemanggil); tidak ada atau tidak sah = butir Guru tidak tampil.
@@ -29,6 +31,7 @@ DESKRIPSI = ("Tryout TKA Matematika gratis untuk kelas 6: 30 soal, hasil per mat
              "dan bahan latihan sampai April.")
 ALAMAT_WA = "https://wa.me/?text="
 AJAKAN_WA = "Coba 5 soal TKA Matematika kelas 6 ini, sekitar 7 menit: "
+JANGKAR_KUIS = "#kuis"  # skrip langsung membuka kuis, karena tautan ini untuk anak
 PANJANG_OPSI_PENDEK = 10  # pilihan lebih pendek dari ini disusun dua kolom
 
 MASKOT_MENUNJUK = "/aset/maskot-menunjuk-v3-240.png"
@@ -41,9 +44,15 @@ MASKOT_MEDALI = "/aset/maskot-medali-v4-240.png"
 CONTOH_HASIL = (("Bilangan", 9, 11, False), ("Geometri dan pengukuran", 9, 17, True), ("Data", 2, 2, False))
 
 TIGA_LANGKAH = (
-    ("5 soal dulu", "Anak langsung tahu benar atau salah, lengkap dengan caranya."),
-    ("Tryout 30 soal, dicicil", "Dibagi 3 bagian. Boleh dikerjakan beda hari."),
+    ("Daftar gratis", "Satu akun Bunda untuk semua bahan TKA."),
+    ("Anak mengerjakan tryout", "30 soal, dicicil 3 bagian. Boleh beda hari."),
     ("Latih yang masih sulit", "Dengan ringkasan materi dan dua tryout lagi."),
+)
+
+YANG_DIDAPAT = (
+    ("3 tryout Matematika", "Masing-masing 30 soal, dengan hasil per materi dan cara mengerjakannya."),
+    ("4 ringkasan materi", "Pecahan dan persen, keliling dan luas, satuan dan volume, membaca data."),
+    ("Panduan orang tua", "Untuk Bunda yang menemani anak belajar di rumah."),
 )
 
 TANGGAL = (
@@ -56,7 +65,7 @@ FAQ_DATA = "Data apa yang disimpan?"
 FAQ_GURU = "Kalau butuh ditemani Guru?"
 FAQ = (
     ("Apakah harus daftar dulu?",
-     "Tidak, 5 soal dan tryout 1 bisa langsung dikerjakan. Tryout berikutnya dan ringkasan perlu akun gratis."),
+     "Tidak harus. 5 soal dan tryout 1 bisa dicoba tanpa daftar. Tryout 2 dan 3, ringkasan, dan panduan perlu akun gratis."),
     ("Apakah ini soal resmi TKA?", "Bukan. Semua soal dibuat Jagomat."),
     ("Apakah TKA wajib dan menentukan kelulusan?",
      "Tidak wajib dan tidak menentukan kelulusan, menurut penjelasan Mendikdasmen. Hasilnya dapat menjadi salah "
@@ -85,7 +94,7 @@ def _maskot(sumber: str, kelas: str, tambahan: str = "") -> str:
 
 
 def _tautan_wa() -> str:
-    pesan = AJAKAN_WA + brand.URL_SITUS + JALUR + "?dari=wa"
+    pesan = AJAKAN_WA + brand.URL_SITUS + JALUR + "?dari=wa" + JANGKAR_KUIS
     return ALAMAT_WA + urllib.parse.quote(pesan, safe="")
 
 
@@ -98,27 +107,28 @@ def _pilihan(teks: str, atribut: str) -> str:
     return f'<button type="button" class="tka-op" {atribut} aria-pressed="false">{_e(teks)}</button>'
 
 
-def _kartu_depan() -> str:
-    soal = tka_kuis.KUIS[0]
-    opsi = "".join(_pilihan(o, f'data-tka-depan="{n}"') for n, o in enumerate(soal.opsi))
+def _tombol_daftar() -> str:
+    return f'<a class="tka-tombol" href="{tka_asal.tandai("/daftar")}" data-tka-daftar>Daftar gratis</a>'
+
+
+def _tautan_kuis() -> str:
+    jumlah = len(tka_kuis.KUIS)
     return (
-        '<div class="tka-kartu">'
-        f'<p class="tka-info">Soal 1 dari {len(tka_kuis.KUIS)}</p>'
-        f'<p class="tka-tanya" id="tka-tanya-depan">{_e(soal.tanya)}</p>'
-        f'<div class="{_kolom(soal.opsi)}" role="group" aria-labelledby="tka-tanya-depan">{opsi}</div>'
-        f'<noscript><p class="tka-kecil">Kuis ini butuh JavaScript. <a href="{JALUR_TRYOUT}" data-tka-tryout>'
-        "Buka tryout 1</a></p></noscript></div>"
+        f'<button type="button" class="tka-teks" data-tka-coba>Mau anak coba dulu? {jumlah} soal, tanpa daftar</button>'
+        f'<noscript><p class="tka-kecil"><a href="{JALUR_TRYOUT}" data-tka-tryout>Buka tryout 1 tanpa daftar</a></p></noscript>'
     )
 
 
 def _pembuka() -> str:
+    """Layar pertama: ajakan untuk orang tua, disambung contoh hasil anak."""
     return f"""<section class="tka-buka" aria-labelledby="tka-judul">
 <div class="tka-atas"><a class="tka-merek" href="/">{brand.mark("topbar")}<span>{T.NAMA_PRODUK}</span></a><a href="/masuk">Masuk</a></div>
 <h1 id="tka-judul" tabindex="-1" data-tka-judul>“Bun, yang ini aku nggak ngerti.”</h1>
-<p class="tka-sapa">Coba 5 soal TKA Matematika dulu, supaya Bunda tahu mau mulai dari mana.</p>
-<div class="tka-panggung">{_maskot(MASKOT_MENUNJUK, "tka-maskot")}{_kartu_depan()}</div>
-<p class="tka-janji">Sekitar 7 menit. Gratis, tanpa daftar.</p>
-<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Anak sedang tidak ada? Kirim ke WhatsApp</a>
+<p class="tka-sapa">Lihat materi TKA Matematika mana yang perlu Bunda temani dulu, sebelum ujian April.</p>
+{_tombol_daftar()}
+<p class="tka-janji">Dapat 3 tryout, 4 ringkasan materi, dan panduan orang tua.</p>
+{_tautan_kuis()}
+<div class="tka-panggung">{_maskot(MASKOT_MENUNJUK, "tka-maskot")}{_contoh_hasil()}</div>
 </section>"""
 
 
@@ -133,13 +143,39 @@ def _batang_contoh(nama: str, benar: int, jumlah: int, dulu: bool) -> str:
 
 def _contoh_hasil() -> str:
     batang = "".join(_batang_contoh(*k) for k in CONTOH_HASIL)
+    benar, jumlah = (sum(k[n] for k in CONTOH_HASIL) for n in (1, 2))
     dulu = next(nama for nama, _, _, didahulukan in CONTOH_HASIL if didahulukan)
-    return f"""<section class="tka-bag">
-<h2>Ini yang Bunda dapat setelah tryout</h2>
-<p>Selain nilai, kelihatan materi mana yang perlu ditemani dulu.</p>
+    return f"""<div class="tka-kartu tka-contoh">
+<h2>Hasil yang Bunda lihat</h2>
+<p class="tka-nilai"><b>{benar}</b> dari {jumlah} soal tepat</p>
 {batang}
 <div class="tka-saran"><span>Mulai dari sini</span><b>{_e(dulu)}</b></div>
 <p class="tka-kecil">Contoh ilustrasi, bukan hasil anak sungguhan.</p>
+</div>"""
+
+
+def _contoh_pembahasan() -> str:
+    soal = tka_kuis.CONTOH
+    langkah = "".join(f"<li><span>{_e(k)}</span><b>{_e(h)}</b></li>" for k, h in soal.langkah)
+    return f"""<section class="tka-bag">
+<h2>Caranya singkat, tinggal dibaca bersama</h2>
+<p>Bunda tidak perlu menghitung ulang untuk menjelaskan ke anak.</p>
+<div class="tka-kartu tka-bahas">
+<p class="tka-tanya">{_e(soal.tanya)}</p>
+<div class="tka-banding"><div class="tka-belum"><span>Jawaban anak</span><b>{_e(soal.opsi[tka_kuis.CONTOH_JAWABAN_ANAK])}</b></div>
+<div><span>Yang tepat</span><b>{_e(soal.opsi[soal.kunci[0]])}</b></div></div>
+<h3>Caranya</h3>
+<ol class="tka-cara">{langkah}</ol>
+</div>
+</section>"""
+
+
+def _yang_didapat() -> str:
+    butir = "".join(f"<li><h3>{_e(j)}</h3><p>{_e(t)}</p></li>" for j, t in YANG_DIDAPAT)
+    return f"""<section class="tka-bag tka-dapat">
+<h2>Yang Bunda dapat, gratis</h2>
+<ul>{butir}</ul>
+{_tombol_daftar()}
 </section>"""
 
 
@@ -180,7 +216,9 @@ def _tanggal_dan_tanya(harga_kelas) -> str:
 <div class="tka-tanggal">{baris}</div>
 <p class="tka-kecil">Tanggal bisa berubah. Pastikan lagi ke sekolah.</p>
 <div class="tka-tanya-jawab">{_tanya(harga_kelas)}</div>
-<button type="button" class="tka-tombol" data-tka-coba>Coba 5 soal</button>
+{_tombol_daftar()}
+{_tautan_kuis()}
+<a class="tka-wa" href="{_tautan_wa()}" target="_blank" rel="noopener">Anak sedang tidak ada? Kirim ke WhatsApp</a>
 </section>"""
 
 
@@ -287,7 +325,8 @@ def _isi(dukungan, harga_kelas) -> str:
 <main id="konten" tabindex="-1">
 <div id="tka-depan">
 {_pembuka()}
-{_contoh_hasil()}
+{_contoh_pembahasan()}
+{_yang_didapat()}
 {_tiga_langkah()}
 {_tanggal_dan_tanya(harga_kelas)}
 </div>

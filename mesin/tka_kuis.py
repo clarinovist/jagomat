@@ -105,3 +105,12 @@ KUIS = (
         gambar=_diagram_buku(),
     ),
 )
+
+# Contoh pembahasan yang dibaca orang tua di halaman depan; bukan soal kuis atau tryout, jadi jawabannya boleh tampil.
+CONTOH = SoalKuis(
+    materi="Uang", jenis=JENIS_PG,
+    tanya="Ibu membeli 4 kg jeruk. Harganya Rp18.000 per kg. Ibu membayar Rp100.000. Berapa kembaliannya?",
+    opsi=("Rp18.000", "Rp28.000", "Rp72.000", "Rp82.000"), kunci=(1,),
+    langkah=(("Harga 4 kg jeruk", "4 × 18.000 = 72.000"), ("Uang kembalian", "100.000 − 72.000 = 28.000")),
+)
+CONTOH_JAWABAN_ANAK = 2

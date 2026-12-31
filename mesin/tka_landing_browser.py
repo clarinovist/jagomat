@@ -184,7 +184,6 @@ SKRIP_TKA = """
     semua(halaman, pemilih).forEach(el => el.addEventListener('click', () => aksi(el)));
   }
 
-  saatDitekan('[data-tka-depan]', el => { mulai(); pilih(Number(el.getAttribute('data-tka-depan'))); });
   saatDitekan('[data-tka-pilih]', el =>
     pilih(Number(el.getAttribute('data-tka-pilih')), Number(el.getAttribute('data-nilai'))));
   saatDitekan('[data-tka-coba]', mulai);
@@ -194,5 +193,6 @@ SKRIP_TKA = """
   saatDitekan('[data-tka-keluar]', keluar);
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.addEventListener('popstate', pindahRiwayat);
+  if (window.location.hash === '#kuis') mulai(); /* tautan WhatsApp untuk anak, atau halaman dimuat ulang saat kuis */
 }());
 """

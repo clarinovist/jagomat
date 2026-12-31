@@ -45,15 +45,23 @@ def _butir_tanya(isi: str, tanya: str) -> str:
 
 def test_tautan_tryout_berupa_href_statis():
     tombol = re.findall(r"<a [^>]*data-tka-tryout[^>]*>", _halaman())
-    assert len(tombol) == 2  # tanpa JS di kartu depan, dan hasil 5 soal
+    assert len(tombol) == 3  # dua tautan tanpa JS di halaman depan, dan hasil 5 soal
     assert all('href="/tka/tryout/1"' in t for t in tombol)
 
 
-def test_soal_pertama_dan_jalan_ke_tryout_ada_tanpa_js():
+def test_daftar_tombol_utama_dan_soal_kuis_tidak_tampil_di_depan():
     depan = _depan(_halaman())
-    assert "Harga sebuah tas Rp150.000" in depan
-    assert len(re.findall(r"<button [^>]*data-tka-depan=", depan)) == 4
-    assert 'href="/tka/tryout/1"' in depan.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
+    daftar = re.findall(r"<a [^>]*data-tka-daftar[^>]*>", depan)
+    assert len(daftar) == 3 and all('class="tka-tombol" href="/daftar?untuk=tka"' in t for t in daftar)
+    assert re.findall(r'class="(tka-tombol[^"]*)"', depan) == ["tka-tombol"] * 3  # tidak ada tombol besar lain
+    kuis = re.findall(r"<button [^>]*data-tka-coba[^>]*>", depan)
+    assert len(kuis) == 2 and all('class="tka-teks"' in t for t in kuis)
+    assert depan.index("data-tka-daftar") < depan.index("data-tka-coba")
+    assert not any(s.tanya in depan for s in tka_kuis.KUIS) and "tka-op" not in depan
+
+
+def test_jalan_ke_tryout_ada_tanpa_js():
+    assert 'href="/tka/tryout/1"' in _depan(_halaman()).split("<noscript>", 1)[1].split("</noscript>", 1)[0]
 
 
 def test_dari_diteruskan_ke_tryout_dan_daftar_dengan_penanda_tka():
@@ -72,7 +80,7 @@ def test_satu_satunya_tautan_luar_adalah_bagikan_whatsapp():
     alamat = urllib.parse.urlparse(re.search(r'href="([^"]+)"', luar[0]).group(1))
     assert (alamat.scheme, alamat.netloc, alamat.path) == ("https", "wa.me", "/")  # tanpa nomor tujuan
     pesan = urllib.parse.parse_qs(alamat.query)["text"][0]
-    assert pesan.endswith(brand.URL_SITUS + "/tka?dari=wa") and "5 soal" in pesan
+    assert pesan.endswith(brand.URL_SITUS + "/tka?dari=wa#kuis") and "5 soal" in pesan
 
 
 def test_tautan_lain_relatif():
@@ -83,10 +91,10 @@ def test_tautan_lain_relatif():
 
 def test_urutan_bagian():
     badan = _badan(_halaman())
-    penanda = ("Bun, yang ini aku nggak ngerti.", "Soal 1 dari 5", "Sekitar 7 menit. Gratis, tanpa daftar.",
-               "Kirim ke WhatsApp", "Ini yang Bunda dapat setelah tryout", "Pelan-pelan sampai April",
-               "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "data-tka-coba", 'id="tka-kuis"',
-               "Syarat Penggunaan", "Jagomat bukan penyelenggara TKA")
+    penanda = ("Bun, yang ini aku nggak ngerti.", "data-tka-daftar", "Mau anak coba dulu? 5 soal, tanpa daftar",
+               "Hasil yang Bunda lihat", "Mulai dari sini", "Jawaban anak", "Yang Bunda dapat, gratis",
+               "Pelan-pelan sampai April", "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "Kirim ke WhatsApp",
+               'id="tka-kuis"', "Syarat Penggunaan", "Jagomat bukan penyelenggara TKA")
     letak = [badan.index(p) for p in penanda]
     assert letak == sorted(letak)
 
@@ -144,6 +152,7 @@ def test_harga_mini_tidak_sah_butir_guru_hilang(harga):
 def test_contoh_hasil_memakai_sebaran_30_soal():
     assert [k[2] for k in L.CONTOH_HASIL] == [11, 17, 2]
     depan = _depan(_halaman())
+    assert "<b>20</b> dari 30 soal tepat" in depan
     for teks in ("9 dari 11", "9 dari 17", "2 dari 2"):
         assert f"<span>{teks}</span>" in depan
     assert "<span>Mulai dari sini</span><b>Geometri dan pengukuran</b>" in depan
@@ -202,8 +211,8 @@ def _rapikan(tanya: str) -> str:
 def test_soal_kuis_berbeda_dari_semua_soal_tryout():
     tryout = tka_data_1.SOAL + tka_data_2.SOAL + tka_data_3.SOAL
     assert len(tryout) == 90
-    kuis = [_rapikan(s.tanya) for s in tka_kuis.KUIS]
-    assert len(set(kuis)) == 5
+    kuis = [_rapikan(s.tanya) for s in tka_kuis.KUIS + (tka_kuis.CONTOH,)]
+    assert len(set(kuis)) == 6
     assert not set(kuis) & {_rapikan(s.tanya) for s in tryout}
 
 
@@ -238,14 +247,14 @@ def _angka(sisi: str) -> Fraction:
 
 def test_setiap_hitungan_di_langkah_benar():
     diperiksa = 0
-    for soal in tka_kuis.KUIS:
+    for soal in tka_kuis.KUIS + (tka_kuis.CONTOH,):
         assert 1 <= len(soal.langkah) <= 3
         for keterangan, hitungan in soal.langkah:
             assert 2 <= len(keterangan.split()) <= 5, keterangan
             for klausa in (k for k in hitungan.split(", ") if "=" in k):
                 assert len({_angka(sisi) for sisi in klausa.split("=")}) == 1, klausa
                 diperiksa += 1
-    assert diperiksa == 9  # film tidak memakai "=", diperiksa tersendiri
+    assert diperiksa == 11  # film tidak memakai "=", diperiksa tersendiri
 
 
 def test_kunci_persen_keliling_dan_pecahan_benar_secara_hitungan():
@@ -254,6 +263,14 @@ def test_kunci_persen_keliling_dan_pecahan_benar_secara_hitungan():
     assert [n for n, r in enumerate(rupiah) if r == 150_000 - 150_000 * 20 // 100] == list(persen.kunci)
     assert [n for n, o in enumerate(keliling.opsi) if int(o.split()[0]) == 2 * (12 + 8)] == list(keliling.kunci)
     assert [n for n, o in enumerate(pecahan.opsi) if _angka(o) == Fraction(3, 4)] == list(pecahan.kunci)
+
+
+def test_contoh_pembahasan_benar_dan_tampil():
+    soal, depan = tka_kuis.CONTOH, _depan(_halaman())
+    rupiah = [int(o[2:].replace(".", "")) for o in soal.opsi]
+    assert [n for n, r in enumerate(rupiah) if r == 100_000 - 4 * 18_000] == list(soal.kunci)
+    assert tka_kuis.CONTOH_JAWABAN_ANAK not in soal.kunci
+    assert "<span>Yang tepat</span><b>Rp28.000</b>" in depan and "<span>Jawaban anak</span><b>Rp72.000</b>" in depan
 
 
 def test_kunci_dan_langkah_waktu_benar():
