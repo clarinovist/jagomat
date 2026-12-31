@@ -19,7 +19,7 @@ SOAL = (
          opsi=('12/25 dan 48%', '12/25 dan 4,8%', '12/50 dan 48%', '48/10 dan 48%'), kunci=(0,),
          bahas='Angka 0,48 sama dengan 48/100 atau 48%. Bagi pembilang dan penyebut 48/100 dengan 4 untuk memperoleh 12/25.', gambar=''),
     Soal(no=5, materi='Tambah, kurang, kali, bagi bilangan cacah', kelompok='Bilangan', bentuk='pg',
-         tanya='Panitia pameran membuat 7 lembar stiker capung. Setiap lembar berisi 38 stiker. Panitia menyisihkan 26 stiker yang salah cetak. Kelas lain membagi rata 84 stiker kepada 6 panitia, termasuk panitia ini. Berapa stiker yang siap dipakai panitia ini?',
+         tanya='Satu kelompok panitia pameran membuat 7 lembar stiker capung. Setiap lembar berisi 38 stiker. Kelompok ini menyisihkan 26 stiker yang salah cetak. Kelas lain membagi rata 84 stiker kepada 6 kelompok panitia, termasuk kelompok ini. Berapa stiker yang siap dipakai kelompok ini?',
          opsi=('240', '280', '254', '324'), kunci=(2,),
          bahas='Panitia membuat 7 × 38 = 266 stiker. Setelah menyisihkan 26 stiker, sisanya 240. Panitia mendapat tambahan 84 ÷ 6 = 14 stiker, sehingga jumlahnya 254.', gambar=''),
     Soal(no=6, materi='Tambah, kurang, kali, bagi bilangan cacah', kelompok='Bilangan', bentuk='pg',

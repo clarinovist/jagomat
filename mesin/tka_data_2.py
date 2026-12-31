@@ -51,7 +51,7 @@ SOAL = (
          opsi=('Segitiga itu memiliki tiga sudut yang sama besar.', 'Setiap persegi panjang termasuk segiempat.', 'Segi tujuh memiliki tujuh titik sudut.'), kunci=(1, 2),
          bahas='Segitiga itu memiliki dua sudut yang sama besar. Persegi panjang memiliki empat sisi. Segi tujuh memiliki tujuh titik sudut.', gambar=''),
     Soal(no=13, materi='Bangun ruang dilihat dari atas, depan, samping', kelompok='Geometri dan pengukuran', bentuk='pg',
-         tanya='Rumi membuat miniatur gardu dari kubus yang ukurannya sama seperti pada gambar. Jika dilihat dari depan, berapa tinggi tiap kolom persegi dari kiri ke kanan?',
+         tanya='Rumi menyusun kubus-kubus berukuran sama seperti pada gambar. Jika dilihat dari depan, berapa banyak persegi pada tiap kolom, dari kiri ke kanan?',
          opsi=('3, 1, 2', '2, 1, 3', '1, 1, 1', '3, 3, 3'), kunci=(1,),
          bahas='Ketiga tumpukan terlihat dari depan. Urutan tinggi yang terlihat dari kiri ke kanan adalah 2, 1, lalu 3 persegi.', gambar='t2_13'),
     Soal(no=14, materi='Bangun ruang dilihat dari atas, depan, samping', kelompok='Geometri dan pengukuran', bentuk='pg',
