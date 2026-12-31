@@ -125,6 +125,10 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 31 Des 2026 16:16 WIB: 38333004** (`383330042b9802f10ac883f2c748b2d96cd63769`, digest `sha256:3ef8fe4c…4944`): rilis rutin menggantikan
+742d7287. Isi: pembahasan tryout TKA 3 nomor 11 dirinci per pernyataan. Izin push dan deploy Pemilik 31 Des. CI push 52937500572 dan
+dispatch 52937509218 hijau, recovery `sha256:d454e988…7e89`, backup online `20261231-161621`, `--terapkan` exit 0.
+
 **Live 31 Des 2026 15:38 WIB: 742d7287** (`742d72871e3a4fd3214ce3c5b9dcbbc090af6e75`, digest `sha256:e7757868…b9b1`): rilis rutin menggantikan
 327af86c. Isi: klaim "guru mengerjakan ulang setiap soal" di `/tka` dihapus sampai guru mengerjakan ulang soal yang diubah. Izin push dan
 deploy Pemilik 31 Des. CI push 52932427878 dan dispatch 52932438596 hijau, recovery `sha256:5aaa4952…7bc2`, backup online `20261231-153827`,
