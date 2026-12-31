@@ -112,7 +112,7 @@ def _layar_hasil(nomor: int, punya_akun: bool) -> str:
 <div id="tka-kelompok"></div>
 </div>
 <div class="tka-t-kartu">
-<h3 id="tka-saran-judul">Mulai dari dua materi ini</h3>
+<h3 id="tka-saran-judul"></h3>
 <ol id="tka-saran" class="tka-t-saran"></ol>
 <p id="tka-saran-pesan"></p>
 <div id="tka-kosong" hidden><h3>Belum selesai dijawab</h3><ul id="tka-kosong-daftar"></ul></div>

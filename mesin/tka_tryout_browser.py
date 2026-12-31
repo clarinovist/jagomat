@@ -7,9 +7,12 @@ menekan Selesai. Waktu yang dihitung hanya saat halaman pengerjaan terbuka dan t
 """
 from __future__ import annotations
 
+from tka_saran_browser import FUNGSI_SARAN
+
 SKRIP_TRYOUT = """
 (function () {
   'use strict';
+""" + FUNGSI_SARAN + """
   const akar = document.querySelector('.tka-tryout');
   const blok = document.getElementById('tka-data');
   if (!akar || !blok) return;
@@ -370,17 +373,6 @@ SKRIP_TRYOUT = """
     return isi(buat('div', 'tka-t-batang'), [teks, rel]);
   }
 
-  function materiDidahulukan(status) {
-    const hitungan = status.reduce((peta, s, i) => {
-      if (s !== 'keliru') return peta;
-      const m = butir[i].materi;
-      const lama = peta.get(m) || {materi: m, jumlah: 0, pertama: i};
-      return new Map(peta).set(m, Object.assign({}, lama, {jumlah: lama.jumlah + 1}));
-    }, new Map());
-    return Array.from(hitungan.values())
-      .sort((a, b) => b.jumlah - a.jumlah || a.pertama - b.pertama).slice(0, 2);
-  }
-
   function pesanTanpaSaran(status) {
     const kosongnya = status.filter(s => s === 'kosong').length;
     if (!kosongnya) return 'Semua benar. Coba ceritakan caramu menghitung ke Ayah atau Bunda.';
@@ -389,12 +381,14 @@ SKRIP_TRYOUT = """
   }
 
   function tampilSaran(status) {
-    const saran = materiDidahulukan(status);
-    el('tka-saran-judul').hidden = !saran.length;
-    el('tka-saran-judul').textContent = saran.length === 1 ? 'Mulai dari materi ini' : 'Mulai dari dua materi ini';
-    ganti(el('tka-saran'), saran.map(m => isi(buat('li'),
-      [buat('b', '', m.materi), buat('span', '', m.jumlah + ' soal belum tepat')])));
-    el('tka-saran-pesan').textContent = saran.length ? '' : pesanTanpaSaran(status);
+    const saran = saranMateri(butir, status, data.kelompok);
+    el('tka-saran-judul').hidden = !saran;
+    el('tka-saran-judul').textContent = saran ? 'Mulai dari ' + saran.kelompok : '';
+    ganti(el('tka-saran'), saran ? saran.materi.map(m => isi(buat('li'),
+      [buat('b', '', m.materi), buat('span', '', m.jumlah + ' soal belum tepat')])) : []);
+    el('tka-saran-pesan').textContent = saran
+      ? (saran.lain ? 'Ada ' + saran.lain + ' materi lain di kelompok ini yang belum tepat.' : '')
+      : pesanTanpaSaran(status);
   }
 
   function tampilKosong(status) {
