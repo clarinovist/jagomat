@@ -12,6 +12,7 @@ hanya di-echo ke atribut value (di-escape) dan tidak masuk kunci laju, log, atau
 
 Email orang tua disimpan sesudah pendaftaran sukses, di luar saga, hanya bila akun itu belum punya alamat; gagal
 menyimpan tidak mengubah hasil pendaftaran. Alamat hanya di-echo ke atribut value dan tidak pernah dicatat.
+Konfirmasinya sekaligus email "akun sudah jadi"; keluarga TKA (dari tryout atau anak kelas 6) mendapat tautan bahan.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ import registration_anak_http as daftar_anak
 import sessions
 import surel_ortu_alamat
 import tka_asal
+import tka_soal
 from akun_ortu_pages import RUTE_SELESAI_DAFTAR
 from cek_gratis_skor import FORMAT_WAKTU
 from surel_ortu_dasar import WAJIB_SAAT_DAFTAR, GalatSurelOrtu
@@ -186,7 +188,17 @@ def _catat_asal(data, id_akun: str) -> pantauan_asal.Asal:
     return asal
 
 
-def _catat_surel(id_akun: str, email: str, kunci_ip: str) -> None:
+def _sambutan(data, kelas: Optional[int]) -> dict:
+    """Penanda email "akun sudah jadi". Fail-open: galat menghitung TKA tidak menggagalkan daftar atau emailnya."""
+    try:
+        tka = (tka_asal.dari_form(data) or kelas == tka_soal.KELAS_TKA) and tka_soal.terbuka()
+    except Exception as galat:  # noqa: BLE001 - tautan TKA hanya pelengkap
+        _log.warning("penanda TKA email sambutan gagal: %s", type(galat).__name__)
+        tka = False
+    return {"baru": 1, "tka": 1} if tka else {"baru": 1}
+
+
+def _catat_surel(principal, email: str, kunci_ip: str, sambutan: dict) -> None:
     """Di luar saga. `hanya_baru`: kirim ulang token form tidak menggandakan konfirmasi atau menimpa alamat.
 
     IP yang sudah mencapai batas laju tetap disimpan alamatnya, tetapi konfirmasi tidak diantrekan.
@@ -195,8 +207,9 @@ def _catat_surel(id_akun: str, email: str, kunci_ip: str) -> None:
         return
     boleh = not laju_masuk.sedang_diblokir(RUANG_LAJU_SUREL, kunci_ip)
     try:
-        hasil = surel_ortu_alamat.simpan(id_akun, email, time.time(), hanya_baru=True, kirim_konfirmasi=boleh)
-    except (GalatSurelOrtu, ValueError) as galat:
+        hasil = surel_ortu_alamat.simpan(principal.id_akun, email, time.time(), hanya_baru=True,
+                                         kirim_konfirmasi=boleh, sambutan=sambutan, revisi=principal.revisi_auth)
+    except (GalatSurelOrtu, surel_ortu_alamat.SandiBerganti, ValueError) as galat:
         _log.warning("email orang tua saat daftar tidak tersimpan: %s", type(galat).__name__)
         return
     if hasil is not None and hasil.diantrekan:
@@ -216,8 +229,8 @@ def _selesai(penangan, hasil, data, isian) -> None:
     """
     import admin_http
     asal = _catat_asal(data, hasil.principal.id_akun)
-    _catat_surel(hasil.principal.id_akun, isian.email,
-                 ip_klien.ip_klien(penangan.headers, penangan.client_address))
+    _catat_surel(hasil.principal, isian.email,
+                 ip_klien.ip_klien(penangan.headers, penangan.client_address), _sambutan(data, isian.kelas))
     token = sessions.buat_dari_principal(hasil.principal)
     if token is None:
         _kirim_form(penangan, data, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)

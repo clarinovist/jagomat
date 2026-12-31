@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 
@@ -29,6 +30,7 @@ import surel_ortu_dasar as dasar
 import surel_ortu_kirim
 import surel_ortu_momen
 import tautan_ortu_dasar
+import tka_soal
 import test_admin_guru_serah as serah
 from admin_ortu_kit import SANDI_ADMIN, aksi, masuk, minta, token_dari
 from akun_ortu_kit import KINI, KOORDINATOR, SANDI, WA, daftarkan, mulai, pasang_pin, siapkan_lembaga
@@ -167,6 +169,38 @@ def test_nomor_sudah_terdaftar_tidak_menyimpan_alamat(uji):
     assert keadaan_db() == sebelum
 
 
+# ── Email "akun sudah jadi" ─────────────────────────────────────────────
+
+
+def _data_konfirmasi() -> list:
+    return [json.loads(b[0]) for b in kiriman("data")]
+
+
+@pytest.mark.parametrize("terbuka, ubah, harap", [
+    (True, {}, {"baru": 1}),
+    (True, {"kelas_sekolah": "6"}, {"baru": 1, "tka": 1}),
+    (True, {"untuk": "tka"}, {"baru": 1, "tka": 1}),
+    (False, {"kelas_sekolah": "6"}, {"baru": 1}),
+    (False, {"untuk": "tka"}, {"baru": 1}),
+], ids=["biasa", "kelas-6", "dari-tryout", "kelas-6-tka-tertutup", "tryout-tka-tertutup"])
+def test_daftar_menandai_konfirmasi_akun_baru(uji, monkeypatch, terbuka, ubah, harap):
+    monkeypatch.setattr(tka_soal, "terbuka", lambda: terbuka)
+    assert _daftar(uji, _form(uji, **ubah))[0] == 303
+    assert _data_konfirmasi() == [harap]
+
+
+def test_galat_menghitung_tka_tidak_menggagalkan_daftar_atau_email(uji, monkeypatch, caplog):
+    def rusak():
+        raise RuntimeError("rahasia-sintetis")
+
+    monkeypatch.setattr(tka_soal, "terbuka", rusak)
+    caplog.set_level(logging.WARNING)
+    kode, _, tajuk = _daftar(uji, _form(uji, kelas_sekolah="6"))
+    assert (kode, tajuk["Location"]) == (303, "/orang-tua/pin")
+    assert _data_konfirmasi() == [{"baru": 1}]
+    assert "RuntimeError" in caplog.text and "rahasia" not in caplog.text
+
+
 # ── Tautan publik ───────────────────────────────────────────────────────
 
 
@@ -203,7 +237,7 @@ def test_post_lintas_situs_ke_rute_berkuki_ditolak_tanpa_efek(uji, keluarga, kep
     alamat.simpan(keluarga.principal.id_akun, SUREL, "2026-12-20T03:00:00")
     token = mulai_token(keluarga)
     sebelum = keadaan_db()
-    assert minta(uji, RUTE, token=token, data={"email": SUREL_LAIN}, header=kepala)[0] == 403
+    assert minta(uji, RUTE, token=token, data={"email": SUREL_LAIN, "sandi": SANDI}, header=kepala)[0] == 403
     assert keadaan_db() == sebelum
 
 
@@ -241,7 +275,7 @@ def test_orang_tua_menyimpan_alamat_sendiri_dan_halaman_menyamarkannya(uji, kelu
     token = mulai_token(keluarga)
     kode, isi, tajuk = minta(uji, RUTE, token=token)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
-    kode, _, tajuk = minta(uji, RUTE, token=token, data={"email": SUREL})
+    kode, _, tajuk = minta(uji, RUTE, token=token, data={"email": SUREL, "sandi": SANDI})
     assert (kode, tajuk["Location"]) == (303, RUTE)
     assert _alamat_tersimpan() == [(keluarga.principal.id_akun, SUREL, dasar.STATUS_MENUNGGU)]
     assert SUREL not in minta(uji, RUTE, token=token)[1]
@@ -264,7 +298,7 @@ def test_peran_lain_tidak_bisa_membaca_atau_mengubah_alamat(uji, keluarga, peran
     sebelum = keadaan_db()
     kode_get, isi, _ = minta(uji, RUTE, token=token)
     assert kode_get in (303, 401, 404) and "contoh.test" not in isi
-    for data in ({"email": SUREL_LAIN}, {"aksi": "berhenti"}, {"aksi": "ulang"}):
+    for data in ({"email": SUREL_LAIN, "sandi": SANDI}, {"aksi": "berhenti"}, {"aksi": "ulang"}):
         kode, isi, _ = minta(uji, RUTE, token=token, data=data)
         assert kode in (303, 401, 404) and "contoh.test" not in isi
     assert keadaan_db() == sebelum

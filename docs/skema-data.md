@@ -83,7 +83,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `guru-panel-v2.db` | Notifikasi dibaca, WA ke guru, serah terima | `guru_notifikasi_*` |
 | `guru-kontak-jurnal.db`, `guru-status-jurnal.db` | Jurnal sunting WA guru, jurnal aktif/nonaktif guru | `guru_kontak_jurnal`, `guru_status_jurnal` (append-only) |
 | `pantauan.db` (`PANTAUAN_DB`) | Hitungan tanpa identitas anak: total Cek per materi, tanggal mulai cek per akun, tujuan dan sumber tautan per akun orang tua, kunjungan halaman depan dan daftar per hari. CHECK sumber diperluas di tempat (`user_version` tetap 1) | `pantauan_dasar`, `pantauan_harian` (dipanggil `cek_retensi` sebelum sapuan), `pantauan_asal` (sesudah daftar), `pantauan_kunjungan`; dibaca `pantauan_corong` |
-| `surel-ortu.db` (`SUREL_ORTU_DB`, 0600) | Alamat email orang tua (`alamat`: status dan token) dan antrean kirim (`kiriman`: antara lain `alamat_sidik` untuk cek alamat sama, `kotak_sidik` untuk batas per kotak surat, `siswa_id` yang walinya diperiksa sebelum kirim; NULL untuk konfirmasi); terpisah dari data belajar anak, dibuat saat tulis pertama. Retensi 365 hari tanpa aktivitas | `surel_ortu_*` |
+| `surel-ortu.db` (`SUREL_ORTU_DB`, 0600) | Alamat email orang tua (`alamat`: status dan token) dan antrean kirim (`kiriman`: antara lain `alamat_sidik` untuk cek alamat sama, `kotak_sidik` untuk batas per kotak surat, `siswa_id` yang walinya diperiksa sebelum kirim; NULL untuk konfirmasi dan sandi; `data` jenis `sandi` memuat token utuh hanya selama antre); terpisah dari data belajar anak, dibuat saat tulis pertama. Retensi 365 hari tanpa aktivitas | `surel_ortu_*` |
 | `lomba-contoh.db` + `/data/contoh-lomba/` | Contoh soal Lomba (hapus otomatis 180 hari) | `lomba_contoh_*` |
 
 ## Backup

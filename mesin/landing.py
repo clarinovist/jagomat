@@ -290,7 +290,8 @@ Versi jagomat-2026-10-18-v2 · {teks.TANGGAL_KEBIJAKAN}</p>
 berfokus pada pendampingan kelas 3–6).</li>
 {teks.NOMOR[akun_ortu]}
 <li>Alamat email orang tua, diisi saat mendaftar atau di halaman orang tua, dipakai untuk mengirim kabar layanan:
-tagihan, masa paket, dan jadwal les. Kabar baru dikirim setelah alamatnya dikonfirmasi dan bisa dihentikan kapan saja
+tagihan, masa paket, dan jadwal les, serta tautan ganti sandi. Tautan ganti sandi hanya dikirim bila diminta.
+Kabar baru dikirim setelah alamatnya dikonfirmasi dan bisa dihentikan kapan saja
 lewat tautan di setiap kabar atau di halaman orang tua. Alamat ini tidak tampil di akun anak dan tidak dipakai untuk
 iklan. Email dikirim lewat
 layanan Resend, yang memproses alamat dan isi email di luar Indonesia; isinya tidak memuat nama, nilai, atau jawaban
@@ -453,19 +454,18 @@ akan ditinjau setelah konfirmasi profesional.</p>
     return _halaman_publik_stitch(f"Kebijakan Privasi — {T.NAMA_PRODUK}", isi)
 
 
-def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False) -> bytes:
-    """Panduan publik "Lupa sandi?" — murni teks, tanpa form apa pun.
+def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False, reset_email: bool = False) -> bytes:
+    """Panduan publik "Lupa sandi?".
 
-    Sandi SENGAJA tidak pernah dikirim lewat email (email orang tua hanya untuk kabar layanan; nomor WhatsApp hanya
-    untuk masuk, penagihan, dan dukungan), jadi reset mandiri via email tidak ada: tidak ada jalur kirim-ulang sandi
-    otomatis dan tidak boleh diarang seolah ada. Sandi hanya bisa disetel ulang oleh manusia
-    yang tepat: admin Jagomat setelah mencocokkan nomor WhatsApp tercatat (anak/guru),
-    Pemilik untuk sesama admin.
-    Halaman ini menunjukkan jalurnya supaya yang terkunci tidak buntu di
-    halaman masuk.
+    Sandi tidak pernah dikirim lewat email. Bila akun orang tua dikenal DAN pengiriman email terpasang
+    (`reset_email`), ada form nomor WhatsApp yang mengirim TAUTAN ganti sandi (`surel_ortu_sandi_http`); selain itu
+    halaman ini murni teks. Akun anak, guru, dan admin selalu lewat manusia.
     """
     import akun_ortu_teks as teks
     n = html.escape(T.NAMA_PRODUK)
+    bisa_email = akun_ortu and reset_email
+    sub, pembuka = teks.LUPA_PEMBUKA[bisa_email]
+    jalur_ortu = teks.LUPA_SANDI[akun_ortu].format(form=teks.LUPA_SANDI_FORM if bisa_email else "")
     isi = f"""
 <main class="dukungan-editorial-st lupa-editorial-st" aria-labelledby="judul-lupa">
 <div class="dukungan-topbar-st">
@@ -476,12 +476,10 @@ def halaman_lupa_sandi(dukungan=None, *, akun_ortu: bool = False) -> bytes:
 <section class="publik-kartu-st">
 <p class="dukungan-alis-st">KITA CARI JALANNYA</p>
 <h1 class="publik-judul-st" id="judul-lupa">Lupa sandi?</h1>
-<p class="publik-sub-st">Tidak apa-apa. Sandi bisa disetel ulang oleh admin Jagomat,
-tidak lewat email.</p>
+<p class="publik-sub-st">{sub}</p>
 <div class="publik-isi-st">
-<p>Sandi tidak pernah dikirim lewat email. Yang menyetel ulang
-selalu manusia, setelah mencocokkan dulu.</p>
-{teks.LUPA_SANDI[akun_ortu]}<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
+<p>{pembuka}</p>
+{jalur_ortu}<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
 <h2 id="lupa-anak">Untuk akun anak</h2>
 <ol>
 <li><b>Bunda/Ayah chat admin</b> Kirim dari nomor WhatsApp yang diisi waktu mendaftar, lalu sebutkan nama login anak.</li>
@@ -761,10 +759,10 @@ dijelaskan, hasilnya perlu pemeriksaan manusia, dan penggunaan foto memerlukan
 izin orang tua/wali. Pendamping memerlukan persetujuan terpisah. Rinciannya
 ada di <a href="/kebijakan-privasi">Kebijakan Privasi</a>.</p></details>
 <details><summary>Lupa sandi bagaimana?</summary>
-<p>Tidak ada reset via email. Anak minta ke orang tua/gurunya; orang tua
-yang daftar sendiri memakai jalur dukungan. WhatsApp bukan bukti kepemilikan
-akun; reset ditahan bila verifikasi independen tidak tersedia. Detailnya ada di
-<a href="/lupa-sandi">Lupa sandi</a>.</p>
+<p>Sandi tidak pernah dikirim lewat email; yang dikirim hanya tautan untuk membuat sandi baru,
+khusus akun Ayah/Bunda yang emailnya sudah dikonfirmasi. Anak minta ke orang tua/gurunya. Selain itu
+pakai jalur dukungan. WhatsApp bukan bukti kepemilikan akun; reset ditahan bila verifikasi independen
+tidak tersedia. Detailnya ada di <a href="/lupa-sandi">Lupa sandi</a>.</p>
 {_kontak_dukungan(dukungan, konteks="reset")}</details>
 <details><summary>Bagaimana meminta penghapusan data keluarga?</summary>
 <p>Mulai permintaan melalui jalur dukungan. Pesan awal tidak langsung menghapus

@@ -6,6 +6,7 @@ log tidak memuat alamat, token, atau path. Waktu = UTC naif `YYYY-MM-DDTHH:MM:SS
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import sqlite3
@@ -33,6 +34,8 @@ STATUS_MENUNGGU, STATUS_AKTIF, STATUS_BERHENTI = "menunggu", "aktif", "berhenti"
 KIRIM_ANTRE, KIRIM_TERKIRIM, KIRIM_GAGAL, KIRIM_BATAL = "antre", "terkirim", "gagal", "batal"
 
 JENIS_KONFIRMASI = "konfirmasi"
+JENIS_SANDI = "sandi"  # tautan ganti sandi; `data` memuat token utuh hanya selama antre
+UMUR_SANDI_MENIT = 60
 JENIS_TAGIHAN, JENIS_BUKTI_SETUJU, JENIS_BUKTI_TOLAK = "tagihan", "bukti_setuju", "bukti_tolak"
 JENIS_SEGERA_HABIS, JENIS_HABIS = "segera_habis", "habis"
 JENIS_PENGGANTI, JENIS_GURU_BARU, JENIS_KELOMPOK, JENIS_CATATAN = "pengganti", "guru_baru", "kelompok", "catatan"
@@ -109,6 +112,27 @@ def geser(baku: str, **selisih) -> str:
     if selisih:
         raise TypeError("satuan waktu tidak dikenal")
     return (datetime.strptime(ke_baku(baku), FORMAT_WAKTU) + delta).strftime(FORMAT_WAKTU)
+
+
+def _data_akhir(jenis: str, data: str) -> str:
+    """`data` baris yang selesai: baris sandi kehilangan token utuhnya dan hanya menyisakan revisi."""
+    if jenis != JENIS_SANDI:
+        return data
+    try:
+        return json.dumps({"rev": json.loads(data)["rev"]})
+    except (ValueError, KeyError, TypeError):
+        return "{}"
+
+
+def akhiri(kon, status: str, waktu: str, syarat: str, argumen: tuple) -> int:
+    """Tutup semua kiriman yang memenuhi `syarat` (SQL tetap dari modul pemanggil); hasil = jumlah baris.
+
+    Semua perubahan ke status akhir lewat sini, supaya token utuh tidak pernah tertinggal.
+    """
+    baris = kon.execute("SELECT kunci, jenis, data FROM kiriman WHERE " + syarat, argumen).fetchall()
+    kon.executemany("UPDATE kiriman SET status = ?, selesai = ?, data = ? WHERE kunci = ?",
+                    [(status, waktu, _data_akhir(jenis, data), kunci) for kunci, jenis, data in baris])
+    return len(baris)
 
 
 def path_db(path=None) -> Path:
@@ -198,6 +222,7 @@ def buka_tulis(path=None, *, timeout: float = TIMEOUT_DETIK) -> Iterator[sqlite3
     try:
         dibuat_di_sini = _siapkan_berkas(tujuan)
         with closing(sqlite3.connect(str(tujuan), timeout=timeout, isolation_level=None)) as kon:
+            kon.execute("PRAGMA secure_delete = ON")  # token yang dibuang tidak tertinggal di halaman bebas
             _pastikan_skema(kon)
             yield kon
     except (OSError, sqlite3.Error) as err:

@@ -8,16 +8,18 @@ pesan galat, atau `repr`.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Mapping, Optional
 
+import auth
 import surel_resend
 from auth import id_akun_sah
 from surel_ortu_dasar import (JENIS_KONFIRMASI, KIRIM_ANTRE, KIRIM_BATAL, KIRIM_TERKIRIM, STATUS_AKTIF,
-                              STATUS_BERHENTI, STATUS_MENUNGGU, TIMEOUT_DETIK, ada_berkas, buka_baca, buka_tulis, geser,
-                              ke_baku, transaksi)
+                              STATUS_BERHENTI, STATUS_MENUNGGU, TIMEOUT_DETIK, ada_berkas, akhiri, buka_baca, buka_tulis,
+                              geser, ke_baku, transaksi)
 
 PANJANG_MASUKAN_MAKS = 320
 KONFIRMASI_HARI = 3
@@ -26,6 +28,7 @@ JENDELA_KONFIRMASI_JAM = 24
 PESAN_ALAMAT_TIDAK_SAH = "Alamat email tidak sah."
 _PANJANG_TANGGAL = 10  # "YYYY-MM-DD"
 _PANJANG_TOKEN_BYTE = 32
+_KUNCI_SAMBUTAN = ("baru", "tka")  # satu-satunya penanda yang disimpan di `kiriman.data` konfirmasi
 _POLA_TOKEN = re.compile(r"[0-9a-f]{64}")
 _DOMAIN_GMAIL = ("gmail.com", "googlemail.com")  # satu layanan; titik di bagian lokal diabaikan
 _KOLOM = ("id_akun", "alamat", "status", "token_konfirmasi", "konfirmasi_hingga", "token_berhenti", "aktif_pada")
@@ -34,6 +37,10 @@ _KOLOM = ("id_akun", "alamat", "status", "token_konfirmasi", "konfirmasi_hingga"
 class AlamatTidakSah(ValueError):
     def __init__(self):
         super().__init__(PESAN_ALAMAT_TIDAK_SAH)
+
+
+class SandiBerganti(Exception):
+    """Sandi akun berganti (atau akunnya hilang) sesudah diperiksa pemanggil; alamat tidak disimpan."""
 
 
 @dataclass(frozen=True)
@@ -125,13 +132,24 @@ def ada_konfirmasi(id_akun: str, kini, *, path=None) -> bool:
 # ── Simpan ──────────────────────────────────────────────────────────────
 
 
+def _revisi_berlaku(id_akun: str, revisi: int) -> bool:
+    akun = auth.cari_akun_id(id_akun, auth.PERAN_ORANG_TUA)
+    return akun is not None and auth.revisi_auth(akun) == revisi
+
+
 def simpan(id_akun: str, alamat_mentah, kini, *, path=None, hanya_baru: bool = False,
-           kirim_konfirmasi: bool = True) -> Optional[HasilSimpan]:
+           kirim_konfirmasi: bool = True, sambutan: Optional[Mapping] = None,
+           revisi: Optional[int] = None) -> Optional[HasilSimpan]:
     """Simpan atau ganti alamat, lalu antrekan konfirmasi. Alamat sama yang sudah aktif tidak berubah.
 
     `hanya_baru` (jalur pendaftaran): akun yang sudah punya alamat dibiarkan dan hasilnya None; diperiksa di dalam
     transaksi tulis, jadi dua kiriman form yang sama tidak bisa saling menimpa. `kirim_konfirmasi=False` menyimpan
-    alamat tanpa mengantrekan email (`dibatasi`).
+    alamat tanpa mengantrekan email (`dibatasi`). `sambutan` (jalur pendaftaran) menandai konfirmasi ini sebagai
+    email "akun sudah jadi"; kirim ulang dan ganti alamat tidak membawanya.
+
+    `revisi` = `revisi_auth` saat sandi pemanggil diperiksa. Sandi yang sudah berganti sejak itu -> `SandiBerganti`.
+    Diperiksa di dalam transaksi tulis: bersama penghapusan ulang di `admin_ortu_layanan`, permintaan yang sedang
+    berjalan saat admin menyetel sandi tidak bisa memasang lagi alamat pendaftar lama.
     """
     _periksa_id_akun(id_akun)
     alamat = normalisasi(alamat_mentah)
@@ -139,9 +157,11 @@ def simpan(id_akun: str, alamat_mentah, kini, *, path=None, hanya_baru: bool = F
         raise AlamatTidakSah()
     waktu = ke_baku(kini)
     with buka_tulis(path) as kon, transaksi(kon):
+        if revisi is not None and not _revisi_berlaku(id_akun, revisi):
+            raise SandiBerganti()
         if hanya_baru and baris(kon, id_akun) is not None:
             return None
-        return _simpan(kon, id_akun, alamat, waktu, kirim_konfirmasi)
+        return _simpan(kon, id_akun, alamat, waktu, kirim_konfirmasi, sambutan)
 
 
 def ulang(id_akun: str, kini, *, path=None) -> Optional[HasilSimpan]:
@@ -155,7 +175,8 @@ def ulang(id_akun: str, kini, *, path=None) -> Optional[HasilSimpan]:
         return None if lama is None else _simpan(kon, id_akun, lama.alamat, waktu)
 
 
-def _simpan(kon, id_akun: str, alamat: str, waktu: str, kirim_konfirmasi: bool = True) -> HasilSimpan:
+def _simpan(kon, id_akun: str, alamat: str, waktu: str, kirim_konfirmasi: bool = True,
+            sambutan: Optional[Mapping] = None) -> HasilSimpan:
     lama = baris(kon, id_akun)
     sama = lama is not None and lama.alamat == alamat
     if sama and lama.status == STATUS_AKTIF:
@@ -163,7 +184,7 @@ def _simpan(kon, id_akun: str, alamat: str, waktu: str, kirim_konfirmasi: bool =
     _tulis_menunggu(kon, id_akun, alamat, waktu, lama if sama else None)
     if not kirim_konfirmasi:
         return HasilSimpan(STATUS_MENUNGGU, False, True)
-    return _antre_konfirmasi(kon, id_akun, alamat, waktu)
+    return _antre_konfirmasi(kon, id_akun, alamat, waktu, sambutan)
 
 
 def _token_baru() -> str:
@@ -194,7 +215,12 @@ def _jumlah_konfirmasi(kon, kolom: str, nilai: str, sejak: str) -> int:
                        (JENIS_KONFIRMASI, nilai, sejak)).fetchone()[0]
 
 
-def _antre_konfirmasi(kon, id_akun: str, alamat: str, waktu: str) -> HasilSimpan:
+def _data_sambutan(sambutan: Optional[Mapping]) -> str:
+    return json.dumps({k: 1 for k in _KUNCI_SAMBUTAN if sambutan and sambutan.get(k)})
+
+
+def _antre_konfirmasi(kon, id_akun: str, alamat: str, waktu: str,
+                      sambutan: Optional[Mapping] = None) -> HasilSimpan:
     sejak = geser(waktu, jam=-JENDELA_KONFIRMASI_JAM)
     kunci_kotak = sidik_kotak(alamat)
     terpakai = max(_jumlah_konfirmasi(kon, "id_akun", id_akun, sejak),
@@ -205,8 +231,9 @@ def _antre_konfirmasi(kon, id_akun: str, alamat: str, waktu: str) -> HasilSimpan
                 (KIRIM_BATAL, waktu, id_akun, JENIS_KONFIRMASI, KIRIM_ANTRE))
     kon.execute(
         """INSERT INTO kiriman(kunci, id_akun, jenis, produk, data, alamat_sidik, kotak_sidik, status, berikut, dibuat)
-           VALUES (?, ?, ?, '', '{}', ?, ?, ?, ?, ?)""",
-        ("%s:%s" % (JENIS_KONFIRMASI, secrets.token_hex(16)), id_akun, JENIS_KONFIRMASI, sidik(alamat), kunci_kotak,
+           VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?)""",
+        ("%s:%s" % (JENIS_KONFIRMASI, secrets.token_hex(16)), id_akun, JENIS_KONFIRMASI, _data_sambutan(sambutan),
+         sidik(alamat), kunci_kotak,
          KIRIM_ANTRE, waktu, waktu))
     return HasilSimpan(STATUS_MENUNGGU, True, False)
 
@@ -230,8 +257,7 @@ def konfirmasi(token, kini, *, path=None) -> bool:
 def _hentikan(kon, id_akun: str, waktu: str) -> None:
     kon.execute("UPDATE alamat SET status = ?, token_konfirmasi = NULL, konfirmasi_hingga = NULL, aktif_pada = NULL, "
                 "diperbarui = ? WHERE id_akun = ?", (STATUS_BERHENTI, waktu, id_akun))
-    kon.execute("UPDATE kiriman SET status = ?, selesai = ? WHERE id_akun = ? AND status = ?",
-                (KIRIM_BATAL, waktu, id_akun, KIRIM_ANTRE))
+    akhiri(kon, KIRIM_BATAL, waktu, "id_akun = ? AND status = ?", (id_akun, KIRIM_ANTRE))
 
 
 def berhenti(token, kini, *, path=None) -> bool:

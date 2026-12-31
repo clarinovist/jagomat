@@ -57,6 +57,7 @@ _PROBE_GET = {
     "/admin/pesanan/order": "/admin/pesanan/order?id=ord_" + "0" * 32,
     "/admin/pesanan/rekening": "/admin/pesanan/rekening",
     "/admin/sakelar": "/admin/sakelar",
+    "/admin/email": "/admin/email",
     "/admin/harga": "/admin/harga",
     "/admin/lomba": "/admin/lomba",
     "/admin/langganan": "/admin/langganan",

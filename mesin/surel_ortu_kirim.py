@@ -3,7 +3,9 @@
 Satu-satunya syarat jalan adalah `RESEND_API_KEY` terisi; kosong = tidak mengantrekan dan tidak mengirim. Sapuan alamat
 (retensi dan yatim) tetap jalan tanpa kunci. Satu momen paling banyak satu email: `kunci` unik di antrean dan
 `Idempotency-Key` yang sama pada setiap percobaan. Klaim memakai sewa di dalam transaksi, pengiriman di luar transaksi.
-Konfirmasi didahulukan tetapi punya jatah harian sendiri, supaya banjir pendaftaran tidak menghabiskan kuota kabar.
+Tautan ganti sandi paling didahulukan, lalu konfirmasi, lalu kabar. Sandi dan konfirmasi punya jatah harian sendiri,
+supaya banjir permintaan atau pendaftaran tidak menghabiskan kuota kabar. Baris sandi yang selesai kehilangan tokennya
+(`surel_ortu_dasar.akhiri`) dan yang lewat masa berlaku digugurkan walau belum sempat dicoba.
 Kabar anak hanya dikirim bila akun itu masih wali anaknya tepat sebelum kirim; DB belajar tidak terbaca = tidak dikirim.
 Pemanggil produksi memakai `jalankan_latar`; galat hanya dicatat jenisnya (tanpa alamat, token, atau isi).
 """
@@ -16,7 +18,7 @@ import os
 import sqlite3
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -24,6 +26,7 @@ import akun_ortu_store as ortu
 import database
 import surel_resend
 import surel_ortu_alamat as alamat
+import surel_ortu_batas as batas
 import surel_ortu_dasar as d
 import surel_ortu_teks as teks
 from surel_ortu_momen import momen_berakun
@@ -32,8 +35,6 @@ from surel_ortu_sapu import sapu_terjadwal
 _log = logging.getLogger(__name__)
 
 BATAS_PER_PUTARAN = 5
-BATAS_HARIAN = 90  # kuota gratis Resend 100 email per hari
-BATAS_KONFIRMASI_HARIAN = 30  # bagian dari BATAS_HARIAN
 MAKS_PERCOBAAN = 4
 JEDA_ULANG = ({"menit": 10}, {"jam": 1}, {"jam": 6})
 SEWA_MENIT = 10
@@ -44,7 +45,8 @@ UMUR_MOMEN_HARI = 2
 SIMPAN_SELESAI_HARI = 60  # jauh di luar jendela momen, jadi yang dibuang tidak bisa terantre ulang
 _GALAT_KIRIM = (d.GalatSurelOrtu, sqlite3.Error, OSError, ValueError)
 _DATA_DIPAKAI = ("tanggal", "ke")
-_KOLOM_KLAIM = "kunci, id_akun, jenis, produk, data, alamat_sidik, siswa_id, percobaan"
+_KOLOM_KLAIM = "kunci, id_akun, jenis, produk, data, alamat_sidik, siswa_id, dibuat, percobaan"
+_TANPA_ANAK = (d.JENIS_KONFIRMASI, d.JENIS_SANDI)  # tidak memakai cek wali
 
 
 @dataclass(frozen=True)
@@ -60,16 +62,17 @@ class HasilPutaran:
 @dataclass(frozen=True)
 class _Klaim:
     kunci: str
-    id_akun: str
+    id_akun: str = field(repr=False)
     jenis: str
     produk: str
-    data: str
+    data: str = field(repr=False)  # baris sandi memuat token
     alamat_sidik: str
     siswa_id: Optional[int]
+    dibuat: str
     percobaan: int
 
 
-def _kunci_terpasang() -> bool:
+def kunci_terpasang() -> bool:
     return bool(os.environ.get(surel_resend.ENV_KUNCI, "").strip())
 
 
@@ -118,34 +121,35 @@ def _antrekan(waktu: str, path, sumber_momen: Callable) -> int:
 
 
 def _bereskan(kon, waktu: str) -> int:
-    """Gugurkan antrean usang (umur atau percobaan habis) dan buang baris selesai yang lama."""
-    gugur = kon.execute(
-        "UPDATE kiriman SET status = ?, selesai = ? WHERE status = ? AND berikut <= ? "
-        "AND (dibuat < ? OR percobaan >= ?)",
-        (d.KIRIM_GAGAL, waktu, d.KIRIM_ANTRE, waktu, d.geser(waktu, jam=-UMUR_ANTRE_JAM), MAKS_PERCOBAAN)).rowcount
+    """Gugurkan antrean usang (umur atau percobaan habis, tautan sandi lewat masa) dan buang baris selesai lama."""
+    gugur = d.akhiri(kon, d.KIRIM_GAGAL, waktu, "status = ? AND berikut <= ? AND (dibuat < ? OR percobaan >= ?)",
+                     (d.KIRIM_ANTRE, waktu, d.geser(waktu, jam=-UMUR_ANTRE_JAM), MAKS_PERCOBAAN))
+    gugur += d.akhiri(kon, d.KIRIM_GAGAL, waktu, "status = ? AND jenis = ? AND dibuat <= ?",
+                      (d.KIRIM_ANTRE, d.JENIS_SANDI, d.geser(waktu, menit=-d.UMUR_SANDI_MENIT)))
     kon.execute("DELETE FROM kiriman WHERE status <> ? AND selesai < ?",
                 (d.KIRIM_ANTRE, d.geser(waktu, hari=-SIMPAN_SELESAI_HARI)))
     return gugur
 
 
 def _terkirim_sehari(kon, waktu: str) -> tuple:
-    """(semua, konfirmasi) yang terkirim dalam 24 jam bergulir."""
+    """(semua, konfirmasi, sandi) yang terkirim dalam 24 jam bergulir."""
     return tuple(kon.execute(
-        "SELECT COUNT(*), COALESCE(SUM(jenis = ?), 0) FROM kiriman WHERE status = ? AND selesai > ?",
-        (d.JENIS_KONFIRMASI, d.KIRIM_TERKIRIM, d.geser(waktu, jam=-24))).fetchone())
+        "SELECT COUNT(*), COALESCE(SUM(jenis = ?), 0), COALESCE(SUM(jenis = ?), 0) FROM kiriman "
+        "WHERE status = ? AND selesai > ?",
+        (d.JENIS_KONFIRMASI, d.JENIS_SANDI, d.KIRIM_TERKIRIM, d.geser(waktu, jam=-24))).fetchone())
 
 
 def _klaim(kon, waktu: str) -> Optional[_Klaim]:
-    """Ambil satu baris jatuh tempo secara atomik (konfirmasi dulu); None bila habis atau kuota harian penuh."""
+    """Ambil satu baris jatuh tempo secara atomik (sandi, konfirmasi, lalu kabar); None bila habis atau kuota penuh."""
     with d.transaksi(kon):
-        semua, konfirmasi = _terkirim_sehari(kon, waktu)
-        if semua >= BATAS_HARIAN:
+        semua, konfirmasi, sandi = _terkirim_sehari(kon, waktu)
+        if semua >= batas.harian():
             return None
         baris = kon.execute(
-            "SELECT %s FROM kiriman WHERE status = ? AND berikut <= ? AND (jenis <> ? OR ?) "
-            "ORDER BY jenis <> ?, berikut, dibuat, rowid LIMIT 1" % _KOLOM_KLAIM,
-            (d.KIRIM_ANTRE, waktu, d.JENIS_KONFIRMASI, konfirmasi < BATAS_KONFIRMASI_HARIAN,
-             d.JENIS_KONFIRMASI)).fetchone()
+            "SELECT %s FROM kiriman WHERE status = ? AND berikut <= ? AND (jenis <> ? OR ?) AND (jenis <> ? OR ?) "
+            "ORDER BY jenis <> ?, jenis <> ?, berikut, dibuat, rowid LIMIT 1" % _KOLOM_KLAIM,
+            (d.KIRIM_ANTRE, waktu, d.JENIS_SANDI, sandi < batas.sandi(), d.JENIS_KONFIRMASI,
+             konfirmasi < batas.konfirmasi(), d.JENIS_SANDI, d.JENIS_KONFIRMASI)).fetchone()
         if baris is None:
             return None
         kon.execute("UPDATE kiriman SET percobaan = percobaan + 1, berikut = ? WHERE kunci = ?",
@@ -154,8 +158,11 @@ def _klaim(kon, waktu: str) -> Optional[_Klaim]:
 
 
 def _boleh(baris: Optional[alamat.Alamat], klaim: _Klaim, waktu: str) -> bool:
-    """Dibaca tepat sebelum kirim: kabar hanya ke alamat aktif, konfirmasi hanya ke yang menunggu, alamat sama."""
+    """Dibaca tepat sebelum kirim: kabar dan sandi hanya ke alamat aktif (sandi juga belum lewat masa), konfirmasi
+    hanya ke yang menunggu, dan alamatnya sama."""
     if baris is None or alamat.sidik(baris.alamat) != klaim.alamat_sidik:
+        return False
+    if klaim.jenis == d.JENIS_SANDI and klaim.dibuat <= d.geser(waktu, menit=-d.UMUR_SANDI_MENIT):
         return False
     if klaim.jenis != d.JENIS_KONFIRMASI:
         return baris.status == d.STATUS_AKTIF
@@ -164,13 +171,16 @@ def _boleh(baris: Optional[alamat.Alamat], klaim: _Klaim, waktu: str) -> bool:
 
 
 def _susun(baris: alamat.Alamat, klaim: _Klaim) -> teks.Surel:
+    if klaim.jenis == d.JENIS_SANDI:
+        return teks.sandi(json.loads(klaim.data).get("token"))
     if klaim.jenis == d.JENIS_KONFIRMASI:
-        return teks.konfirmasi(baris.token_konfirmasi)
+        sambutan = json.loads(klaim.data)
+        return teks.konfirmasi(baris.token_konfirmasi, baru=bool(sambutan.get("baru")), tka=bool(sambutan.get("tka")))
     return teks.kabar(klaim.jenis, klaim.produk, json.loads(klaim.data), baris.token_berhenti)
 
 
 def _selesai(kon, klaim: _Klaim, status: str, waktu: str) -> str:
-    kon.execute("UPDATE kiriman SET status = ?, selesai = ? WHERE kunci = ?", (status, waktu, klaim.kunci))
+    d.akhiri(kon, status, waktu, "kunci = ?", (klaim.kunci,))
     return status
 
 
@@ -223,7 +233,7 @@ def _proses(kon, klaim: _Klaim, waktu: str, transport, masih_wali: Callable) -> 
     baris = alamat.baris(kon, klaim.id_akun)
     if not _boleh(baris, klaim, waktu):
         return _selesai(kon, klaim, d.KIRIM_BATAL, waktu)
-    wali = True if klaim.jenis == d.JENIS_KONFIRMASI else _status_wali(klaim, masih_wali)
+    wali = True if klaim.jenis in _TANPA_ANAK else _status_wali(klaim, masih_wali)
     if wali is None:
         return _tunda(kon, klaim)
     if not wali:
@@ -259,7 +269,7 @@ def putaran(kini, *, transport=None, path=None, path_auth=None, sumber_momen=Non
     """Satu putaran. `kini` = waktu baku UTC, datetime, atau epoch; `transport` disuntik hanya oleh tes."""
     waktu = d.ke_baku(kini)
     _aman("sapuan", lambda: sapu_terjadwal(waktu, path=path, path_auth=path_auth), None)
-    if not _kunci_terpasang() or not _aman("buka", lambda: d.ada_berkas(path), False):
+    if not kunci_terpasang() or not _aman("buka", lambda: d.ada_berkas(path), False):
         return HasilPutaran()
     diantrekan = _aman("antrean momen", lambda: _antrekan(waktu, path, sumber_momen or momen_berakun), 0)
     status = _aman("pengiriman", lambda: _kirim_antrean(waktu, path, transport, masih_wali or _masih_wali), (),

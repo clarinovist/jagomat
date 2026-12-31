@@ -1,7 +1,12 @@
 """Rute email orang tua: `/orang-tua/email` dan tautan publik `/surel/{konfirmasi,berhenti}/<token>`.
 
+Lupa sandi (`/surel/lupa-sandi`, `/surel/sandi/<token>`) ada di `surel_ortu_sandi_http`; dispatcher di sini
+memanggilnya.
+
 - `/orang-tua/email` mengikuti aturan rute akun orang tua (`akun_ortu_http`): peran `orang_tua` lewat kuki, akun dari
   sesi (tidak pernah dari isian).
+- Mengisi atau mengganti alamat wajib sandi akun, sekeranjang tebakan dengan ganti PIN: sejak sandi bisa diganti
+  lewat email, sesi yang tertinggal terbuka tidak boleh bisa dinaikkan jadi penguasaan akun.
 - Tautan publik selalu dilayani tanpa login. GET tidak membuka DB dan tidak mengubah apa pun; POST yang menjalankan.
   Token salah, kedaluwarsa, dan bekas dijawab sama; tebakan dibatasi per IP.
 - Alamat dan token tidak pernah dipantulkan atau dicatat.
@@ -20,6 +25,7 @@ import akun_ortu_http as akun
 import laju_masuk
 import surel_ortu_alamat as alamat
 import surel_ortu_pages as halaman
+import surel_ortu_sandi_http as sandi_http
 from ip_klien import ip_klien
 from surel_ortu_dasar import STATUS_MENUNGGU, GalatSurelOrtu
 
@@ -27,6 +33,8 @@ _log = logging.getLogger(__name__)
 
 RUANG_LAJU = "surel:tautan"
 _POLA_TAUTAN = re.compile(r"/surel/(konfirmasi|berhenti)/([^/]*)")
+PESAN_SANDI_SALAH = "Sandi akun belum cocok. Email belum diubah."
+BATAS_TUBUH_EMAIL = 16384  # sandi boleh sampai 4096 karakter
 
 
 def _kini() -> float:
@@ -64,16 +72,28 @@ def _get_email(penangan, principal) -> None:
 
 
 def _isian_sah(data) -> bool:
-    """Persis satu kolom: `email`, atau `aksi` = ulang/berhenti."""
-    if data is None or len(data) != 1:
+    """Persis `email` + `sandi`, atau `aksi` = ulang/berhenti."""
+    if data is None:
         return False
-    return "email" in data or data.get("aksi") in (halaman.AKSI_ULANG, halaman.AKSI_BERHENTI)
+    if set(data) == {"email", "sandi"}:
+        return True
+    return set(data) == {"aksi"} and data["aksi"] in (halaman.AKSI_ULANG, halaman.AKSI_BERHENTI)
 
 
-def _ubah(id_akun: str, data: dict):
+def _tolak_sandi(penangan, principal, sandi: str):
+    """(pesan, status) bila sandi akun ditolak; pemeriksaan dan keranjang laju milik kelola akun."""
+    import akun_ortu_kelola_http as kelola  # impor di sini menghindari lingkaran
+
+    if not sandi:
+        return kelola.PESAN_PERLU_SANDI, 200
+    return kelola._tolak_sandi(penangan, principal, sandi, PESAN_SANDI_SALAH)
+
+
+def _ubah(principal, data: dict):
     """`HasilSimpan` bila ada yang disimpan, None untuk berhenti atau kirim ulang tanpa alamat."""
+    id_akun = principal.id_akun
     if "email" in data:
-        return alamat.simpan(id_akun, data["email"], _kini())
+        return alamat.simpan(id_akun, data["email"], _kini(), revisi=principal.revisi_auth)
     if data["aksi"] == halaman.AKSI_ULANG:
         return alamat.ulang(id_akun, _kini())
     alamat.berhenti_akun(id_akun, _kini())
@@ -83,13 +103,19 @@ def _ubah(id_akun: str, data: dict):
 def _post_email(penangan, principal) -> None:
     if not akun._ortu(principal):
         return akun.tidak_ada_post(penangan)
-    data = akun._baca_form(penangan)
+    data = akun._baca_form(penangan, BATAS_TUBUH_EMAIL)
     if not _isian_sah(data):
         return akun._tolak_isian(penangan)
     try:
-        hasil = _ubah(principal.id_akun, data)
+        ditolak = _tolak_sandi(penangan, principal, data["sandi"]) if "email" in data else None
+        if ditolak:
+            pesan, kode = ditolak
+            return _kirim_akun(penangan, principal.id_akun, kode, galat=pesan)
+        hasil = _ubah(principal, data)
     except alamat.AlamatTidakSah:
         return _kirim_akun(penangan, principal.id_akun, 400, galat=halaman.PESAN_TIDAK_SAH)
+    except alamat.SandiBerganti:  # sesinya sudah mati bersama sandi lama
+        return akun._alihkan(penangan, "/masuk")
     except GalatSurelOrtu as galat:
         _catat_galat(galat)
         return akun._kirim(penangan, halaman.halaman_gagal_simpan(), 503)
@@ -139,7 +165,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         return akun._jalankan(penangan, _get_email)
     cocok = _POLA_TAUTAN.fullmatch(jalur)
     if cocok is None:
-        return False
+        return sandi_http.tangani_get(penangan, jalur)
     _get_tautan(penangan, cocok.group(1), cocok.group(2), jalur)
     return True
 
@@ -150,6 +176,6 @@ def tangani_post(penangan, jalur: str) -> bool:
         return akun._jalankan(penangan, _post_email)
     cocok = _POLA_TAUTAN.fullmatch(jalur)
     if cocok is None:
-        return False
+        return sandi_http.tangani_post(penangan, jalur)
     _post_tautan(penangan, cocok.group(1), cocok.group(2))
     return True

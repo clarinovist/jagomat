@@ -46,7 +46,7 @@ LUPA_SANDI = {
     False: "",
     True: """<section class="lupa-jalur-st" aria-labelledby="lupa-ortu">
 <h2 id="lupa-ortu">Untuk akun Ayah/Bunda</h2>
-<ol>
+{form}<ol>
 <li><b>Chat admin</b> Kirim dari nomor WhatsApp yang dipakai untuk masuk.</li>
 <li><b>Admin memastikan itu Ayah/Bunda</b> Kalau belum cocok, reset ditahan dulu.</li>
 <li><b>Admin membuat sandi baru</b> Masuk lagi dengan nomor yang sama, lalu ganti sandinya di beranda.</li>
@@ -54,6 +54,23 @@ LUPA_SANDI = {
 <p>Lupa PIN? Buka dengan sandi akun di layar PIN, lalu ganti PIN di beranda.</p>
 </section>
 """,
+}
+# Mengisi `{form}` di `LUPA_SANDI[True]` hanya bila pengiriman email terpasang; selain itu kosong.
+LUPA_SANDI_FORM = """<form class="masuk-form-st" method="post" action="/surel/lupa-sandi">
+<div class="masuk-field-st"><label for="lupa-wa">Nomor WhatsApp</label>
+<input type="tel" id="lupa-wa" name="wa" autocomplete="tel" required></div>
+<button type="submit" class="masuk-tombol-st">Kirim tautan ke email</button>
+</form>
+<p>Khusus email yang sudah dikonfirmasi. Kalau belum, chat admin.</p>
+"""
+# (subjudul, paragraf pembuka) halaman Lupa sandi; True = form email tampil.
+LUPA_PEMBUKA = {
+    False: ("""Tidak apa-apa. Sandi bisa disetel ulang oleh admin Jagomat,
+tidak lewat email.""", """Sandi tidak pernah dikirim lewat email. Yang menyetel ulang
+selalu manusia, setelah mencocokkan dulu."""),
+    True: ("""Tidak apa-apa. Akun Ayah/Bunda bisa membuat sandi baru lewat tautan di email.
+Akun lain disetel ulang oleh admin Jagomat.""", """Sandi tidak pernah dikirim lewat email; yang dikirim hanya tautan untuk membuat sandi baru.
+Akun anak, guru, dan admin disetel ulang oleh manusia, setelah dicocokkan dulu."""),
 }
 LANGKAH_DAFTAR = ("Daftarkan anak",
                   "Isi nomor WhatsApp dan sandi Bunda, lalu nama dan kelas anak. Setujui sebagai orang tua atau wali.")

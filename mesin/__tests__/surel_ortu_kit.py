@@ -15,6 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_store  # noqa: E402
+import akun_ortu_store as ortu_store  # noqa: E402
 import auth  # noqa: E402
 import database  # noqa: E402
 import sessions  # noqa: E402
@@ -29,6 +30,10 @@ AKUN_C = "akun_" + "c3" * 16
 SUREL_A = "bunda.a@contoh.test"
 SUREL_B = "ayah.b@contoh.test"
 KINI = "2026-12-20T03:00:00"
+WA_A = "6281200000001"
+WA_B = "6281200000002"
+SANDI_LAMA = "sandi-lama-sintetis"
+SANDI_BARU = "sandi-baru-sintetis"
 
 
 def akun_ke(n: int) -> str:
@@ -129,7 +134,18 @@ class Penangan:
 
 
 def ortu(id_akun=AKUN_A):
-    return SimpleNamespace(peran=auth.PERAN_ORANG_TUA, metode="cookie", id_akun=id_akun, pengguna="ortu_sintetis")
+    return SimpleNamespace(peran=auth.PERAN_ORANG_TUA, metode="cookie", id_akun=id_akun, revisi_auth=1,
+                           pengguna=auth.nama_akun_orang_tua(id_akun))
+
+
+def daftarkan_ortu(id_akun=AKUN_A, wa=WA_A, sandi=SANDI_LAMA):
+    """Akun orang tua sintetis lengkap: sandi di berkas akun dan nomor login di DB belajar."""
+    if not database.BAWAAN.exists():
+        database.siapkan(database.BAWAAN)
+    principal = auth.terbitkan_akun_orang_tua(id_akun, sandi)
+    with database.buka() as kon:
+        ortu_store.daftarkan_login(kon, id_akun, wa, 1800000000)
+    return principal
 
 
 def peran_lain(peran, metode="cookie", id_akun=AKUN_B):

@@ -348,3 +348,22 @@ def test_akun_hidup_dibaca_dari_berkas_sandi_bawaan(lingkungan):
     hidup(lingkungan.tmp, AKUN_B)
     assert auth.BERKAS_SANDI == lingkungan.tmp / "sandi.json"
     assert sapu.sapu_terjadwal(waktu(hari=2))["yatim"] == 1
+
+
+# ── Sambutan pendaftaran ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("sambutan, data", [
+    (None, {}), ({"baru": 1}, {"baru": 1}), ({"baru": 1, "tka": 1}, {"baru": 1, "tka": 1}),
+    ({"baru": 1, "tka": 0, "nama": "Raka Sintetis"}, {"baru": 1}),
+])
+def test_sambutan_tersimpan_di_data_konfirmasi(lingkungan, sambutan, data):
+    alamat.simpan(AKUN_A, SUREL_A, KINI, sambutan=sambutan)
+    assert [json.loads(b[0]) for b in kiriman("data")] == [data]
+
+
+def test_kirim_ulang_dan_ganti_alamat_memakai_teks_lama(lingkungan):
+    alamat.simpan(AKUN_A, SUREL_A, KINI, sambutan={"baru": 1})
+    alamat.ulang(AKUN_A, waktu(menit=1))
+    alamat.simpan(AKUN_A, SUREL_B, waktu(menit=2))
+    assert [b[0] for b in kiriman("data")][1:] == ["{}", "{}"]

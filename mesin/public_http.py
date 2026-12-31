@@ -84,9 +84,11 @@ def tangani_get(penangan, jalur: str) -> bool:
         import admin_store
         import akun_ortu_gate
         import support_settings
+        import surel_ortu_kirim
 
         penangan._kirim(landing.halaman_lupa_sandi(
-            dukungan=support_settings.baca_publik(admin_store.BAWAAN), akun_ortu=akun_ortu_gate.dikenal()
+            dukungan=support_settings.baca_publik(admin_store.BAWAAN), akun_ortu=akun_ortu_gate.dikenal(),
+            reset_email=surel_ortu_kirim.kunci_terpasang()
         ))
         return True
 

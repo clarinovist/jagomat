@@ -5,11 +5,13 @@ nama, atau data akun apa pun.
 """
 from __future__ import annotations
 
-from akun_ortu_pages import GALAT_LAJU, RUTE_BERANDA, RUTE_EMAIL, _dokumen, _e, _galat, _sapa, _tombol
+from akun_ortu_pages import (GALAT_LAJU, RUTE_BERANDA, RUTE_EMAIL, _ATRIBUT_SANDI, _dokumen, _e, _galat, _medan,
+                             _sapa, _tombol)
 from surel_ortu_dasar import STATUS_AKTIF, STATUS_MENUNGGU
 
 AKSI_ULANG, AKSI_BERHENTI = "ulang", "berhenti"
 TAUTAN_KONFIRMASI, TAUTAN_BERHENTI = "konfirmasi", "berhenti"
+RUTE_LUPA_SANDI = "/lupa-sandi"
 PESAN_TIDAK_SAH = "Alamat email belum sah. Periksa lagi penulisannya."
 PESAN_BATAS = "Email konfirmasi belum bisa dikirim lagi hari ini. Coba lagi besok."
 _ATRIBUT_EMAIL = 'autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"'
@@ -40,7 +42,8 @@ def _form(aksi_url: str, isi: str, kelas: str = "aot-form") -> str:
 
 
 def _form_alamat(label: str, tombol: str, varian: str) -> str:
-    return _form(RUTE_EMAIL, _medan_email(label) + _tombol(tombol, varian), "ortu-kartu-st")
+    sandi = _medan("sandi", "Sandi akun", _ATRIBUT_SANDI)
+    return _form(RUTE_EMAIL, _medan_email(label) + sandi + _tombol(tombol, varian), "ortu-kartu-st")
 
 
 def _form_aksi(aksi: str, tombol: str, varian: str) -> str:
@@ -119,6 +122,59 @@ def halaman_selesai(aksi: str) -> bytes:
 def halaman_tidak_berlaku() -> bytes:
     judul = "Tautan ini sudah tidak berlaku"
     return _dokumen(judul, _sapa("mencari", judul, "Buka halaman orang tua untuk mengatur email."))
+
+
+# ── Lupa sandi (publik) ─────────────────────────────────────────────────
+
+
+def _tautan_polos(tujuan: str, teks: str) -> str:
+    return f'<a class="aot-polos" href="{_e(tujuan)}">{_e(teks)}</a>'
+
+
+def halaman_minta_terkirim() -> bytes:
+    """Sama persis untuk nomor apa pun: tidak boleh mengungkap ada tidaknya akun atau email."""
+    judul = "Cek email Ayah/Bunda"
+    sub = ("Kalau nomor itu punya akun dan emailnya sudah dikonfirmasi, tautan untuk membuat sandi baru sedang "
+           "dikirim. Tautannya berlaku 1 jam.")
+    lanjut = '<p class="aot-petunjuk">Belum masuk dalam 10 menit? Cek folder Spam, atau chat admin.</p>'
+    return _dokumen(judul, _sapa("menunggu", judul, sub) + lanjut + _tautan_polos(RUTE_LUPA_SANDI, "Cara chat admin")
+                    + _tautan_polos("/masuk", "Kembali ke halaman masuk"))
+
+
+def halaman_nomor_tidak_sah() -> bytes:
+    judul = "Nomor belum sah"
+    return _dokumen(judul, _sapa("bingung", judul, "Nomor WhatsApp belum sah. Periksa lagi penulisannya.")
+                    + _tautan_polos(RUTE_LUPA_SANDI, "Coba lagi"))
+
+
+def halaman_sandi_mati() -> bytes:
+    """Pengiriman email belum terpasang."""
+    judul = "Belum bisa lewat email"
+    return _dokumen(judul, _sapa("bingung", judul, "Chat admin untuk membuat sandi baru.")
+                    + _tautan_polos(RUTE_LUPA_SANDI, "Cara chat admin"))
+
+
+def halaman_sandi_baru(jalur: str, galat: str = "") -> bytes:
+    """Form sandi baru; tidak pernah diisikan balik."""
+    judul = "Buat sandi baru"
+    atribut = 'autocomplete="new-password" minlength="8"'
+    isian = (_medan("sandi_baru", "Sandi baru (minimal 8 karakter)", atribut)
+             + _medan("sandi_ulang", "Ulangi sandi baru", atribut) + _tombol("Simpan sandi baru"))
+    sub = "Sesudah diganti, semua perangkat yang sedang masuk akan keluar."
+    return _dokumen(judul, _sapa("gembok", judul, sub) + _galat(galat) + _form(jalur, isian, "ortu-kartu-st"))
+
+
+def halaman_sandi_selesai() -> bytes:
+    judul = "Sandi sudah diganti"
+    sub = "Masuk lagi dengan nomor WhatsApp dan sandi baru. Perangkat lain sudah dikeluarkan."
+    masuk = '<a class="ortu-tombol-st ortu-tombol-koral-st" href="/masuk">Masuk</a>'
+    return _dokumen(judul, _sapa("merayakan", judul, sub) + masuk)
+
+
+def halaman_sandi_tidak_berlaku() -> bytes:
+    judul = "Tautan ini sudah tidak berlaku"
+    return _dokumen(judul, _sapa("mencari", judul, "Minta tautan baru dari halaman Lupa sandi.")
+                    + _tautan_polos(RUTE_LUPA_SANDI, "Minta tautan lagi"))
 
 
 def halaman_terlalu_sering() -> bytes:

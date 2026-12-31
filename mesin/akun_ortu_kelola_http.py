@@ -297,14 +297,19 @@ def _get_sandi(penangan, principal) -> None:
     dasar._kirim(penangan, halaman.halaman_ganti_sandi())
 
 
+def galat_sandi_baru(baru: str, ulang: str) -> str:
+    """Aturan sandi baru, dipakai ganti sandi dan lupa sandi lewat email."""
+    if len(baru) < daftar_ortu.SANDI_MIN:
+        return PESAN_SANDI_BARU_PENDEK
+    if len(baru) > daftar_ortu.SANDI_MAKS:
+        return PESAN_SANDI_BARU_PANJANG
+    return "" if baru == ulang else PESAN_ULANGAN
+
+
 def _galat_sandi(data: dict) -> str:
     if not data["sandi_lama"]:
         return PESAN_SANDI_LAMA
-    if len(data["sandi_baru"]) < daftar_ortu.SANDI_MIN:
-        return PESAN_SANDI_BARU_PENDEK
-    if len(data["sandi_baru"]) > daftar_ortu.SANDI_MAKS:
-        return PESAN_SANDI_BARU_PANJANG
-    return "" if data["sandi_baru"] == data["sandi_ulang"] else PESAN_ULANGAN
+    return galat_sandi_baru(data["sandi_baru"], data["sandi_ulang"])
 
 
 def _simpan_sandi(penangan, principal, sandi_baru: str) -> None:

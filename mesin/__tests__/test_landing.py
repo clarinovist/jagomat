@@ -12,6 +12,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import account_pages  # noqa: E402
@@ -198,3 +200,42 @@ def test_lupa_sandi_murni_panduan_tanpa_form():
     halaman ini hanya menunjukkan jalurnya."""
     h = _html(halaman_lupa_sandi)
     assert "<form" not in h
+
+
+# ─────────────── lupa sandi lewat email (akun Ayah/Bunda) ───────────────
+
+FORM_LUPA = 'method="post" action="/surel/lupa-sandi"'
+KALIMAT_LUPA_EMAIL = ("Sandi tidak pernah dikirim lewat email; yang dikirim hanya tautan untuk membuat sandi baru.")
+
+
+def test_lupa_sandi_akun_orang_tua_punya_form_email():
+    h = _html(halaman_lupa_sandi, akun_ortu=True, reset_email=True)
+    assert h.count("<form") == 1 and FORM_LUPA in h
+    assert 'type="tel"' in h and 'name="wa"' in h and "Kirim tautan ke email</button>" in h
+    assert "Khusus email yang sudah dikonfirmasi. Kalau belum, chat admin." in h
+    assert KALIMAT_LUPA_EMAIL in h and "tidak lewat email" not in h
+    # Form dulu, lalu langkah admin yang lama; jalur anak, guru, dan admin tetap lewat manusia.
+    assert h.index(FORM_LUPA) < h.index("Admin membuat sandi baru")
+    for judul in ("Untuk akun Ayah/Bunda", "Untuk akun anak", "Untuk guru", "Untuk admin"):
+        assert judul in h
+    assert h.count('href="/masuk"') == 1
+
+
+@pytest.mark.parametrize("akun_ortu, reset_email", [(False, False), (False, True), (True, False)])
+def test_lupa_sandi_tanpa_form_bila_akun_atau_kunci_tidak_ada(akun_ortu, reset_email):
+    h = _html(halaman_lupa_sandi, akun_ortu=akun_ortu, reset_email=reset_email)
+    assert "<form" not in h and "{form}" not in h
+    assert "Sandi tidak pernah dikirim lewat email." in h and "Kirim tautan ke email" not in h
+
+
+def test_faq_lupa_sandi_tidak_lagi_mengaku_tanpa_reset_email():
+    h = _html(halaman_landing)
+    assert "Tidak ada reset via email" not in h
+    assert KALIMAT_LUPA_EMAIL.rstrip(".") in " ".join(h.split())
+    assert "khusus akun Ayah/Bunda yang emailnya sudah dikonfirmasi" in " ".join(h.split())
+
+
+@pytest.mark.parametrize("akun_ortu", [False, True])
+def test_kebijakan_menyebut_tautan_ganti_sandi(akun_ortu):
+    h = " ".join(_html(halaman_kebijakan, akun_ortu=akun_ortu).split())
+    assert "serta tautan ganti sandi" in h and "Tautan ganti sandi hanya dikirim bila diminta." in h

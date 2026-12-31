@@ -124,5 +124,9 @@ Catatan:
   dijawab sama, `no-store`/`no-referrer`. POST `/surel/...` tanpa cek asal-sama (seperti `/mulai/`; peramban lama
   mengirim `Origin: null`), batas tubuh tetap; POST `/orang-tua/email` tetap wajib lolos cek asal. Alamat tidak tampil di
   akun anak, tautan `/ortu/`, halaman guru, URL, atau log. Kabar anak hanya dikirim bila akunnya masih wali saat kirim.
+- **Lupa sandi akun orang tua:** POST `/surel/lupa-sandi` dan `/surel/sandi/<token>` tanpa login dan tanpa cek asal-sama. Tautan
+  hanya ke alamat aktif, 1 jam, sekali pakai, mati bila sandi atau alamat berubah; jawaban permintaan sama untuk nomor apa pun; batas per
+  IP, akun, dan kotak surat. Mengisi atau mengganti alamat wajib sandi akun. Sandi yang disetel admin menghapus alamatnya.
+- **`/admin/email`:** admin saja (lain 404 identik), baca-saja, nomor disamarkan, tanpa alamat email atau token.
 - Kode murid `JM-XXX-XXX` bukan rahasia dan boleh tampil di halaman orang tua, Panel Guru, dan admin. **Kode anak**
   untuk penautan guru bersifat rahasia (lihat [glosarium](glosarium.md)).

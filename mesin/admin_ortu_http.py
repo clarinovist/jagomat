@@ -227,6 +227,9 @@ def _jalankan(penangan, principal, proses) -> None:
         proses(penangan, principal)
     except layanan.Penolakan as galat:
         h._galat(penangan, galat.kode, galat.pesan)
+    except GalatSurelOrtu as galat:  # alamat email tidak bisa dihapus: sandi tidak disetel, transaksi digulung
+        _log.error("Aksi akun orang tua gagal: %s", type(galat).__name__)
+        h._galat(penangan, 503, COPY_LAYANAN)
     except (sqlite3.Error, OSError) as galat:
         _log.error("Aksi akun orang tua gagal: %s", type(galat).__name__)
         raise

@@ -86,6 +86,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin/harga", "admin"),  # Harga admin: GET tampilan; 404 identik untuk non-admin
     ("/admin/lomba", "admin"),  # Event Lomba (7c): GET daftar, buat, dan ubah; 404 identik untuk non-admin
     ("/admin/sakelar", "admin"),  # sakelar fitur: empat sakelar admin; sudah tercakup prefix `/admin`
+    ("/admin/email", "admin"),  # pantauan email orang tua (baca-saja); 404 identik untuk non-admin
     ("/admin/langganan", "admin"),  # F5: antrean bukti langganan Latihan Harian (+ /verifikasi, /bukti); sakelar mati = 404 rute tak dikenal
     ("/admin/pembayaran", "admin"),  # Semua pembayaran: daftar baca-saja Peta + Latihan Harian + Paket Belajar
     ("/admin/bukti-lomba", "admin"),  # Paket Lomba: /verifikasi dan /bukti; terbuka walau sakelar Lomba mati

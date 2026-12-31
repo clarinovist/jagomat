@@ -9,6 +9,7 @@ import admin_labels as L
 import admin_harga_pages as hg
 import admin_pola
 import admin_sakelar_pages as sak
+import admin_surel_ortu_pages as surel
 from admin_daftar_pages import sel_nama
 from admin_komponen import badge_aktif, baris_aksi, kartu_baris, kepala_cari, teks_meta
 
@@ -373,5 +374,5 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',p
                    +umpan+catatan+tabel+teknis+'</div>')
     panel_layanan=('<div class="admin-tab-panel" id="panel-layanan" role="tabpanel" aria-labelledby="tab-layanan">'
                    +status+umpan_pendaftaran+_kartu_kesiapan(r,kesiapan_rekening)+_kartu_pembayaran(r,form_pembayaran)
-                   +hg.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+pixel+'</div>')
+                   +hg.tautan_pengaturan()+surel.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+pixel+'</div>')
     return _tab_sakelar()+panel_sakelar+panel_layanan

@@ -75,8 +75,9 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
 | Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan`; daftar dari tryout (`untuk=tka`, `tka_asal`) juga dialihkan, apa pun kelasnya, dan kartunya bertahan di peramban itu lewat kuki `jagomat_tka` |
-| Email kabar layanan (isi, ganti, kirim ulang konfirmasi, berhenti); kartu ajakan di beranda | `/orang-tua/email` | `surel_ortu_http` → `surel_ortu_pages`, `surel_ortu_alamat`; belum rilis |
-| Konfirmasi dan berhenti dari tautan di email (publik, GET hanya tombol) | `/surel/konfirmasi/<token>`, `/surel/berhenti/<token>` | `surel_ortu_http`; belum rilis |
+| Email kabar layanan (isi, ganti, kirim ulang konfirmasi, berhenti); kartu ajakan di beranda | `/orang-tua/email` | `surel_ortu_http` → `surel_ortu_pages`, `surel_ortu_alamat`; live 31 Des; wajib sandi saat mengisi/mengganti: belum rilis |
+| Konfirmasi dan berhenti dari tautan di email (publik, GET hanya tombol) | `/surel/konfirmasi/<token>`, `/surel/berhenti/<token>` | `surel_ortu_http`; live 31 Des |
+| Lupa sandi lewat email: minta tautan, buat sandi baru (publik) | form di `/lupa-sandi`, POST `/surel/lupa-sandi`, `/surel/sandi/<token>` | `surel_ortu_sandi_http` → `surel_ortu_sandi`, `surel_ortu_pages`; belum rilis |
 | Selesai daftar dari iklan (hanya saat ID Pixel terisi dan akunnya tercatat dari iklan; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |
 | Mulai mode anak (opsional `ke=cek\|fokus\|cek-ulang`), kembali dengan PIN atau sandi | POST `/orang-tua/anak/<id>/mulai`, `/orang-tua/kunci` | `akun_ortu_http`, `akun_ortu_layanan` |
 | Hasil, laporan, tagihan, dan pembelian per anak | `/orang-tua/anak/<id>`, `…/ruang/<rute lama>` | `akun_ortu_ruang` → modul halaman orang tua dan pembelian di atas |
@@ -131,6 +132,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Konten: kurikulum, CP, label, cetakan | `/admin/kurikulum…` | `admin_kurikulum_*_http` | — | Live |
 | Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA` (unggah contoh: —) | Live |
 | Sistem: sakelar fitur, pengaturan les | `/admin/sakelar`, `/admin/kelas/pengaturan-les` | `admin_sakelar_http`, `pengaturan_les_admin_http` | — | Live |
+| Sistem: pantauan email orang tua (tautan di Sakelar fitur, tab Pembayaran dan layanan) | `/admin/email` | `admin_surel_ortu_http` → `admin_surel_ortu`, `_pages` | — | Belum rilis |
 | Sistem: kartu Meta Pixel (di Pengaturan layanan) | `/admin/sakelar#pixel-iklan`, POST `/admin/iklan/pixel` | `admin_pixel_http`, `admin_pixel_pages`, `meta_pixel_atur` | — | Belum rilis |
 | Lainnya: Laporan (uang, corong keluarga, Cek per materi) | `/admin/laporan` | `admin_laporan_http` → `admin_laporan_pages`, `pantauan_corong`, `pantauan_pages` | — | Kartu pantauan belum rilis |
 

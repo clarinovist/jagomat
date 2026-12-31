@@ -4,6 +4,10 @@ Semua fungsi bekerja di transaksi pemanggil dan tidak commit sendiri. Sasaran ha
 (`akun_ortu`): akun pengelola, guru, dan murid tidak pernah bisa disentuh lewat sini. Sambung dan lepas berjejak di
 `wali_anak`; sisanya di `ortu_jejak`, dalam transaksi yang sama dengan perubahannya. Nomor WhatsApp tidak pernah
 masuk pesan galat, jejak, atau log.
+
+Menyetel sandi akun orang tua menghapus alamat email dan kirimannya lebih dulu (`surel_ortu_alamat.hapus`):
+pendaftaran tidak memeriksa pemilik nomor, jadi email pendaftar lama tidak boleh bisa merebut lagi akun yang sudah
+diserahkan admin. Gagal menghapus = `GalatSurelOrtu` dan seluruh aksi batal.
 """
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ import auth
 import kontak_akun
 import schema_contact
 import students
+import surel_ortu_alamat
 from daftar_anak_store import waktu_utc
 
 PESAN_TAK_TERDAFTAR = ("Nomor WhatsApp ini belum terdaftar sebagai akun orang tua. "
@@ -78,10 +83,12 @@ def _wajib_wali(kon, id_akun: str, siswa_id: int, revisi: int) -> None:
 
 
 def _setel_sandi_acak(kon, id_akun: str, oleh: str, alasan: str, kini: int) -> str:
+    surel_ortu_alamat.hapus(id_akun)  # sebelum sandi berubah; galatnya menggulung transaksi pemanggil
     ortu.catat_jejak(kon, id_akun, ortu.JEJAK_RESET_SANDI, oleh, alasan, kini)
     sandi = admin_accounts.buat_sandi_awal()
     if auth.setel_sandi_orang_tua(id_akun, sandi) is None:
         raise LookupError("akun orang tua tidak ada")
+    surel_ortu_alamat.hapus(id_akun)  # sekali lagi: alamat yang sempat disimpan selagi sandi lama masih berlaku
     return sandi
 
 

@@ -14,6 +14,7 @@ import admin_antrean_guru
 import admin_antrean_izin
 import admin_antrean_jurnal
 import admin_antrean_private
+import admin_antrean_surel
 import admin_antrean_tunggu
 import admin_antrean_murid_baru
 import admin_antrean_nama
@@ -368,7 +369,7 @@ def item_pengguna(konteks: Q.KonteksAdmin) -> Tuple[ItemAntrean, ...]:
 
 
 def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> AntreanAdmin:
-    """Antrean diurutkan per tingkat (mendesak, penting, tinjau); di dalam tingkat: transfer, operasi, backup, tunggakan paket, pengguna.
+    """Antrean diurutkan per tingkat (mendesak, penting, tinjau); di dalam tingkat: transfer, operasi, backup, email orang tua, tunggakan paket, pengguna.
 
     `semua` memuat seluruh butir; `item` dipotong ``BATAS_BARIS`` untuk tampilan lama. `total` menghitung baris
     (operasi memakai jumlah sebenarnya dari sumbernya, bukan baris yang terbaca; WA dan Guru = satu baris per butir).
@@ -381,6 +382,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         operasi = _fallback_operasi(path_admin)
         total_operasi = len(operasi)
     backup, bukti, terverifikasi = _item_backup(sekarang)
+    surel = admin_antrean_surel.butir(sekarang)
     tunggakan = _item_tunggakan(path_admin, sekarang)
     belum_bayar = _item_belum_bayar(path_admin, sekarang)
     belum_tempat_peserta = admin_antrean_bayar.peserta_belum_ditempatkan(
@@ -402,15 +404,15 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     tanpa = admin_antrean_izin.jumlah_izin_tanpa_pengganti(sekarang)
     guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu, perubahan=perubahan, tanpa=tanpa)
     guru += admin_antrean_murid_baru.butir(sekarang)
-    semua = _urutkan_tingkat(transfer + harian + kelas + lomba + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
+    semua = _urutkan_tingkat(transfer + harian + kelas + lomba + operasi + backup + surel + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
     menunggu_semua = len(transfer) + len(harian) + len(kelas) + len(lomba)
     mendesak = total_operasi + menunggu_semua
     penting = sum(1 for i in backup + tunggakan + belum_tempat + peta_belum + lain if i.tingkat == "penting")
-    penting += sum(1 for i in guru if i.tingkat == "penting")
+    penting += sum(1 for i in guru + surel if i.tingkat == "penting")
     return AntreanAdmin(
         item=semua[:BATAS_BARIS],
         semua=semua,
-        total=len(wa) + len(guru) + menunggu_semua + total_operasi + len(backup) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
+        total=len(wa) + len(guru) + menunggu_semua + total_operasi + len(backup) + len(surel) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
         wa_siap=jumlah_wa,
         izin_menunggu=izin_menunggu,
         jadwal_menunggu=perubahan + tanpa,

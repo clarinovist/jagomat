@@ -62,12 +62,17 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   otomatis; login murid baru dan reset sandi login memakai pop-up yang sama). Persetujuan awal: tombol utama
   hanya menyimpan pilihan opsional yang dicentang.
 - **Email orang tua** (31 Des 2026, tanpa sakelar): form daftar akun orang tua mewajibkan email; akun lama mengisi,
-  mengganti, atau menghentikannya di `/orang-tua/email` (kartu ajakan di beranda bila belum aktif). Kabar (tagihan,
+  mengganti (wajib sandi akun), atau menghentikannya di `/orang-tua/email` (kartu ajakan di beranda bila belum aktif).
+  Konfirmasi pertama sekaligus mengabarkan akunnya sudah jadi, dengan tautan bahan TKA untuk keluarga TKA. Kabar (tagihan,
   bukti transfer, masa paket, pengganti/guru baru, kelompok, catatan les) baru dikirim sesudah alamat dikonfirmasi, satu
   email per momen, tanpa nama, nilai, atau jawaban anak, lewat Resend; tanpa `RESEND_API_KEY` tidak ada yang dikirim.
   Email konfirmasi dibatasi per akun, per kotak surat, dan per IP pendaftaran (lewat batas: daftar tetap jalan, alamat
   menunggu). Galat email tidak menggagalkan daftar, login, pembayaran, atau pemeliharaan. Alamat tidak tampil ke anak, tautan
   `/ortu/`, guru, URL, atau log; dihapus bersama akun atau setelah 365 hari tanpa aktivitas.
+- **Lupa sandi akun orang tua lewat email:** `/lupa-sandi` menerima nomor WhatsApp dan mengirim tautan (1 jam, sekali pakai)
+  hanya ke email yang sudah dikonfirmasi; jawabannya sama untuk nomor apa pun. Sesudah diganti semua sesi lama mati dan pengguna masuk
+  sendiri. Email belum dikonfirmasi atau dihentikan, serta akun anak, guru, dan admin, tetap lewat admin. Sandi yang disetel admin
+  menghapus email akun itu; orang tua mengisinya lagi. Admin memantau pengiriman di `/admin/email` dan papan Hari ini.
 - **Akun orang tua** (sakelar `akun_orang_tua_aktif`, hidup di produksi sejak 24 Des 2026): `/daftar` meminta nomor WhatsApp, email, sandi, nama anak,
   kelas, dan tujuan (nilai sekolah, persiapan lomba, atau kebiasaan latihan), lalu membuat akun orang tua beserta anak
   pertamanya. Tujuan dan sumber tautan (`?dari=`, kode tetap) dicatat terpisah dari akun; gagal mencatat tidak

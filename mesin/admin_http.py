@@ -699,6 +699,7 @@ def tangani_get(penangan, jalur):
     import admin_guru_status_http
     import admin_guru_kontak_http
     import admin_sakelar_http
+    import admin_surel_ortu_http
     import admin_usage_http
     import harian_langganan_admin_http
     import lomba_paket_bukti_admin_http
@@ -774,6 +775,8 @@ def tangani_get(penangan, jalur):
     if admin_lembaga_http.tangani_get(penangan, jalur):
         return True
     if admin_laporan_http.tangani_get(penangan, jalur):
+        return True
+    if admin_surel_ortu_http.tangani_get(penangan, jalur):
         return True
     import admin_pengganti_http
     if admin_pengganti_http.tangani_get(penangan, jalur):

@@ -7,6 +7,7 @@ from types import MappingProxyType
 import pytest
 
 import surel_ortu_alamat as alamat
+import surel_ortu_batas as batas
 import surel_ortu_dasar as dasar
 import surel_ortu_kirim as kirim
 from surel_ortu_dasar import Momen
@@ -202,7 +203,7 @@ def test_antrean_lebih_dari_72_jam_digugurkan(lingkungan):
 
 
 def test_kabar_tertunda_kuota_tidak_hilang_di_hari_yang_sama(lingkungan, monkeypatch):
-    monkeypatch.setattr(kirim, "BATAS_HARIAN", 1)
+    monkeypatch.setattr(batas, "harian", lambda: 1)
     pasangan = _banyak_akun(3)
     transport = TransportPalsu()
     for jam in (0, 25, 50):
@@ -296,7 +297,7 @@ def test_maksimal_lima_per_putaran(lingkungan):
 
 
 def test_maksimal_harian_bergulir_24_jam(lingkungan, monkeypatch):
-    monkeypatch.setattr(kirim, "BATAS_HARIAN", 3)
+    monkeypatch.setattr(batas, "harian", lambda: 3)
     pasangan = _banyak_akun(5)
     transport = TransportPalsu()
     assert putaran(transport=transport, momen_=pasangan).terkirim == 3
@@ -311,8 +312,8 @@ def _antre_konfirmasi_banyak(jumlah):
 
 
 def test_kuota_konfirmasi_harian_tidak_menahan_kabar(lingkungan, monkeypatch):
-    assert kirim.BATAS_KONFIRMASI_HARIAN == 30 < kirim.BATAS_HARIAN
-    monkeypatch.setattr(kirim, "BATAS_KONFIRMASI_HARIAN", 2)
+    assert batas.konfirmasi() == 30 < batas.harian()
+    monkeypatch.setattr(batas, "konfirmasi", lambda: 2)
     pasangan = _banyak_akun(1)
     _antre_konfirmasi_banyak(3)
     transport = TransportPalsu()
@@ -356,6 +357,19 @@ def test_wali_tidak_terbaca_tidak_mengirim_dan_tetap_antre(lingkungan, caplog):
     assert len(transport.panggilan) == 1
 
 
+@pytest.mark.parametrize("sambutan, subjek, ada_tka", [
+    (None, "Konfirmasi email Jagomat", False),
+    ({"baru": 1}, "Akun Jagomat sudah jadi, konfirmasi email ini", False),
+    ({"baru": 1, "tka": 1}, "Akun Jagomat sudah jadi, konfirmasi email ini", True),
+])
+def test_konfirmasi_pendaftaran_memakai_teks_sambutan(lingkungan, sambutan, subjek, ada_tka):
+    alamat.simpan(AKUN_A, SUREL_A, KINI, sambutan=sambutan)
+    transport = TransportPalsu()
+    putaran(transport=transport)
+    assert len(transport.panggilan) == 1 and muatan(transport)["subject"] == subjek
+    assert ("/tka/bahan" in muatan(transport)["text"]) is ada_tka
+
+
 def test_konfirmasi_tidak_bergantung_pada_wali(lingkungan):
     daftar_alamat()
     transport = TransportPalsu()
@@ -397,6 +411,15 @@ def test_konfirmasi_diutamakan(lingkungan, monkeypatch):
     transport = TransportPalsu()
     putaran(transport=transport, momen_=pasangan)
     assert muatan(transport)["subject"] == "Konfirmasi email Jagomat"
+
+
+def test_batas_dari_env_dibaca_tiap_putaran(lingkungan, monkeypatch):
+    pasangan = _banyak_akun(3)
+    transport = TransportPalsu()
+    monkeypatch.setenv(batas.ENV_BATAS, "1")
+    assert putaran(transport=transport, momen_=pasangan).terkirim == 1
+    monkeypatch.setenv(batas.ENV_BATAS, "3")
+    assert putaran(waktu(menit=1), transport=transport, momen_=pasangan).terkirim == 2
 
 
 def test_baris_selesai_dibuang_setelah_60_hari_tanpa_kirim_ulang(lingkungan):
