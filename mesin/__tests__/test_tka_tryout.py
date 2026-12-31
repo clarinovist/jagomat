@@ -86,14 +86,14 @@ def test_pita_contoh_hanya_saat_contoh():
 
 def test_ajakan_daftar_untuk_yang_belum_punya_akun():
     tanpa = _markup(_isi(punya_akun=False))
-    assert 'href="/daftar">Daftar gratis untuk lanjut' in tanpa and "/tka/bahan" not in tanpa
+    assert 'href="/daftar?untuk=tka">Daftar gratis untuk lanjut' in tanpa and "/tka/bahan" not in tanpa
     punya = _markup(_isi(punya_akun=True))
-    assert 'href="/tka/bahan">Kembali ke bahan TKA' in punya and 'href="/daftar"' not in punya
+    assert 'href="/tka/bahan">Kembali ke bahan TKA' in punya and 'href="/daftar' not in punya
 
 
 def test_ajakan_daftar_membawa_sumber():
     hasil = pantauan_asal.teruskan_sumber(_isi(), "iklan")
-    assert b'href="/daftar?dari=iklan"' in hasil
+    assert b'href="/daftar?untuk=tka&amp;dari=iklan"' in hasil
 
 
 @pytest.mark.parametrize("kata", ("lemah", "gagal", "bodoh", "Cek Kemampuan", "Peta Kemampuan", "49.000"))

@@ -14,6 +14,7 @@ from urllib.parse import quote
 import brand
 import design_tokens as T
 import landing
+import tka_asal
 import tka_soal
 from tka_tryout_browser import SKRIP_TRYOUT
 from tka_tryout_style import GAYA_TRYOUT
@@ -66,7 +67,8 @@ def _layar_kerja() -> str:
 <p id="tka-tanya" class="tka-t-tanya"></p>
 <div id="tka-gambar" class="tka-t-gambar"></div>
 <div id="tka-jawab"></div>
-<label class="tka-t-ragu"><input type="checkbox" id="tka-ragu"><span>Tandai ragu-ragu</span></label>
+<label class="tka-t-ragu"><input type="checkbox" id="tka-ragu" aria-describedby="tka-ragu-ket"><span>Tandai ragu-ragu</span></label>
+<p id="tka-ragu-ket" class="tka-t-ragu-ket">Jawabanmu tetap dinilai.</p>
 </article>
 <nav class="tka-t-nav" aria-label="Pindah soal">{_tombol_kedua("tka-mundur", "Sebelumnya")}{_tombol("tka-maju", "Berikutnya")}</nav>
 </section>"""
@@ -75,7 +77,7 @@ def _layar_kerja() -> str:
 def _layar_daftar_dan_yakin() -> str:
     return f"""<section data-layar="daftar" class="tka-t-kartu" hidden>
 <h2 tabindex="-1">Daftar nomor</h2>
-<ul class="tka-t-legenda"><li class="tka-t-l-terisi">Terjawab</li><li class="tka-t-l-belum">Belum</li><li class="tka-t-l-ragu">? Ragu-ragu</li></ul>
+<ul class="tka-t-legenda"><li class="tka-t-l-terisi">Terjawab</li><li class="tka-t-l-separuh">Belum lengkap</li><li class="tka-t-l-belum">Belum</li><li class="tka-t-l-ragu">? Ragu-ragu</li></ul>
 <ol id="tka-kisi" class="tka-t-kisi"></ol>
 <div class="tka-t-aksi">{_tombol_kedua("tka-kembali", "Kembali ke soal")}{_tombol("tka-selesai", "Selesai mengerjakan")}</div>
 </section>
@@ -95,7 +97,8 @@ def _ajakan(punya_akun: bool) -> str:
     if punya_akun:
         return '<p><a class="tka-t-tombol" href="/tka/bahan">Kembali ke bahan TKA</a></p>'
     return (
-        '<div class="tka-t-ajakan"><a class="tka-t-tombol" href="/daftar">Daftar gratis untuk lanjut</a>'
+        f'<div class="tka-t-ajakan"><a class="tka-t-tombol" href="{tka_asal.tandai("/daftar")}">'
+        "Daftar gratis untuk lanjut</a>"
         "<p>Isinya tryout 2 dan 3, 4 ringkasan materi, dan panduan orang tua.</p></div>"
     )
 
@@ -112,7 +115,7 @@ def _layar_hasil(nomor: int, punya_akun: bool) -> str:
 <h3 id="tka-saran-judul">Mulai dari dua materi ini</h3>
 <ol id="tka-saran" class="tka-t-saran"></ol>
 <p id="tka-saran-pesan"></p>
-<div id="tka-kosong" hidden><h3>Belum dijawab</h3><ul id="tka-kosong-daftar"></ul></div>
+<div id="tka-kosong" hidden><h3>Belum selesai dijawab</h3><ul id="tka-kosong-daftar"></ul></div>
 <p class="tka-t-hati">{_e(COPY_HATI)}</p>
 </div>
 <h3 class="tka-t-judul-bahas">Pembahasan</h3>

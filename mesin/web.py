@@ -513,8 +513,8 @@ class Penangan(BaseHTTPRequestHandler):
         if SKRIP_VIDEO.encode() in isi:
             izin_skrip = izin_skrip.replace(
                 "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_VIDEO)) + " ", 1)
-        # Halaman privat: tanpa host pihak ketiga; font merek same-origin dari /aset/.
-        izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; "
+        # Halaman privat: tanpa host pihak ketiga; font merek dan manifes aplikasi same-origin.
+        izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; "
         if beranda_guru:
             # Dua skrip shell existing + filter instan chip (disetujui 22 Okt 2026), semuanya
             # berhash; tanpa connect-src karena skrip filter tidak memakai jaringan.

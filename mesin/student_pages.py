@@ -250,6 +250,7 @@ def halaman_daftar_sesi_baru(
     kartu_jadwal: str = "", kartu_tugas: str = "", promo_langganan: str = "", kartu_peta: str = "",
     kartu_lencana: str = "", kartu_belajar: str = "",
     ada_paket: bool = False, info_les: str = "", kini_buka: str = "", tema: str = "sistem", mode_anak: bool = False,
+    kartu_tka: str = "",
 ) -> bytes:
     """Beranda buku belajar: satu sesi utama, tugas lain, kabar, dan riwayat.
 
@@ -262,8 +263,10 @@ def halaman_daftar_sesi_baru(
     "Tampilan" (Ikut HP / Terang / Gelap) di bagian paling bawah; `tema` hanya menandai tombol yang aktif.
     `mode_anak=True` (sesi dibuka orang tua lewat "Mulai belajar") mengganti tautan orang tua dengan tombol
     "Selesai, panggil Ayah/Bunda" dan menghilangkan tombol Keluar.
+    `kartu_tka` (kartu "Tryout TKA") paling atas; dengan paket les sesudah jadwal dan tugas Guru. "" = tanpa kartu.
     """
     import tema_anak
+    import tka_kartu_anak
     from akun_ortu_pages import TOMBOL_PANGGIL
     from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA, TAUTAN_BERANDA_LES
     from contest_style import GAYA_BERANDA
@@ -307,14 +310,14 @@ def halaman_daftar_sesi_baru(
     if ada_paket:
         # K1 hanya membuang "Latihan lainnya", "Menunggu diperiksa", dan riwayat; latihan utama dan Lomba tetap.
         # Urutan mockup Ruang Anak (layar 5): Mode Lomba tepat di atas Latihan Harian.
-        kolom = (kartu_jadwal + kartu_tugas + kolom + kartu_cek + kartu_lomba + kartu_harian + promo_langganan
-                 + kartu_peta + kartu_lencana)
+        kolom = (kartu_jadwal + kartu_tugas + kartu_tka + kolom + kartu_cek + kartu_lomba + kartu_harian
+                 + promo_langganan + kartu_peta + kartu_lencana)
     else:
         # urutan mockup Ruang Anak: pekerjaan dulu (cek, jadwal, tugas, latihan utama, lalu "Latihan lainnya"), lalu
         # Latihan Harian dan lencana, baru ajakan "Bisa dibuka bersama Ayah/Bunda" (promo, Peta, Belajar bareng
         # guru) dan kartu Lomba di bawah.
-        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + latihan_lain + kartu_harian + kartu_lencana
-                 + kartu_peta + promo_langganan + kartu_belajar + kartu_lomba)
+        kolom = (kartu_tka + kartu_cek + kartu_jadwal + kartu_tugas + kolom + latihan_lain + kartu_harian
+                 + kartu_lencana + kartu_peta + promo_langganan + kartu_belajar + kartu_lomba)
     pendamping = ""
     if menunggu and not ada_paket:
         pendamping += (
@@ -347,6 +350,7 @@ def halaman_daftar_sesi_baru(
     if ada_paket:
         import les_anak_style
         gaya_les = les_anak_style.GAYA_KARTU
+    gaya_tka = tka_kartu_anak.GAYA_KARTU if kartu_tka else ""
     tautan_ortu = (TAUTAN_BERANDA_LES if ada_paket else TAUTAN_BERANDA) if orang_tua else ""
     if mode_anak:
         tautan_ortu = TOMBOL_PANGGIL
@@ -356,7 +360,7 @@ def halaman_daftar_sesi_baru(
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul("Ruang belajarku")}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua or mode_anak else "") + GAYA_BERANDA_MOCKUP + gaya_les + tema_anak.GAYA_KONTROL + gaya_gelap + tema_anak.GAYA_KONTROL_GELAP)}</head><body class="st murid-beranda-st">
+{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua or mode_anak else "") + GAYA_BERANDA_MOCKUP + gaya_les + gaya_tka + tema_anak.GAYA_KONTROL + gaya_gelap + tema_anak.GAYA_KONTROL_GELAP)}</head><body class="st murid-beranda-st">
 <a class="murid-lewati-st" href="#utama">Lewati ke latihan</a>
 <div class="murid-wadah-st">
 {topbar}

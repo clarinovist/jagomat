@@ -81,7 +81,12 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   tanpa daftar; tryout 2-3, ringkasan, dan panduan orang tua butuh akun. 30 soal, 75 menit. Jawaban hanya tersimpan di
   peramban perangkat itu, tidak dikirim ke server; kunci dan pembahasan diminta terpisah sesudah anak menekan Selesai.
   Saat tertutup semua `/tka*` berperilaku seperti halaman tidak ada dan halaman lain tidak berubah. Saat terbuka, orang
-  tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda. Tryout tidak
+  tua yang anaknya kelas 6 diarahkan ke `/tka/bahan` sesudah membuat PIN dan melihat kartu bahan di beranda. Keluarga
+  yang mendaftar dari tryout (penanda `untuk=tka`, hanya memilih halaman tujuan, tidak disimpan di server) juga diarahkan
+  ke sana, apa pun kelas anaknya. Peramban yang dipakai mendaftar menyimpan kuki fungsional `jagomat_tka=1` (180 hari,
+  tanpa data pribadi, hanya jalur `/orang-tua`) supaya tautan bahan TKA tetap ada di beranda orang tua di situ saja; kuki
+  ini tidak memberi akses. Beranda anak kelas 6 punya kartu "Tryout TKA". Tanda ragu-ragu tidak memengaruhi penilaian dan
+  tampil lagi di pembahasan. Benar/salah yang terisi sebagian disebut "Belum lengkap" dan tetap tidak mendapat skor. Tryout tidak
   terbuka di sesi orang tua: tombolnya memindahkan HP ke mode anak, dan kembali ke halaman Ayah/Bunda memakai PIN.
 - **Meta Pixel** (mati sampai admin mengisi ID Pixel di Pengaturan layanan, `/admin/sakelar`; kosongkan untuk
   mematikan, tanpa rilis): hanya untuk pengunjung dari tautan iklan

@@ -56,6 +56,7 @@ _SOAL = f"""
 .tka-tryout fieldset.tka-t-nyata{{display:grid;grid-template-columns:1fr 1fr;column-gap:{T.SP_2};border-top:{T.TEBAL_GARIS} solid {T.ANAK_BORDER};padding-top:{T.SP_3}}}
 .tka-tryout fieldset.tka-t-nyata legend{{float:left;grid-column:1/-1;width:100%;font-size:{T.UKURAN_BADAN_LAYAR};font-weight:600;color:{T.TEKS_JUDUL}}}
 .tka-tryout label.tka-t-ragu{{margin:0;padding-left:0}}
+.tka-tryout p.tka-t-ragu-ket{{margin:0;padding-left:calc(22px + {T.SP_3});color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL}}}
 .tka-tryout input{{scroll-margin-bottom:{T.SP_8}}}
 """
 
@@ -63,6 +64,7 @@ _HASIL = f"""
 .tka-t-legenda{{display:flex;flex-wrap:wrap;gap:{T.SP_2};list-style:none;margin:0 0 {T.SP_4};padding:0;font-size:{T.UKURAN_TEKS_LABEL}}}
 .tka-t-legenda li{{padding:{T.SP_1} {T.SP_3};border:{T.TEBAL_GARIS} solid {T.BORDER_KONTROL};border-radius:{T.RADIUS_KECIL}}}
 .tka-t-legenda .tka-t-l-terisi,.tka-tryout button.tka-t-nomor.tka-t-terisi{{background:{T.AKSEN_TEAL_TUA};border-color:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH}}}
+.tka-t-legenda .tka-t-l-separuh,.tka-tryout button.tka-t-nomor.tka-t-separuh{{background:{T.ANAK_AKSEN_LATAR};border:{T.TEBAL_FOKUS} dashed {T.AKSEN_TEAL_TUA}}}
 .tka-t-legenda .tka-t-l-ragu,.tka-tryout button.tka-t-nomor.tka-t-diragukan{{background:{T.AKSEN_MURID_AMBER};border-color:{T.ANAK_PERHATIAN_TEKS};color:{T.TEKS_JUDUL}}}
 .tka-t-kisi{{display:grid;grid-template-columns:repeat(auto-fill,minmax({T.TINGGI_KONTROL},1fr));gap:{T.SP_2};list-style:none;margin:0 0 {T.SP_4};padding:0}}
 .tka-tryout button.tka-t-nomor{{width:100%;min-height:{T.TINGGI_KONTROL};margin:0;padding:0;border:{T.TEBAL_GARIS} solid {T.BORDER_KONTROL};border-radius:{T.RADIUS_KECIL};background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};font:700 {T.UKURAN_BADAN_LAYAR} {T.FONT_BODY};cursor:pointer}}
@@ -83,6 +85,9 @@ _HASIL = f"""
 .tka-t-tanda{{padding:{T.SP_1} {T.SP_3};border-radius:{T.RADIUS_PIL};font-size:{T.UKURAN_TEKS_LABEL};background:{T.ANAK_NETRAL_LATAR};color:{T.ANAK_NETRAL_TEKS}}}
 .tka-t-tanda.tka-t-benar{{background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
 .tka-t-tanda.tka-t-keliru{{background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS}}}
+.tka-t-tanda.tka-t-tadi-ragu{{background:{T.AKSEN_MURID_AMBER};color:{T.TEKS_JUDUL}}}
+.tka-t-tandaan{{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:{T.SP_2}}}
+.tka-t-bahas summary>span:first-child{{white-space:nowrap}}
 .tka-t-isi{{padding:0 {T.SP_4} {T.SP_3}}}
 .tka-t-isi ul{{margin:0 0 {T.SP_2};padding-left:{T.SP_5}}}
 .tka-t-rincian small{{display:block;color:{T.TEKS_VARIAN};font-size:{T.UKURAN_TEKS_LABEL};margin-bottom:{T.SP_2}}}

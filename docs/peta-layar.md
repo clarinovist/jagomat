@@ -35,7 +35,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 
 | Layar (mockup) | Rute | Modul | Sakelar | Status |
 | --- | --- | --- | --- | --- |
-| Beranda anak | `/murid` | `student_http` → `student_pages`, `beranda_anak`, `murid_shell` | — (kartu ikut sakelar fiturnya) | Live |
+| Beranda anak | `/murid` | `student_http` → `student_pages`, `beranda_anak`, `murid_shell`, `tka_kartu_anak` | — (kartu ikut sakelar fiturnya) | Live |
 | Latihan Harian: pilih kelas, sesi, ringkasan | `/murid/latihan-harian…` | `harian_http` → `harian_pages` | `LATIHAN_HARIAN` | Live |
 | Ulangi soal salah (di dalam Latihan Harian) | `/murid/latihan-harian/ulangi/…` | `ulangi_http` → `ulangi_pages`, `ulangi_salah` | `LATIHAN_HARIAN` | Live |
 | XP dan Level | bagian Latihan Harian/beranda | `xp_level`, `xp_bonus` | `xp_level_aktif` | Live, sakelar mati |
@@ -74,7 +74,7 @@ baris: live 24 Des 2026 (rilis c18430fe).
 | --- | --- | --- |
 | Daftar akun Ayah/Bunda | `/daftar` | `registration_ortu_http` → `daftar_ortu_pages`; tujuan dan `?dari=` → `pantauan_asal` |
 | Masuk dengan nomor WhatsApp | `/masuk` | `auth_http` → `akun_ortu_layanan.identitas_masuk` |
-| Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan` |
+| Beranda, buat/ganti PIN | `/orang-tua`, `/orang-tua/pin` | `akun_ortu_http` → `akun_ortu_pages`; anak kelas 6 saat TKA terbuka: kartu dan pengalihan ke `/tka/bahan`; daftar dari tryout (`untuk=tka`, `tka_asal`) juga dialihkan, apa pun kelasnya, dan kartunya bertahan di peramban itu lewat kuki `jagomat_tka` |
 | Email kabar layanan (isi, ganti, kirim ulang konfirmasi, berhenti); kartu ajakan di beranda | `/orang-tua/email` | `surel_ortu_http` → `surel_ortu_pages`, `surel_ortu_alamat`; belum rilis |
 | Konfirmasi dan berhenti dari tautan di email (publik, GET hanya tombol) | `/surel/konfirmasi/<token>`, `/surel/berhenti/<token>` | `surel_ortu_http`; belum rilis |
 | Selesai daftar dari iklan (hanya saat ID Pixel terisi dan akunnya tercatat dari iklan; belum rilis) | `/orang-tua/selesai-daftar` | `akun_ortu_http` → `akun_ortu_pages`, `meta_pixel` |

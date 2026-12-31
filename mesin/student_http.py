@@ -134,6 +134,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import jadwal_anak_kartu
         import pesanan_alur
         import tema_anak
+        import tka_kartu_anak
         akun_id = _id_akun(kredensial[0])
         mode_anak = akun_ortu_http.mode_anak_aktif(penangan)
         ada_ortu = orang_tua_http.tersedia() and not mode_anak  # mode anak: tanpa ajakan halaman orang tua
@@ -161,6 +162,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             ada_paket=ada_paket, info_les=info_les,
             kini_buka=kini_les if (ada_paket and kelas_buka) else "",
             tema=tema_anak.baca(penangan.headers.get("Cookie", "")), mode_anak=mode_anak,
+            kartu_tka=tka_kartu_anak.kartu_beranda(kon, siswa_id),
         ))
         return
 

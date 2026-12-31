@@ -39,10 +39,11 @@ JALUR = ("/tka", "/tka/tryout/1", "/tka/tryout/2", "/tka/tryout/3", "/tka/kunci/
          "/tka/bahan", BERKAS)
 ASING = ("/tka/tryout", "/tka/tryout/0", "/tka/tryout/4", "/tka/tryout/1/x", "/tka/kunci/4", "/tka/apa",
          "/tka/berkas/rahasia.pdf", "/tka/berkas/pecahan-persen", "/tka/berkas")
+KE_DAFTAR = "/daftar?untuk=tka"
 # Kode untuk anonim; peran yang sudah masuk selalu 200, kecuali tryout di sesi orang tua (ORTU).
-ANONIM = {"/tka": (200, None), "/tka/tryout/1": (200, None), "/tka/tryout/2": (303, "/daftar"),
-          "/tka/tryout/3": (303, "/daftar"), "/tka/kunci/1": (200, None), "/tka/kunci/2": (303, "/daftar"),
-          "/tka/kunci/3": (303, "/daftar"), "/tka/bahan": (303, "/masuk"), BERKAS: (303, "/masuk")}
+ANONIM = {"/tka": (200, None), "/tka/tryout/1": (200, None), "/tka/tryout/2": (303, KE_DAFTAR),
+          "/tka/tryout/3": (303, KE_DAFTAR), "/tka/kunci/1": (200, None), "/tka/kunci/2": (303, KE_DAFTAR),
+          "/tka/kunci/3": (303, KE_DAFTAR), "/tka/bahan": (303, "/masuk"), BERKAS: (303, "/masuk")}
 ORTU = {"/tka/tryout/%d" % n: (303, "/tka/bahan") for n in (1, 2, 3)}
 
 
@@ -107,7 +108,8 @@ def test_matriks_akses(server, keluarga, terbuka, jalur, peran):
 
 
 @pytest.mark.parametrize("query,tujuan", [
-    ("", "/daftar"), ("?dari=iklan", "/daftar?dari=iklan"), ("?dari=%22%3E%3Cscript%3E", "/daftar?dari=lain")])
+    ("", KE_DAFTAR), ("?dari=iklan", KE_DAFTAR + "&dari=iklan"),
+    ("?dari=%22%3E%3Cscript%3E", KE_DAFTAR + "&dari=lain")])
 @pytest.mark.parametrize("jalur", ("/tka/tryout/2", "/tka/kunci/3"))
 def test_pengalihan_daftar_membawa_sumber(server, terbuka, jalur, query, tujuan):
     kode, _isi, header = _ambil(server, jalur + query)

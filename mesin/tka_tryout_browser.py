@@ -167,7 +167,21 @@ SKRIP_TRYOUT = """
     return butir[i].bentuk === 'bs' ? j.every(v => v === 0 || v === 1) : j.length > 0;
   }
 
-  function belumDijawab() { return butir.filter((_, i) => !terjawab(i)).length; }
+  /* Benar/salah yang baru terisi sebagian: tetap tidak dapat skor, hanya disebut terpisah. */
+  function sebagian(i) {
+    const j = keadaan.jawab[i];
+    if (j === null || butir[i].bentuk !== 'bs') return false;
+    return !terjawab(i) && j.some(v => v === 0 || v === 1);
+  }
+
+  function belumDijawab() { return butir.filter((_, i) => !terjawab(i) && !sebagian(i)).length; }
+
+  function belumLengkap() { return butir.filter((_, i) => sebagian(i)).length; }
+
+  function kalimatSisa(belum, separuh) {
+    return [belum ? belum + ' soal belum dijawab.' : '', separuh ? separuh + ' soal belum lengkap.' : '']
+      .filter(Boolean).join(' ');
+  }
 
   /* ---- soal ---- */
   function catatJawaban(i, nilai) {
@@ -245,11 +259,13 @@ SKRIP_TRYOUT = """
   /* ---- daftar nomor dan konfirmasi ---- */
   function tombolNomor(i) {
     const ragu = keadaan.ragu[i];
-    const kelas = 'tka-t-nomor' + (terjawab(i) ? ' tka-t-terisi' : '') + (ragu ? ' tka-t-diragukan' : '');
+    const separuh = sebagian(i);
+    const kelas = 'tka-t-nomor' + (terjawab(i) ? ' tka-t-terisi' : '') + (separuh ? ' tka-t-separuh' : '')
+      + (ragu ? ' tka-t-diragukan' : '');
     const x = buat('button', kelas, String(i + 1));
     x.type = 'button';
-    x.setAttribute('aria-label', 'Soal ' + (i + 1) + (terjawab(i) ? ', terjawab' : ', belum dijawab')
-      + (ragu ? ', ragu-ragu' : ''));
+    const isian = terjawab(i) ? ', terjawab' : separuh ? ', belum lengkap' : ', belum dijawab';
+    x.setAttribute('aria-label', 'Soal ' + (i + 1) + isian + (ragu ? ', ragu-ragu' : ''));
     if (i === keadaan.posisi) x.setAttribute('aria-current', 'step');
     x.addEventListener('click', () => keSoal(i));
     return isi(buat('li'), [x]);
@@ -261,10 +277,10 @@ SKRIP_TRYOUT = """
   }
 
   function tanyaSelesai() {
-    const belum = belumDijawab();
+    const sisa = kalimatSisa(belumDijawab(), belumLengkap());
     const ragu = keadaan.ragu.filter(Boolean).length;
     el('tka-sisa-soal').textContent =
-      (belum ? 'Masih ada ' + belum + ' soal belum dijawab.' : 'Semua soal sudah dijawab.')
+      (sisa ? 'Masih ada ' + sisa : 'Semua soal sudah dijawab.')
       + (ragu ? ' ' + ragu + ' soal masih ditandai ragu-ragu.' : '');
     tampilkan('yakin');
   }
@@ -368,8 +384,8 @@ SKRIP_TRYOUT = """
   function pesanTanpaSaran(status) {
     const kosongnya = status.filter(s => s === 'kosong').length;
     if (!kosongnya) return 'Semua benar. Coba ceritakan caramu menghitung ke Ayah atau Bunda.';
-    if (kosongnya === status.length) return 'Belum ada soal yang dijawab, jadi belum ada materi yang bisa disarankan.';
-    return 'Semua yang kamu jawab sudah benar. Soal yang belum dijawab bisa dicoba lagi.';
+    if (kosongnya === status.length) return 'Belum ada soal yang selesai dijawab, jadi belum ada materi yang bisa disarankan.';
+    return 'Semua yang selesai kamu jawab sudah benar. Soal sisanya bisa dicoba lagi.';
   }
 
   function tampilSaran(status) {
@@ -385,11 +401,12 @@ SKRIP_TRYOUT = """
     const peta = status.reduce((p, s, i) => {
       if (s !== 'kosong') return p;
       const m = butir[i].materi;
-      return new Map(p).set(m, (p.get(m) || []).concat(i + 1));
+      const nomor = sebagian(i) ? (i + 1) + ' (belum lengkap)' : i + 1;
+      return new Map(p).set(m, (p.get(m) || []).concat(nomor));
     }, new Map());
     el('tka-kosong').hidden = !peta.size;
     ganti(el('tka-kosong-daftar'), Array.from(peta).map(p =>
-      buat('li', '', p[0] + ' (soal ' + p[1].join(', ') + ')')));
+      buat('li', '', p[0] + ': soal ' + p[1].join(', '))));
   }
 
   function teksPilihan(s, daftar) {
@@ -415,11 +432,15 @@ SKRIP_TRYOUT = """
 
   function pembahasan(i, status) {
     const s = butir[i];
-    const label = {benar: 'Benar', keliru: 'Belum tepat', kosong: 'Belum dijawab'}[status];
+    const label = sebagian(i) ? 'Belum lengkap'
+      : {benar: 'Benar', keliru: 'Belum tepat', kosong: 'Belum dijawab'}[status];
     const gambar = buat('div', 'tka-t-gambar');
     gambar.innerHTML = s.gambar; /* SVG statis tepercaya dari tka_gambar */
-    const ringkas = isi(buat('summary'),
-      [buat('span', '', 'Soal ' + (i + 1)), buat('span', 'tka-t-tanda tka-t-' + status, label)]);
+    const tanda = buat('span', 'tka-t-tanda tka-t-' + status, label);
+    const sisi = keadaan.ragu[i]
+      ? isi(buat('span', 'tka-t-tandaan'), [buat('span', 'tka-t-tanda tka-t-tadi-ragu', 'Tadi ragu-ragu'), tanda])
+      : tanda;
+    const ringkas = isi(buat('summary'), [buat('span', '', 'Soal ' + (i + 1)), sisi]);
     const badan = isi(buat('div', 'tka-t-isi'), [buat('p', 'tka-t-tanya', s.tanya), s.gambar ? gambar : null]
       .concat(s.bentuk === 'bs' ? rincianPernyataan(i) : rincianPilihan(i))
       .concat([buat('h4', '', 'Langkah'), buat('p', 'tka-t-langkah', kunci.bahas[i])]));
@@ -428,9 +449,8 @@ SKRIP_TRYOUT = """
 
   function tampilHasil() {
     const status = butir.map((_, i) => nilai(i));
-    const belum = status.filter(s => s === 'kosong').length;
     el('tka-benar').textContent = String(status.filter(s => s === 'benar').length);
-    el('tka-jumlah-kosong').textContent = belum ? belum + ' soal belum dijawab.' : '';
+    el('tka-jumlah-kosong').textContent = kalimatSisa(belumDijawab(), belumLengkap());
     ganti(el('tka-kelompok'), data.kelompok.map(nama => batangKelompok(nama, status)));
     tampilSaran(status);
     tampilKosong(status);

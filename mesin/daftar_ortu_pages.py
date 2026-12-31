@@ -14,10 +14,12 @@ import daftar_cek_pages as cek
 import kontak_akun
 import pantauan_asal
 import pantauan_dasar
+import tka_asal
 
 COPY_APPBAR = "Daftar"
 COPY_ALIS = "Halo, Ayah/Bunda!"
 COPY_JUDUL = "Buat akun, lalu anak cek gratis"
+COPY_JUDUL_TKA = "Buat akun, lanjut tryout TKA"  # datang dari Tryout TKA
 COPY_SEKSI_AKUN = "Akun Ayah/Bunda"
 COPY_SEKSI_ANAK = "Data anak"
 COPY_SEKSI_TUJUAN = "Tujuan belajar"
@@ -103,20 +105,23 @@ def _seksi(nomor: int, judul: str, id_judul: str, isi: str) -> str:
 def isi_daftar_ortu(
     *, kotak: str = "", deskripsi: str = "", token: str = "", nama_lengkap: str = "", kelas_sekolah=None,
     wa: str = "", jalur_cek: bool = False, nomor_terdaftar: bool = False, tujuan=None,
-    sumber: str = pantauan_asal.SUMBER_BAWAAN, email: str = "",
+    sumber: str = pantauan_asal.SUMBER_BAWAAN, email: str = "", untuk_tka: bool = False,
 ) -> str:
     """Isi `<main>` form daftar akun orang tua; pemanggil membungkus dengan kerangka publik.
 
     `nomor_terdaftar` mengganti kotak pesan dengan penolakan beserta tautan masuk dan lupa sandi.
+    `untuk_tka` mengganti judul dan menyimpan penanda asal di form; kelas tetap tidak dipilihkan.
     """
     penanda = '<input type="hidden" name="jalur" value="cek">' if jalur_cek else ""
+    if untuk_tka:
+        penanda += tka_asal.bidang()
     if nomor_terdaftar:
         kotak, deskripsi = _KOTAK_TERDAFTAR, ' aria-describedby="pesan-daftar"'
     return (
         '<main class="funnel-alur-st funnel-daftar-st" aria-labelledby="judul-daftar">'
         f"{cek._appbar(COPY_APPBAR, tautan_masuk=True)}"
         f'<p class="masuk-alis-st">{COPY_ALIS}</p>'
-        f'<h1 class="funnel-alur-judul-st" id="judul-daftar">{COPY_JUDUL}</h1>'
+        f'<h1 class="funnel-alur-judul-st" id="judul-daftar">{COPY_JUDUL_TKA if untuk_tka else COPY_JUDUL}</h1>'
         f"{kotak}"
         f'<form class="masuk-form-st funnel-form-st" method="post" action="/daftar"{deskripsi}>'
         f"{token}{penanda}{_bidang_sumber(sumber)}"

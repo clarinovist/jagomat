@@ -14,6 +14,7 @@ from murid_shell import bungkus_murid, kepala_murid, tombol_keluar, topbar_murid
 from orang_tua_pintu import href_wa_admin
 from orang_tua_style import GAYA_ORTU
 from style_stitch import gaya_stitch
+import tka_asal
 from teacher_style import SKRIP_MATA_SANDI
 
 RUTE_BERANDA = "/orang-tua"
@@ -110,14 +111,20 @@ def _galat(teks: str) -> str:
     return f'<p class="ortu-galat-st" role="alert">{_e(teks)}</p>' if teks else ""
 
 
+def rute_pin(dari_tka: bool = False) -> str:
+    """Alamat form PIN; `dari_tka` membawa penanda asal TKA."""
+    return tka_asal.tandai(RUTE_PIN) if dari_tka else RUTE_PIN
+
+
 def galat_pin_salah(sisa: int) -> tuple:
     return ("PIN belum cocok", "Masih ada %d kesempatan sebelum PIN terkunci." % sisa)
 
 
-def halaman_pin_baru(nama_anak: Optional[str], galat: str = "", tka: bool = False) -> bytes:
+def halaman_pin_baru(nama_anak: Optional[str], galat: str = "", tka: bool = False,
+                     dari_tka: bool = False) -> bytes:
     """Buat PIN pertama. `nama_anak` hanya bila tepat satu anak; itu yang memunculkan tombol mulai.
 
-    `tka` = tombol itu membuka bahan TKA, bukan cek anak.
+    `tka` = tombol itu membuka bahan TKA, bukan cek anak. `dari_tka` menyimpan penanda asal di form.
     """
     sebutan = nama_anak or "anak"
     label = "Simpan, buka bahan TKA" if tka else "Simpan, mulai cek " + sebutan
@@ -129,6 +136,7 @@ def halaman_pin_baru(nama_anak: Optional[str], galat: str = "", tka: bool = Fals
               "PIN ini dipakai untuk kembali ke halaman Ayah/Bunda setelah %s selesai belajar." % sebutan)
         + _galat(galat)
         + f'<form method="post" action="{RUTE_PIN}" class="ortu-kartu-st">'
+        + (tka_asal.bidang() if dari_tka else "")
         + _medan("pin", "PIN 4 angka", _ATRIBUT_PIN) + _medan("pin_ulang", "Ulangi PIN", _ATRIBUT_PIN)
         + f'<p class="aot-petunjuk">Hindari tanggal lahir atau angka yang mudah ditebak {_e(sebutan)}.</p>'
         + mulai + nanti + "</form>"
@@ -136,13 +144,14 @@ def halaman_pin_baru(nama_anak: Optional[str], galat: str = "", tka: bool = Fals
     return _dokumen("Buat PIN", isi)
 
 
-def halaman_selesai_daftar(skrip_kejadian: str) -> bytes:
+def halaman_selesai_daftar(skrip_kejadian: str, dari_tka: bool = False) -> bytes:
     """Tanpa nama, nomor, id akun, atau data anak. Lanjut sendiri ke PIN, juga bila `skrip_kejadian` diblokir."""
-    lanjut = f"<script>setTimeout(function(){{window.location.replace('{RUTE_PIN}')}},{JEDA_LANJUT_MS});</script>"
+    tujuan = rute_pin(dari_tka)
+    lanjut = f"<script>setTimeout(function(){{window.location.replace('{tujuan}')}},{JEDA_LANJUT_MS});</script>"
     isi = (
         _sapa("merayakan", "Akun Bunda sudah jadi",
               "Satu langkah lagi: buat PIN supaya halaman Bunda tertutup saat anak belajar.")
-        + f'<a class="ortu-tombol-st ortu-tombol-koral-st" href="{RUTE_PIN}">Buat PIN</a>'
+        + f'<a class="ortu-tombol-st ortu-tombol-koral-st" href="{tujuan}">Buat PIN</a>'
         + skrip_kejadian + lanjut
     )
     return _dokumen("Akun sudah jadi", isi)

@@ -28,7 +28,8 @@ DASAR_TAUTAN_POLOS = ("default-src 'none'; img-src 'self' data:; manifest-src 's
                       + "script-src 'none'; connect-src 'self'; " + TUTUP)
 DASAR_TAUTAN_SKRIP = ("default-src 'none'; img-src 'self' data:; manifest-src 'self'; " + GAYA
                       + "script-src 'sha256-gaaMFNHZyRta8zB2VHkWLMP4tMxJ+d8v3dTW7nw2r6M='; connect-src 'self'; " + TUTUP)
-DASAR_PRIVAT = "default-src 'none'; img-src 'self'; " + GAYA + "script-src " + HASH_OFFLINE + "; " + TUTUP
+GAYA_PRIVAT = GAYA + "manifest-src 'self'; "  # halaman privat non-guru boleh membaca manifes aplikasi
+DASAR_PRIVAT = "default-src 'none'; img-src 'self'; " + GAYA_PRIVAT + "script-src " + HASH_OFFLINE + "; " + TUTUP
 DASAR_ADMIN_POLOS = "default-src 'none'; img-src 'self'; " + GAYA + "script-src 'none'; " + TUTUP
 DASAR_ADMIN_SANDI = ("default-src 'none'; img-src 'self'; " + GAYA + "connect-src 'self'; "
                      "script-src 'sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0='; " + TUTUP)
@@ -78,6 +79,15 @@ def test_header_privat_admin_tanpa_penanda_identik_dengan_sebelumnya():
     assert admin_security.header_privat()["Content-Security-Policy"] == DASAR_ADMIN_POLOS
     assert admin_security.header_privat(skrip_sandi="abc", connect_self=True)["Content-Security-Policy"] == DASAR_ADMIN_SANDI
     assert admin_security.header_privat(frame_video=False)["Content-Security-Policy"] == DASAR_ADMIN_POLOS
+
+
+@pytest.mark.parametrize("beranda_guru", [False, True], ids=["non_guru", "guru"])
+def test_kirim_privat_memuat_manifest_src_tepat_sekali(beranda_guru):
+    palsu = _Palsu()
+    web.Penangan._kirim_privat(palsu, _isi(), beranda_guru=beranda_guru)
+    csp = dict(palsu.header)["Content-Security-Policy"]
+
+    assert [b.strip() for b in csp.split(";") if b.strip().startswith("manifest-src")] == ["manifest-src 'self'"]
 
 
 # --- Dengan penanda ------------------------------------------------------------------------------
@@ -192,7 +202,7 @@ def test_kirim_privat_persis_per_keadaan(keadaan):
     skrip = (_hash(P.ISI_SKRIP_VIDEO) + " " if ids else "") + HASH_OFFLINE
 
     assert _csp_privat(_isi_keadaan(ids)) == (
-        "default-src 'none'; img-src 'self'; " + GAYA + "script-src " + skrip + "; " + arahan + TUTUP)
+        "default-src 'none'; img-src 'self'; " + GAYA_PRIVAT + "script-src " + skrip + "; " + arahan + TUTUP)
 
 
 @pytest.mark.parametrize("keadaan", list(KEADAAN))

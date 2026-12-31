@@ -33,6 +33,7 @@ import pantauan_kunjungan
 import registration_anak_http as daftar_anak
 import sessions
 import surel_ortu_alamat
+import tka_asal
 from akun_ortu_pages import RUTE_SELESAI_DAFTAR
 from cek_gratis_skor import FORMAT_WAKTU
 from surel_ortu_dasar import WAJIB_SAAT_DAFTAR, GalatSurelOrtu
@@ -42,7 +43,8 @@ _log = logging.getLogger(__name__)
 
 TUJUAN_SETELAH_DAFTAR = "/orang-tua/pin"
 KUNCI_FORM = frozenset(
-    {"wa", "email", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur", "tujuan", "dari"})
+    {"wa", "email", "sandi", "nama_lengkap", "kelas_sekolah", "setuju", "token_form", "jalur", "tujuan", "dari",
+     tka_asal.PARAMETER})
 # Kunci laju tetap per IP untuk percobaan "nomor sudah terdaftar"; nomornya sendiri tidak pernah jadi kunci.
 KUNCI_LAJU_NOMOR = "daftar:ortu"  # titik dua tidak sah di nama login, jadi tidak bisa bertabrakan
 RUANG_LAJU_SUREL = "surel:daftar"  # konfirmasi email yang diantrekan dari form daftar, per IP
@@ -75,6 +77,8 @@ def _baca_isian(data) -> _Isian:
     if set(data) - KUNCI_FORM or not {"wa", "sandi"} <= set(data):
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
     if "jalur" in data and data["jalur"] != registration_contact.JALUR_FUNNEL:
+        raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
+    if not tka_asal.isian_sah(data):
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
     if "tujuan" in data and pantauan_asal.tujuan_sah(data["tujuan"]) is None:
         raise ValueError(daftar_anak.PESAN_FORM_TIDAK_SAH)
@@ -117,7 +121,7 @@ def _periksa_isian(isian: _Isian, mode) -> tuple:
 
 
 def _kirim_form(penangan, data, isian, pesan, token_form, status=200, **kunci):
-    """Render ulang form. Tujuan dan sumber dibaca dari `data` mentah supaya bertahan walau isiannya ditolak."""
+    """Render ulang form. Tujuan, sumber, dan penanda TKA dibaca dari `data` mentah supaya bertahan walau ditolak."""
     import landing
     asal = pantauan_asal.dari_form(data)
     kelas = None
@@ -128,7 +132,7 @@ def _kirim_form(penangan, data, isian, pesan, token_form, status=200, **kunci):
         nama_lengkap=isian.nama_lengkap if isian else "", kelas_sekolah=kelas,
         wa=isian.wa_echo if isian else "", email=isian.email[:EMAIL_ECHO_MAKS] if isian else "",
         jalur_cek=bool(isian and isian.jalur_cek),
-        tujuan=asal.tujuan, sumber=asal.sumber, **kunci), status)
+        tujuan=asal.tujuan, sumber=asal.sumber, untuk_tka=tka_asal.dari_form(data), **kunci), status)
 
 
 def tangani_get(penangan, keadaan) -> None:
@@ -149,7 +153,8 @@ def tangani_get(penangan, keadaan) -> None:
     penangan._kirim(landing.halaman_daftar(
         pendaftaran_dibuka=status.dibuka, token_form=token_form, mode_ortu=True,
         jalur_cek=registration_contact.jalur_funnel_di_query(penangan.path),
-        sumber=pantauan_asal.sumber_dari_jalur(penangan.path)))
+        sumber=pantauan_asal.sumber_dari_jalur(penangan.path),
+        untuk_tka=tka_asal.dari_jalur(penangan.path)))
     if status.dibuka:
         pantauan_kunjungan.catat(penangan, pantauan_kunjungan.HALAMAN_DAFTAR)
 
@@ -198,13 +203,17 @@ def _catat_surel(id_akun: str, email: str, kunci_ip: str) -> None:
         laju_masuk.catat_gagal(RUANG_LAJU_SUREL, kunci_ip)  # hitungan konfirmasi per IP, bukan kegagalan
 
 
-def _tujuan_setelah_daftar(sumber: str) -> str:
+def _tujuan_setelah_daftar(sumber: str, untuk_tka: bool) -> str:
     """Dari iklan dan Pixel hidup: halaman antara yang memberi tahu Meta; selain itu langsung ke PIN."""
-    return RUTE_SELESAI_DAFTAR if meta_pixel.aktif_untuk(sumber) else TUJUAN_SETELAH_DAFTAR
+    tujuan = RUTE_SELESAI_DAFTAR if meta_pixel.aktif_untuk(sumber) else TUJUAN_SETELAH_DAFTAR
+    return tka_asal.tandai(tujuan) if untuk_tka else tujuan
 
 
 def _selesai(penangan, hasil, data, isian) -> None:
-    """Catat asal dan email, terbitkan sesi, lalu 303 ke PIN atau halaman antara; sesi gagal = 409 tanpa kuki."""
+    """Catat asal dan email, terbitkan sesi, lalu 303 ke PIN atau halaman antara; sesi gagal = 409 tanpa kuki.
+
+    Datang dari tryout TKA: kuki pengingat dikirim sebelum kuki sesi.
+    """
     import admin_http
     asal = _catat_asal(data, hasil.principal.id_akun)
     _catat_surel(hasil.principal.id_akun, isian.email,
@@ -213,8 +222,11 @@ def _selesai(penangan, hasil, data, isian) -> None:
     if token is None:
         _kirim_form(penangan, data, isian, PESAN_AKUN_BERUBAH, admin_http.buat_token_pendaftaran(), 409)
         return
+    untuk_tka = tka_asal.dari_form(data)
     penangan.send_response(303)
-    penangan.send_header("Location", _tujuan_setelah_daftar(asal.sumber))
+    penangan.send_header("Location", _tujuan_setelah_daftar(asal.sumber, untuk_tka))
+    if untuk_tka:
+        penangan.send_header("Set-Cookie", tka_asal.header_kuki(penangan._di_https()))
     penangan.send_header("Set-Cookie", penangan._set_cookie(token))
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()

@@ -20,6 +20,7 @@ import auth
 import funnel_http
 import pantauan_asal
 import pantauan_kunjungan
+import tka_asal
 import tka_bahan
 import tka_soal
 
@@ -55,8 +56,8 @@ def _alihkan(penangan, tujuan: str) -> bool:
 
 def _ke_daftar(penangan) -> bool:
     sumber = pantauan_asal.sumber_dari_jalur(penangan.path)
-    tambahan = "" if sumber == pantauan_asal.SUMBER_BAWAAN else "?%s=%s" % (pantauan_asal.PARAMETER, sumber)
-    return _alihkan(penangan, "/daftar" + tambahan)
+    tambahan = "" if sumber == pantauan_asal.SUMBER_BAWAAN else "&%s=%s" % (pantauan_asal.PARAMETER, sumber)
+    return _alihkan(penangan, tka_asal.tandai("/daftar") + tambahan)
 
 
 def _kirim_isi(penangan, isi: bytes, header: tuple) -> bool:

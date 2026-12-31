@@ -34,6 +34,7 @@ import pin_orang_tua_store
 import sessions
 import support_settings
 import surel_ortu_alamat
+import tka_asal
 import tka_bahan_pages
 import tka_soal
 from support_pages import halaman_pesan, isi_isian_ditolak
@@ -160,9 +161,14 @@ def _url_dukungan() -> str:
     return "" if dukungan is None else dukungan.whatsapp_url
 
 
-def _bahan_tka_untuk(anak) -> bool:
-    """Ada anak kelas 6 DAN halaman TKA sudah dibuka."""
-    return any(a.kelas_sekolah == tka_soal.KELAS_TKA for a in anak) and tka_soal.terbuka()
+def _bahan_tka_untuk(anak, dari_tka: bool = False) -> bool:
+    """Halaman TKA sudah dibuka DAN keluarga datang dari tryout TKA atau ada anak kelas 6."""
+    return (dari_tka or any(a.kelas_sekolah == tka_soal.KELAS_TKA for a in anak)) and tka_soal.terbuka()
+
+
+def _kuki_tka(penangan) -> bool:
+    """Peramban ini dipakai mendaftar dari tryout TKA; hanya memilih tautan yang ditampilkan."""
+    return tka_asal.dari_kuki(penangan.headers.get("Cookie", ""))
 
 
 def anak_untuk_tryout(penangan) -> tuple:
@@ -198,24 +204,26 @@ def _get_beranda(penangan, principal) -> None:
         anak = layanan.daftar_anak(kon, principal.id_akun) if ada_pin else ()
     if not ada_pin:
         return _alihkan(penangan, halaman.RUTE_PIN)
-    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan(), _bahan_tka_untuk(anak),
+    _kirim(penangan, halaman.halaman_beranda(anak, "" if anak else _url_dukungan(),
+                                              _bahan_tka_untuk(anak, _kuki_tka(penangan)),
                                               _ajakan_email(principal.id_akun)))
 
 
-def _halaman_pin(principal, galat: str = "") -> bytes:
+def _halaman_pin(principal, galat: str = "", dari_tka: bool = False) -> bytes:
     """Form ganti bila PIN sudah ada; selain itu form buat PIN pertama."""
     with database.buka() as kon:
         if ortu.ada_pin(kon, principal.id_akun):
             return halaman.halaman_ganti_pin(galat)
         anak = layanan.daftar_anak(kon, principal.id_akun)
     nama = akun_siap_pages.nama_sapaan(anak[0].nama) if len(anak) == 1 else None
-    return halaman.halaman_pin_baru(nama, galat, _bahan_tka_untuk(anak))
+    return halaman.halaman_pin_baru(nama, galat, _bahan_tka_untuk(anak, dari_tka), dari_tka)
 
 
 def _get_pin(penangan, principal) -> None:
     if not _ortu(principal):
         return _bukan_ortu_get(penangan, principal)
-    _kirim(penangan, _halaman_pin(principal))
+    dari_tka = tka_asal.dari_jalur(penangan.path) or _kuki_tka(penangan)
+    _kirim(penangan, _halaman_pin(principal, dari_tka=dari_tka))
 
 
 def _kirim_selesai_daftar(penangan, isi: bytes) -> None:
@@ -244,13 +252,14 @@ def _get_selesai_daftar(penangan, principal) -> None:
         return _bukan_ortu_get(penangan, principal)
     sumber = pantauan_asal.sumber_akun(principal.id_akun)
     pixel = meta_pixel.id_pixel() if sumber == meta_pixel.SUMBER_IKLAN else None
+    dari_tka = tka_asal.dari_jalur(penangan.path)
     if pixel is None:
-        return _alihkan(penangan, halaman.RUTE_PIN)
+        return _alihkan(penangan, halaman.rute_pin(dari_tka))
     with database.buka() as kon:
         sudah_punya_pin = ortu.ada_pin(kon, principal.id_akun)
     if sudah_punya_pin:
         return _alihkan(penangan, halaman.RUTE_BERANDA)
-    _kirim_selesai_daftar(penangan, halaman.halaman_selesai_daftar(meta_pixel.skrip_daftar(pixel)))
+    _kirim_selesai_daftar(penangan, halaman.halaman_selesai_daftar(meta_pixel.skrip_daftar(pixel), dari_tka))
 
 
 def _keadaan_kunci(token: Optional[str]) -> tuple:
@@ -281,10 +290,11 @@ def _get_kunci(penangan, principal) -> None:
 
 
 def _isian_pin_sah(data: dict, sudah_ada: bool) -> bool:
-    """Kolom yang boleh: sandi hanya saat mengganti, aksi mulai hanya saat membuat."""
+    """Kolom yang boleh: sandi hanya saat mengganti; aksi mulai dan penanda TKA hanya saat membuat."""
     wajib = {"pin", "pin_ulang"}
-    tambahan = "sandi" if sudah_ada else "aksi"
-    return wajib <= set(data) <= wajib | {tambahan} and data.get("aksi", AKSI_MULAI) == AKSI_MULAI
+    tambahan = {"sandi"} if sudah_ada else {"aksi", tka_asal.PARAMETER}
+    return (wajib <= set(data) <= wajib | tambahan and data.get("aksi", AKSI_MULAI) == AKSI_MULAI
+            and tka_asal.isian_sah(data))
 
 
 def _form_buat_basi(data: Optional[dict], sudah_ada: bool) -> bool:
@@ -329,14 +339,14 @@ def _masuk_mode_anak(penangan, principal, token: str, tujuan: str = TUJUAN_MULAI
     _alihkan(penangan, tujuan, token)
 
 
-def _mulai_satu_anak(penangan, principal) -> None:
+def _mulai_satu_anak(penangan, principal, dari_tka: bool) -> None:
     """Sesudah PIN pertama: langsung mode anak bila tepat satu anak, selain itu ke beranda.
 
-    Bila TKA dibuka dan ada anak kelas 6: ke halaman bahan TKA, sesi tetap sesi orang tua.
+    Bila TKA dibuka dan ada anak kelas 6 atau datang dari tryout TKA: ke halaman bahan TKA, sesi tetap orang tua.
     """
     with database.buka() as kon:
         anak = layanan.daftar_anak(kon, principal.id_akun)
-        ke_bahan = _bahan_tka_untuk(anak)
+        ke_bahan = _bahan_tka_untuk(anak, dari_tka)
         token = (layanan.mulai_mode_anak(kon, principal, penangan._ambil_token(), anak[0].siswa_id)
                  if len(anak) == 1 and not ke_bahan else None)
     if ke_bahan:
@@ -357,14 +367,15 @@ def _post_pin(penangan, principal) -> None:
     if data is None or not _isian_pin_sah(data, sudah_ada):
         return _tolak_isian(penangan)
     galat = _galat_pin(data, sudah_ada)
+    dari_tka = tka_asal.dari_form(data)
     if galat:
-        return _kirim(penangan, _halaman_pin(principal, galat), 400)
+        return _kirim(penangan, _halaman_pin(principal, galat, dari_tka), 400)
     if sudah_ada and laju_masuk.sedang_diblokir(*_kunci_laju(penangan, principal)):
         return _kirim(penangan, _halaman_pin(principal, PESAN_LAJU), 429)
     if not _simpan_pin(penangan, principal, data):
         return _kirim(penangan, _halaman_pin(principal, PESAN_SANDI_SALAH))
     if data.get("aksi") == AKSI_MULAI:
-        return _mulai_satu_anak(penangan, principal)
+        return _mulai_satu_anak(penangan, principal, dari_tka)
     _alihkan(penangan, halaman.RUTE_BERANDA)
 
 
