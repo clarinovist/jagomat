@@ -389,7 +389,7 @@ SOAL = (
           "gembira karena Ibu membawa pulang banyak uang",
           "senang karena Ibu pulang membawa nasi hangat"),
          (0,),
-         "Lihat bait 4: aku memijat kaki Ibu dan hatinya terasa hangat.",
+         "Lihat bait 4: aku memijat kaki Ibu, lalu hatiku terasa hangat.",
          ("Di rumah, kupijat kakinya", "Hatiku hangat seperti nasi baru matang"),
          {1: "Menambah keinginan berjualan dari suasana pasar di bait 2.",
           2: "Menambah soal uang dari baris menghitung kembalian.",

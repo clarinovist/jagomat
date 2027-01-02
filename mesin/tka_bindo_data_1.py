@@ -273,7 +273,7 @@ SOAL = (
         tanya="Pada kalimat \"Di depan rumahnya, aku berhenti\", rumah siapa yang dimaksud?",
         opsi=("Rumah Nenek", "Rumah Tigor", "Rumah Pak Yosef", "Rumah tokoh aku"),
         kunci=(1,),
-        bahas="Lihat paragraf 3: kalimat sebelumnya membicarakan Tigor. Kata \"rumahnya\" berarti rumah Tigor.",
+        bahas="Lihat paragraf 3: aku takut Tigor marah, lalu menuntun sepedanya. Kata \"rumahnya\" berarti rumah Tigor.",
         bukti=("Bagaimana kalau Tigor marah?", "Di depan rumahnya, aku berhenti."),
         pengecoh={
             0: "Mengambil rumah yang dituju pada awal cerita.",
@@ -411,7 +411,7 @@ SOAL = (
             "Semut Hitam tetap bangga akan ejekannya setelah burung pergi.",
         ),
         kunci=(0, 1),
-        bahas="Lihat paragraf 2 dan 3: semut mengejek, lalu meringkuk saat ada burung. Belalang Daun menolongnya "
+        bahas="Lihat paragraf 2, 3, dan 5: semut mengejek, lalu meringkuk saat ada burung. Belalang Daun menolongnya "
               "dan semut meminta maaf.",
         bukti=("\"Dasar pemalas!\" ejek Semut Hitam.", "Ia meringkuk di bawah perut tetangganya.", "Kakinya gemetar."),
         pengecoh={
@@ -658,7 +658,7 @@ SOAL = (
         tanya="Apa makna \"Hatiku terasa hangat\" pada akhir cerita?",
         opsi=("badanku terasa panas", "aku merasa bahagia", "ruangan mulai panas", "aku merasa cemas"),
         kunci=(1,),
-        bahas="Lihat paragraf 5: Kakek gembira dan mempercayakan tugas kepada aku.",
+        bahas="Lihat paragraf 5: Kakek gembira dan mempercayakan tugas kepada aku, jadi aku merasa bahagia.",
         bukti=("\"Mulai sekarang, ini tugasmu,\" katanya.", "Hatiku terasa hangat."),
         pengecoh={
             0: "Mengartikan hangat sebagai suhu tubuh.",

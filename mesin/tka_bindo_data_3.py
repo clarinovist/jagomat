@@ -295,7 +295,7 @@ SOAL = (
           "Baju yang basah menjadi kering setelah dijemur.",
           "Plastik es lilin yang terisi penuh menggembung saat beku."),
          (1, 3),
-         "Lihat paragraf 3 dan 4: setelah beku, air memerlukan tempat lebih besar sehingga wadahnya terdesak.",
+         "Lihat paragraf 3 dan 4: setelah beku, es memakan tempat lebih besar, jadi permukaannya naik dan wadahnya menggembung.",
          ("es memakan tempat lebih besar daripada air asalnya", "bisa menggembung di dalam pembeku"),
          {0: "Itu es mencair karena panas, bukan air membeku.",
           2: "Itu air menguap, tidak ada yang membeku."}),
