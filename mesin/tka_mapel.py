@@ -77,6 +77,11 @@ BAHASA_INDONESIA = Mapel(
 )
 
 
+def nama_tayang(sambung: str) -> str:
+    """Nama mapel yang tayang, misalnya "Matematika atau Bahasa Indonesia"."""
+    return sambung.join(m.nama for m in (MATEMATIKA, BAHASA_INDONESIA) if m is MATEMATIKA or m.terbuka())
+
+
 def catatan() -> str:
     """Catatan kecil mapel di halaman depan dan bahan; "menyusul" selama Bahasa Indonesia belum tayang."""
     return CATATAN_DUA_MAPEL if BAHASA_INDONESIA.terbuka() else tka_soal.CATATAN_MAPEL

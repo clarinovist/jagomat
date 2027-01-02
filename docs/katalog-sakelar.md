@@ -153,7 +153,7 @@ Bukan sakelar admin; diatur di konfigurasi server.
 | `PENDAMPING_AKTIF` | Sisa gerbang Pendamping AI (fitur sudah dicabut 3 Des) | `0` |
 | `OSN_PG_TANPA_PETUNJUK_EKSAK` | Sembunyikan petunjuk isian eksak di cetak pilihan ganda | tidak diisi (mati) |
 | `OSN_VISUAL_KELUARGA` | Keluarga soal bergambar yang menyala | `statistika,geometri-datar,geometri-ruang,pengukuran,kombinatorik,pola-bilangan` (tanpa `matematika-awal`) |
-| `TKA_BINDO` | Tryout TKA Bahasa Indonesia di `/tka/bahasa/*` beserta pintunya di `/tka` dan `/tka/bahan`; buka hanya sesudah guru memeriksa soal dan Pemilik setuju | tidak diisi (tertutup) |
+| `TKA_BINDO` | Tryout TKA Bahasa Indonesia di `/tka/bahasa/*` beserta pintunya di `/tka` dan `/tka/bahan`; dibuka Pemilik 2 Jan 2027, isi `0` untuk menutup | tidak diisi (terbuka) |
 | `SENSOR_KOLEKSI_SIAP` | Tawaran izin analitik tambahan (sensor) di halaman Akun; bukan izin keluarga | **tidak diisi (mati)**; host lama `1` (dibaca 25 Nov), tidak terbawa saat pindah VPS 14 Des |
 
 ## Cara mengecek nilai produksi

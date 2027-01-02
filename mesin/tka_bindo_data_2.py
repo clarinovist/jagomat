@@ -1,6 +1,6 @@
 """Tryout TKA Bahasa Indonesia kelas 6, paket 2: 10 bacaan karangan sendiri (5 informasi, 4 cerita, 1 puisi), 30 soal.
 
-Belum diperiksa guru. Fakta pada teks informasi dirujuk di `rujukan`.
+Diperiksa agen AI, belum guru. Fakta pada teks informasi dirujuk di `rujukan`.
 """
 from __future__ import annotations
 

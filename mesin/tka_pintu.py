@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import html
 
+import tka_mapel
 import tka_soal
 
 JALUR = "/tka"
 COPY_MENU = "TKA Kelas 6"
 COPY_JUDUL = "Anak kelas 6? Tryout TKA gratis"
-COPY_ISI = "%d soal Matematika, hasilnya langsung per materi. Ujiannya %s."
+COPY_ISI = "%d soal %s, hasilnya langsung per materi. Ujiannya %s."
 COPY_TOMBOL = "Lihat Tryout TKA"
 MASKOT = "/aset/maskot-berhitung-v4-240.png"
 TANGGAL_UJIAN = "Ujian"
@@ -31,7 +32,7 @@ def pita_beranda() -> str:
         return ""
     from tka_landing_pages import TANGGAL  # tertunda: modul itu mengimpor funnel_pages
 
-    isi = COPY_ISI % (tka_soal.JUMLAH_SOAL, dict(TANGGAL)[TANGGAL_UJIAN])
+    isi = COPY_ISI % (tka_soal.JUMLAH_SOAL, tka_mapel.nama_tayang(" atau "), dict(TANGGAL)[TANGGAL_UJIAN])
     return f"""
 <section class="cek-w-st cek-tka-bungkus-st" aria-labelledby="judul-tka"><div class="cek-tka-st">
   <img src="{MASKOT}" alt="" width="120" height="120">

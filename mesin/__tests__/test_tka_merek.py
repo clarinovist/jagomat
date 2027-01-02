@@ -9,13 +9,14 @@ import pytest
 import paket_belajar_katalog as katalog
 import tka_bahan
 import tka_bahan_pages
+import tka_bindo_soal
 import tka_landing_pages
 import tka_soal
 import tka_tryout_pages
 from tka_tawaran import Tawaran
 
 NAMA = "Tryout TKA Jagomat"
-CATATAN = "Matematika · Bahasa Indonesia menyusul"
+CATATAN = {"1": "Matematika + Bahasa Indonesia", "0": "Matematika · Bahasa Indonesia menyusul"}
 JUAL = "Jagonya Matematika, lengkap untuk TKA."
 BUKAN = "Jagomat bukan penyelenggara TKA dan tidak berafiliasi dengan Kemendikdasmen."
 # Kata utuh: "pastikan" dan "dipastikan" boleh.
@@ -54,10 +55,12 @@ def test_halaman_tryout_memakai_nama_dan_catatan(nomor):
     assert "<title>%s · Jagomat</title>" % NAMA in isi
 
 
-def test_halaman_depan_kalimat_jual_di_bawah_judul_tanpa_mengubah_tombol():
+@pytest.mark.parametrize("sakelar", ("1", "0"))
+def test_halaman_depan_kalimat_jual_di_bawah_judul_tanpa_mengubah_tombol(monkeypatch, sakelar):
+    monkeypatch.setenv(tka_bindo_soal.ENV_TAYANG, sakelar)
     isi = _landing()
     pembuka = isi.split('<section class="tka-buka"', 1)[1].split("</section>", 1)[0]
-    assert pembuka.index("</h1>") < pembuka.index(JUAL) < pembuka.index(CATATAN) < pembuka.index("data-tka-daftar")
+    assert pembuka.index("</h1>") < pembuka.index(JUAL) < pembuka.index(CATATAN[sakelar]) < pembuka.index("data-tka-daftar")
     assert ">Daftar gratis</a>" in pembuka
 
 

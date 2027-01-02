@@ -82,8 +82,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   langkah) dan hanya dikirim lewat GET kunci. Perkiraan nilai: `tka_perkiraan` (beta-binomial, rata-rata awal = rata-rata nasional
   2026) dihitung server sebagai tabel, dipilih skrip di HP; `scripts/tka_uji_perkiraan.py` mengunci perkiraan dan membandingkannya
   dengan nilai asli. `tka_mapel.Mapel` memuat semua beda antar mata ujian (jalur, awalan simpanan, bagian, rata-rata), jadi rute, halaman,
-  dan skripnya satu. Bahasa Indonesia: `tka_bindo_soal` (model, `periksa`, `terbuka()` = env `TKA_BINDO=1` DAN ketiga paket sah) dan
-  `tka_bindo_data_<n>.py` (soal aslinya ditahan di branch lokal `tka-bindo-soal` karena repo ini publik; tanpa berkas itu tertutup);
+  dan skripnya satu. Bahasa Indonesia: `tka_bindo_soal` (model, `periksa`, `terbuka()` = ketiga paket sah DAN env `TKA_BINDO` tidak diisi atau "1") dan
+  `tka_bindo_data_<n>.py` (bacaan dan soal; paket hilang atau rusak = tertutup);
   kunci, bahas, bukti, pengecoh, dan rujukan tidak pernah masuk HTML.
   GET kunci wajib membawa `s=<sidik>` dari halaman; beda atau kosong = 409, supaya halaman lama yang masih terbuka saat rilis
   tidak dinilai dengan kunci soal baru. Nilai tryout lain di HP tidak digabung bila walinya punya lebih dari satu anak.

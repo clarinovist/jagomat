@@ -1,4 +1,4 @@
-"""Tryout TKA Bahasa Indonesia kelas 6, paket 3: 10 bacaan karangan sendiri dan 30 soal. Menunggu diperiksa guru."""
+"""Tryout TKA Bahasa Indonesia kelas 6, paket 3: 10 bacaan karangan sendiri dan 30 soal. Diperiksa agen AI, belum guru."""
 from tka_bindo_soal import KELOMPOK, Soal, Teks
 
 _TEKSTUAL, _INFERENSIAL, _EVALUASI = KELOMPOK

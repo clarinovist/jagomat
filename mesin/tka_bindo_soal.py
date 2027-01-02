@@ -1,8 +1,8 @@
 """Bank soal Tryout TKA Bahasa Indonesia kelas 6: bentuk data, pemeriksaan, dan sakelar tayang. Murni, tanpa DB.
 
 Kisi-kisi: Perka BSKAP 047/H/AN/2025. Yang diuji hanya membaca, pada teks informasi dan teks fiksi 150-200 kata (puisi
-dikecualikan). Soal ada di `tka_bindo_data_<n>` (`TEKS` dan `SOAL`), tertutup sampai diperiksa guru: baru terbuka bila env
-`TKA_BINDO=1` dan semua paket sah. `publik()` tidak pernah memuat kunci, pembahasan, bukti, atau alasan pengecoh.
+dikecualikan). Soal ada di `tka_bindo_data_<n>` (`TEKS` dan `SOAL`), terbuka sejak keputusan
+Pemilik 2 Jan 2027 selama semua paket sah; env `TKA_BINDO=0` menutupnya tanpa rilis kode. `publik()` tidak pernah memuat kunci, pembahasan, bukti, atau alasan pengecoh.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ _log = logging.getLogger(__name__)
 JUMLAH_SOAL = 30
 MENIT = 75
 NOMOR_TRYOUT = (1, 2, 3)
-ENV_TAYANG = "TKA_BINDO"
+ENV_TAYANG = "TKA_BINDO"  # tidak diisi = terbuka; nilai selain "1" menutup
 KELOMPOK = ("Pemahaman tekstual", "Pemahaman inferensial", "Evaluasi dan apresiasi")
 # Jumlah soal per kompetensi: rancangan Jagomat, dokumen resmi tidak menyebutnya.
 SEBARAN = MappingProxyType({KELOMPOK[0]: 12, KELOMPOK[1]: 11, KELOMPOK[2]: 7})
@@ -193,7 +193,7 @@ def _paket(nomor: int) -> Optional[tuple]:
 
 
 def terbuka() -> bool:
-    return os.environ.get(ENV_TAYANG) == "1" and all(_paket(nomor) is not None for nomor in NOMOR_TRYOUT)
+    return os.environ.get(ENV_TAYANG, "1") == "1" and all(_paket(nomor) is not None for nomor in NOMOR_TRYOUT)
 
 
 def _isi(nomor: int) -> tuple:

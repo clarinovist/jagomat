@@ -28,8 +28,8 @@ from tka_landing_style import GAYA_TKA
 
 JALUR = "/tka"
 JALUR_TRYOUT = "/tka/tryout/1"
-JUDUL = "Tryout TKA Matematika gratis kelas 6"
-DESKRIPSI = ("Tryout TKA Matematika gratis untuk kelas 6: 30 soal, hasil per materi, "
+JUDUL = "Tryout TKA gratis kelas 6"
+DESKRIPSI = ("Tryout TKA gratis untuk kelas 6: 30 soal, hasil per materi, "
              "dan bahan latihan sampai April.")
 ALAMAT_WA = "https://wa.me/?text="
 AJAKAN_WA = "Coba 5 soal TKA Matematika kelas 6 ini, sekitar 7 menit: "
@@ -134,7 +134,7 @@ def _pembuka() -> str:
     return f"""<section class="tka-buka" aria-labelledby="tka-judul">
 <div class="tka-atas"><a class="tka-merek" href="/">{brand.mark("topbar")}<span>{T.NAMA_PRODUK}</span></a><a href="/masuk">Masuk</a></div>
 <div class="tka-sapaan">
-<p class="tka-label">TKA Matematika kelas 6</p>
+<p class="tka-label">TKA kelas 6</p>
 <h1 id="tka-judul" tabindex="-1" data-tka-judul>“Bun, yang ini aku nggak ngerti.”</h1>
 <p class="tka-kecil"><b>{_e(tka_soal.KALIMAT_JUAL)}</b><br>{_e(tka_mapel.catatan())}</p>
 <p class="tka-sapa">Bunda ingin bantu, tapi bingung mulai dari mana. Di sini kelihatan.</p>

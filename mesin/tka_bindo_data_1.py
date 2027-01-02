@@ -1,4 +1,4 @@
-"""Tryout TKA Bahasa Indonesia 1: sepuluh bacaan dan tiga puluh soal karangan sendiri. Belum diperiksa guru.
+"""Tryout TKA Bahasa Indonesia 1: sepuluh bacaan dan tiga puluh soal karangan sendiri. Diperiksa agen AI, belum guru.
 
 Bentuk data dan pemeriksaannya ada di `tka_bindo_soal`.
 """

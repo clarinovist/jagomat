@@ -89,12 +89,13 @@ def test_letak_kunci_harus_merata():
 
 # --- sakelar dan proyeksi ------------------------------------------------------
 
-def test_terbuka_hanya_dengan_env_satu_dan_tiga_paket_sah(monkeypatch):
+def test_terbuka_bawaan_dan_env_selain_satu_menutup(monkeypatch):
     kit.pasang(monkeypatch)
     monkeypatch.delenv(B.ENV_TAYANG, raising=False)
-    assert B.terbuka() is False
-    monkeypatch.setenv(B.ENV_TAYANG, "true")
-    assert B.terbuka() is False
+    assert B.terbuka() is True
+    for nilai in ("0", "", "true"):
+        monkeypatch.setenv(B.ENV_TAYANG, nilai)
+        assert B.terbuka() is False
     monkeypatch.setenv(B.ENV_TAYANG, "1")
     assert B.terbuka() is True
     monkeypatch.setitem(sys.modules, "tka_bindo_data_3", None)

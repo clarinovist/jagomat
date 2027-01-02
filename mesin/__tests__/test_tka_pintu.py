@@ -7,6 +7,7 @@ import pytest
 
 import funnel_pages
 import funnel_style
+import tka_bindo_soal
 import tka_landing_pages
 import tka_pintu
 import tka_soal
@@ -41,6 +42,13 @@ def test_pita_tepat_di_bawah_pembuka_dan_bukan_tombol_utama(sakelar):
     assert tka_pintu.COPY_JUDUL in pita and pita.count('href="/tka"') == 1
     assert "tombol-coral" not in pita
     assert dict(tka_landing_pages.TANGGAL)["Ujian"] in pita and "%d soal" % tka_soal.JUMLAH_SOAL in pita
+
+
+@pytest.mark.parametrize("nilai, mapel", (("1", "Matematika atau Bahasa Indonesia"), ("0", "Matematika")))
+def test_pita_hanya_menyebut_mapel_yang_tayang(sakelar, monkeypatch, nilai, mapel):
+    sakelar(True)
+    monkeypatch.setenv(tka_bindo_soal.ENV_TAYANG, nilai)
+    assert "%d soal %s, hasilnya" % (tka_soal.JUMLAH_SOAL, mapel) in tka_pintu.pita_beranda()
 
 
 def test_tautan_tka_tidak_ikut_disembunyikan_di_layar_sempit():

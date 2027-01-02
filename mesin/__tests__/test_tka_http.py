@@ -322,7 +322,7 @@ def test_bahan_orang_tua_hanya_memuat_anak_kelas_6_miliknya(server, terbuka):
     kedua = daftarkan_kedua(server, hasil)
     lain = daftarkan(server.lembaga, 3, wa="6281200000003", nama_anak="Tari Sintetis", kelas_sekolah=6)
     isi = _ambil(server, "/tka/bahan", {"token": token_ortu(hasil)})[1]
-    assert isi.count('action="%s"' % RUTE_MULAI.format(hasil.siswa_id)) == 3
+    assert isi.count('action="%s"' % RUTE_MULAI.format(hasil.siswa_id)) == 6  # 3 Matematika + 3 Bahasa Indonesia
     assert RUTE_MULAI.format(kedua) not in isi
     assert RUTE_MULAI.format(lain.siswa_id) not in isi and "Nadia" not in isi and "Tari" not in isi
     assert 'href="/tka/tryout/' not in isi

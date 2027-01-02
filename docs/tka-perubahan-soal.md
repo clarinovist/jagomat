@@ -105,7 +105,8 @@ Penjawab buta menilai soal berikut terlalu mudah untuk kelas 6. Soalnya **belum 
 
 ## Bahasa Indonesia
 
-Belum diperiksa guru. Perubahan sesudah pemeriksaan buta:
+Diperiksa agen AI yang ditunjuk Pemilik (90 soal dikerjakan tanpa kunci, cocok semua), bukan guru manusia. Dibuka atas keputusan
+Pemilik 2 Januari 2027. Perubahan sesudah pemeriksaan buta:
 
 | Paket | Soal yang isi atau pilihannya diubah | Bacaan atau kalimat yang diubah |
 | --- | --- | --- |

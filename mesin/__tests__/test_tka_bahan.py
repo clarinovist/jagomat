@@ -53,7 +53,7 @@ def _halaman(peran="murid", tersedia=frozenset(tka_bahan.BERKAS), pratinjau=Fals
 def test_orang_tua_membuka_tryout_lewat_form_per_anak():
     isi = _halaman("orang_tua", anak=ANAK)
     for anak in ANAK:
-        assert isi.count('action="/orang-tua/anak/%d/mulai"' % anak.siswa_id) == 3
+        assert isi.count('action="/orang-tua/anak/%d/mulai"' % anak.siswa_id) == 6  # 3 Matematika + 3 Bahasa Indonesia
     assert isi.count('name="ke" value="tka-2"') == 2 and 'href="/tka/tryout/' not in isi
     assert "Bima &lt;Sintetis&gt;" in isi and "<Sintetis>" not in isi
     assert tka_bahan_pages.COPY_SERAH in isi

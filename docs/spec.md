@@ -112,10 +112,11 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   Kata "pasti", "dijamin", dan "terbukti" tidak dipakai. Perkiraan nilai selalu rentang, disebut perkiraan, dan baru tampil bila
   soal kosong paling banyak 3; tryout lain di HP yang sama ikut dihitung. Ketepatannya belum terukur sampai ada minimal 200 nilai
   asli. Soal yang isinya berubah membuat simpanan jawaban versi lamanya di HP tidak terpakai.
-  **Tryout Bahasa Indonesia** (3 paket, 10 bacaan dan 30 soal masing-masing, bagian 12/9/9) tertutup sampai guru memeriksa soalnya dan
-  Pemilik setuju; selama tertutup halaman menulis "menyusul" dan `/tka/bahasa/*` sama dengan halaman tidak ada. Akses, mode anak, dan
+  **Tryout Bahasa Indonesia** (3 paket, 10 bacaan dan 30 soal masing-masing, bagian 12/9/9) terbuka atas keputusan
+  Pemilik 2 Jan 2027: paket 1 tanpa daftar, paket 2-3 sesudah daftar. Soalnya diperiksa agen AI, bukan guru, jadi halaman publik tidak
+  menyebut "diperiksa guru". Bila ditutup lewat sakelar, halaman menulis "menyusul" dan `/tka/bahasa/*` sama dengan halaman tidak ada. Akses, mode anak, dan
   penyimpanannya mengikuti Matematika. Analisis salah langkah, Peta Kemampuan, Mini Class, dan Private tetap khusus Matematika.
-  Soal buatan mesin juga tidak tayang sebelum diperiksa guru.
+  Soal Matematika buatan mesin ("cetakan") tetap tidak tayang sebelum diperiksa guru.
 - **Meta Pixel** (mati sampai admin mengisi ID Pixel di Pengaturan layanan, `/admin/sakelar`; kosongkan untuk
   mematikan, tanpa rilis): hanya untuk pengunjung dari tautan iklan
   (`?dari=iklan`). PageView di `/`, `/cek-kemampuan`, dan `/tka` bagi yang belum masuk; CompleteRegistration di halaman antara

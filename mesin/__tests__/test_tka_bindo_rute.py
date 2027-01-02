@@ -32,8 +32,9 @@ _POLA_DATA = re.compile(r'<script type="application/json" id="tka-data">(.*?)</s
 
 @pytest.fixture(autouse=True)
 def lingkungan(monkeypatch, tmp_path):
-    for nama in ("FUNNEL_AKTIF", tka_soal.ENV_PRATINJAU, tka_bindo_soal.ENV_TAYANG):
+    for nama in ("FUNNEL_AKTIF", tka_soal.ENV_PRATINJAU):
         monkeypatch.delenv(nama, raising=False)
+    monkeypatch.setenv(tka_bindo_soal.ENV_TAYANG, "0")
     buka_tka(monkeypatch, tmp_path)
     kit.pasang(monkeypatch)
 

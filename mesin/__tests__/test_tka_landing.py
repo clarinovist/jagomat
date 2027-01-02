@@ -93,7 +93,7 @@ def test_tautan_lain_relatif():
 
 def test_urutan_bagian():
     badan = _badan(_halaman())
-    penanda = ("TKA Matematika kelas 6", "Bun, yang ini aku nggak ngerti.", "bingung mulai dari mana", "data-tka-daftar",
+    penanda = ("TKA kelas 6", "Bun, yang ini aku nggak ngerti.", "bingung mulai dari mana", "data-tka-daftar",
                "Mau anak coba dulu? 5 soal, tanpa daftar", "Hasil yang Bunda lihat", "Mulai dari sini",
                "Malam ini cukup satu materi dulu.", "Lihat caranya", "Oh, gitu caranya, Bun.", "Semuanya gratis",
                "Pelan-pelan sampai April", "Tanggal TKA SD/MI 2027", "Apakah harus daftar dulu?", "Kirim 5 soal ke WhatsApp anak",
