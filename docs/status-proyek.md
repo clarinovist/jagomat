@@ -5,7 +5,8 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **c18430fe**, live 24 Des 2026 12.53 WIB: akun orang tua. Rilis sebelum itu antara lain **dc3cebd2**, live 15 Des 2026 17.41 WIB: teks enam belas sakelar fitur dalam bahasa sehari-hari, kartu Bank
+- **Rilis terakhir:** **fd027dc7**, live 2 Jan 2027 20.05 WIB: perbaikan nama login, soal TKA, dan Tryout Bahasa Indonesia. Sebelumnya
+  **c18430fe** (24 Des 2026: akun orang tua). Rilis sebelum itu antara lain **dc3cebd2**, live 15 Des 2026 17.41 WIB: teks enam belas sakelar fitur dalam bahasa sehari-hari, kartu Bank
   soal Lomba, dan warna tema gelap panel admin. Sebelumnya **f2458919** (15 Des sore: Lomba berbayar, enam belas sakelar
   pensiun, dan perbaikan Panel Guru). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
@@ -21,7 +22,7 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   ada di `/data` dan tidak ikut bundle cadangan.
 - **Email orang tua dan TKA kelas 6:** live 31 Des 2026 (f28ea59c), termasuk lupa sandi lewat email, pantauan `/admin/email`,
   dan tampilan baru TKA. Halaman bahan TKA baru dan tawaran Mini Class live 31 Des 2026 (aab4b65a).
-  Pintu TKA di beranda dan tampilan desktop live 1 Jan 2027 (5a66ca3a).
+  Pintu TKA di beranda dan tampilan desktop live 1 Jan 2027 (5a66ca3a). Tryout Bahasa Indonesia live 2 Jan 2027 (fd027dc7).
 - **Belum dibangun:** momen WhatsApp "Guru baru" untuk Mini Class
   (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
   Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.

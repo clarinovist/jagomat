@@ -103,6 +103,25 @@ reset wajib diganti Pemilik.
 
 **Kembali versi:** `kit.py mundur` (recovery) atau `kit.py darurat` (image eca68276). Keduanya tidak menyalakan lagi penugasan lomba gratis; itu lewat akses gratis admin.
 
+## Rilis terkendali: perbaikan nama login, soal TKA, Tryout Bahasa Indonesia — LIVE 2 Januari 2027 20.05 WIB (fd027dc7)
+
+**Deploy:** `deploy-v2` memasang **fd027dc7** (`fd027dc73ef427a71239bfb113ddd4444428a530`, digest `sha256:0c721741…42cc`) menggantikan
+**2d617190**. Recovery **cc7893a3** (cabang `recovery-auth-nama-20270102` = c18430fe + perbaikan login; digest `sha256:ba28af77…20dd`).
+**Kontrak `1b0ef828…` → `0895dd2c…`** hanya karena `auth.py` berubah; skema dan data tetap, tanpa tabel baru. CI push 53299892018 dan
+dispatch 53299973759 hijau. Izin push, deploy, perubahan policy, dan penutupan situs dari Pemilik 2 Jan.
+
+**Isi:** nama login mirip Unicode tidak lagi merusak berkas akun (565faddb); keterangan pilihan salah paket 3; paket 1 nomor 28 memakai
+"ember kecil" (jawaban Tryout 1 versi lama di HP tidak terpakai); Tryout TKA Bahasa Indonesia dibuka (`TKA_BINDO=0` menutupnya). Soal Bahasa
+Indonesia diperiksa agen AI, bukan guru.
+
+**Cara:** `docs/plan/deploy-rilis-login-20270102/kit.py` (lokal): `siap` → `gladi` → `pasang` → `periksa` → `tutup`, dijalankan lewat `systemd-run`
+supaya SSH yang putus tidak menghentikan langkah. Situs berhenti 42 detik, backup akhir `20270102-200419`. `periksa`: data lama tidak berubah,
+log tanpa traceback, empat cron kembali. Policy rutin di server sudah memakai kontrak baru dan recovery cc7893a3, jadi rilis rutin jalan lagi.
+
+**Kembali versi:** `kit.py mundur` ke cc7893a3; recovery ini tidak punya halaman TKA sama sekali.
+
+**Belum diuji di live:** masuk dengan akun sungguhan, paket 2 dan 3 sesudah daftar, HP sungguhan, full suite.
+
 ## Rilis migrasi: akun orang tua — LIVE 24 Desember 2026 12.53 WIB (c18430fe)
 
 **Deploy:** `deploy-v2` memasang **c18430fe** (`c18430fe9bbb6e74779f8ae4e5178b828dd20d53`, digest `sha256:b3507fd5…7624`) menggantikan

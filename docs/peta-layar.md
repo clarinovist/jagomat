@@ -23,7 +23,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Contoh Laporan Perkembangan | `/contoh-laporan-perkembangan` | `funnel_http` → `contoh_laporan_perkembangan` (renderer `laporan_perkembangan`, data sintetis, tanpa DB) | — | Live 3 Des |
 | Landing Tryout TKA kelas 6 | `/tka` | `tka_http` → `tka_landing_pages` | kelengkapan bahan (`tka_soal.terbuka()`); Pixel dari iklan | Live |
 | Tryout TKA 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/tryout/<n>`, `/tka/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_soal` | idem | Live |
-| Tryout TKA Bahasa Indonesia 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/bahasa/tryout/<n>`, `/tka/bahasa/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_mapel`, `tka_bindo_soal` | soal sah dan env `TKA_BINDO` bukan `0` | Terbuka |
+| Tryout TKA Bahasa Indonesia 1 (publik), 2-3 (perlu akun) dan kuncinya | `/tka/bahasa/tryout/<n>`, `/tka/bahasa/kunci/<n>` | `tka_http` → `tka_tryout_pages`, `tka_mapel`, `tka_bindo_soal` | soal sah dan env `TKA_BINDO` bukan `0` | Live |
 | Bahan TKA (perlu akun): jalur tryout, ringkasan dan panduan PDF, tawaran Mini Class untuk orang tua | `/tka/bahan`, `/tka/berkas/<kode>.pdf` | `tka_http` → `tka_bahan_pages`, `tka_bahan`, `tka_tawaran` | idem | Live |
 | Anak mengerjakan cek lewat tautan | `/mulai/<token>` | `share_http` → `cek_anak_http`, `cek_anak_pages` | `FUNNEL_AKTIF` (jalur cek) | Live |
 | Masuk (Pintu Masuk layar 1: tautan daftar ikut sakelar, pesan sesudah keluar) | `/masuk`, `/masuk?keluar=1` | `auth_http` | tautan daftar: `DAFTAR_AKUN_ANAK` | Live; tampilan Pintu Masuk live 3 Des |
