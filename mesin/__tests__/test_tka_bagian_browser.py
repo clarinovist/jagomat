@@ -74,7 +74,7 @@ def test_simpanan_lama_di_tengah_tryout_lanjut_persis(tmp_path):
 def test_simpanan_lama_selesai_langsung_ke_hasil_dengan_ulang(tmp_path):
     hasil = _jalan(tmp_path, "return [layarAktif(), dunia.permintaan.map(p => p.alamat)];",
                    _keadaan(_tepat(1), detik=50, selesai=True))
-    assert hasil == [["hasil"], ["/tka/kunci/1?ulang=1"]]
+    assert hasil == [["hasil"], ["/tka/kunci/1?s=0123456789ab&ulang=1"]]
 
 
 @pytest.mark.parametrize("aneh,mode,tuntas", (
@@ -108,7 +108,6 @@ for (let n = 0; n < 3; n += 1) {
   bagian();
   catatan.push({pembuka: buka(), kartu: kartu(), permintaan: dunia.permintaan.length, tuntas: simpanan().tuntas});
 }
-klik($('tka-mulai'));
 await tunggu();
 return {catatan: catatan, permintaan: dunia.permintaan.map(p => p.alamat), layar: layarAktif(),
   benar: teks($('tka-benar')), selesai: simpanan().selesai, terisi: simpanan().jawab.filter(j => j !== null).length};"""
@@ -117,17 +116,17 @@ return {catatan: catatan, permintaan: dunia.permintaan.map(p => p.alamat), layar
 def test_tiga_bagian_kunci_diminta_sekali_sesudah_bagian_ketiga(tmp_path):
     hasil = _jalan(tmp_path, _TIGA_BAGIAN)
     catatan = hasil["catatan"]
-    assert [c["permintaan"] for c in catatan] == [0, 0, 0]
+    assert [c["permintaan"] for c in catatan] == [0, 0, 1]  # bagian terakhir langsung ke hasil
     assert [c["tuntas"] for c in catatan] == [1, 2, 3]
-    assert [c["pembuka"]["tombol"] for c in catatan] == ["Lanjut bagian 2", "Lanjut bagian 3", "Lihat hasil lengkap"]
-    assert [c["pembuka"]["kabar"] for c in catatan] == [
+    assert [c["pembuka"]["tombol"] for c in catatan[:2]] == ["Lanjut bagian 2", "Lanjut bagian 3"]
+    assert [c["pembuka"]["kabar"] for c in catatan[:2]] == [
         "Bagian 1 selesai! Boleh istirahat, atau lanjut sekarang.",
-        "Bagian 2 selesai! Boleh istirahat, atau lanjut sekarang.",
-        "Ketiga bagian selesai! Hasilnya sudah siap."]
+        "Bagian 2 selesai! Boleh istirahat, atau lanjut sekarang."]
+    assert catatan[2]["pembuka"]["layar"] == ["muat"]
     assert catatan[0]["kartu"][0] == [False, "Soal 1 sampai 10, selesai", "✓"]
     assert catatan[0]["kartu"][1][0] is False and catatan[0]["kartu"][2][0] is True
     assert catatan[0]["pembuka"]["ujian"] is False and catatan[0]["pembuka"]["cicil"] is False
-    assert hasil["permintaan"] == ["/tka/kunci/1"] and hasil["layar"] == ["hasil"] and hasil["selesai"] is True
+    assert hasil["permintaan"] == ["/tka/kunci/1?s=0123456789ab"] and hasil["layar"] == ["hasil"] and hasil["selesai"] is True
     assert hasil["terisi"] == 30 and hasil["benar"] == "0"  # pilihan pertama memang bukan kunci soal sintetis
 
 
@@ -212,7 +211,7 @@ return {awal: awal, nomor: nomor, yakin: yakin, layar: layarAktif(),
   permintaan: dunia.permintaan.map(p => p.alamat)};""")
     assert hasil == {"awal": ["Soal 1 dari 30", "Sisa 75 menit", "Berikutnya", True], "nomor": 30,
                      "yakin": ["Selesai sekarang?", "Masih ada 29 soal belum dijawab.", "Ya, lihat hasil"],
-                     "layar": ["hasil"], "permintaan": ["/tka/kunci/1"]}
+                     "layar": ["hasil"], "permintaan": ["/tka/kunci/1?s=0123456789ab"]}
 
 
 @pytest.mark.parametrize("terisi,tuntas,tombol", (
@@ -285,7 +284,7 @@ def test_mutasi_migrasi_simpanan_lama(tmp_path):
 
 def test_mutasi_kunci_hanya_sesudah_tiga_bagian(tmp_path):
     skenario = "bagian(); klik($('tka-mulai')); return dunia.permintaan.length;"
-    rusak = _mutan("keadaan.tuntas >= JUMLAH_BAGIAN", "keadaan.tuntas >= 1")
+    rusak = _mutan("keadaan.tuntas >= jumlahBagian()", "keadaan.tuntas >= 1")
     assert _jalan(tmp_path, skenario) == 0
     assert _jalan(tmp_path, skenario, skrip=rusak) == 1
 
@@ -313,3 +312,135 @@ return {jumlah: nomor().length, awal: awal, dijawab: dijawab, ragu: ragu, lompat
     assert hasil["ragu"][0] == "tka-t-nomor tka-t-terisi tka-t-diragukan"
     assert hasil["lompat"] == ["Bagian 1, soal 5 dari 30", "step", None]
     assert hasil["tombol"] == "Selesai bagian 1" and hasil["layar"] == ["yakin"]
+
+
+# --- kembali mengerjakan soal yang kosong, layar "Selesai?", dan pita sinyal ---
+
+_KOSONG = (5, 14, 22, 27, 29)
+_SEMUA_LAIN = tuple(n for n in range(1, 31) if n not in _KOSONG)
+
+
+def _hasil_dengan_kosong(**medan) -> dict:
+    return _keadaan(_tepat(*_SEMUA_LAIN), detik=50, selesai=True, **medan)
+
+
+_KERJAKAN = """
+const tombol = !$('tka-isi-kosong').hidden;
+dunia.simpanan.set(KUNCI_SIMPAN + '_hasil', '{}');
+klik($('tka-isi-kosong'));
+const dibuka = {layar: layarAktif(), posisi: teks($('tka-posisi')), simpan: simpanan(),
+  ringkas: dunia.simpanan.has(KUNCI_SIMPAN + '_hasil'), nomor: semua('button', $('tka-kisi-samping')).length,
+  selesai: teks($('tka-selesai-samping')), ruas: $('tka-ruas').hidden};
+klik($('tka-selesai-samping'));
+const yakin = {judul: teks($('tka-yakin-judul')), kosong: semua('button', $('tka-kosong-nomor')).map(teks),
+  ket: !$('tka-kosong-ket').hidden};
+klik($('tka-ya'));
+await tunggu();
+return {tombol: tombol, dibuka: dibuka, yakin: yakin, layar: layarAktif(),
+  permintaan: dunia.permintaan.map(p => p.alamat)};"""
+
+
+@pytest.mark.parametrize("medan", ({}, {"mode": "bagian", "tuntas": 3}, {"mode": "ujian", "tuntas": 0}))
+def test_soal_kosong_bisa_dikerjakan_lagi_tanpa_kehilangan_jawaban(tmp_path, medan):
+    lama = _hasil_dengan_kosong(**medan)
+    hasil = _jalan(tmp_path, _KERJAKAN, lama)
+    dibuka = hasil["dibuka"]
+    assert hasil["tombol"] and dibuka["layar"] == ["kerja"] and dibuka["posisi"] == "Soal 5 dari 30"
+    assert dibuka["simpan"]["jawab"] == lama["jawab"] and dibuka["simpan"]["selesai"] is False
+    assert dibuka["ringkas"] is False and dibuka["nomor"] == 30 and dibuka["ruas"] is True
+    assert dibuka["selesai"] == "Selesai mengerjakan"
+    assert hasil["yakin"] == {"judul": "Selesai sekarang?", "kosong": [str(n) for n in _KOSONG], "ket": True}
+    assert hasil["layar"] == ["hasil"]
+    assert hasil["permintaan"] == ["/tka/kunci/1?s=0123456789ab&ulang=1"] * 2  # tidak dihitung sebagai selesai baru
+
+
+def test_sesudah_muat_ulang_di_tengah_mengerjakan_lagi_jawaban_tetap_ada(tmp_path):
+    sedang = _keadaan(_tepat(*_SEMUA_LAIN), posisi=4, mode="bagian", tuntas=3, pernah=True)
+    hasil = _jalan(tmp_path, """
+const pembuka = buka();
+klik($('tka-mulai'));
+await tunggu();
+const tombol = !$('tka-isi-kosong').hidden;
+klik($('tka-isi-kosong'));
+return {pembuka: pembuka.tombol, tombol: tombol, posisi: teks($('tka-posisi')), simpan: simpanan(),
+  permintaan: dunia.permintaan.map(p => p.alamat)};""", sedang)
+    assert hasil["pembuka"] == "Lihat hasil lengkap" and hasil["tombol"]
+    assert hasil["posisi"] == "Soal 5 dari 30" and hasil["simpan"]["jawab"] == sedang["jawab"]
+    assert hasil["permintaan"] == ["/tka/kunci/1?s=0123456789ab&ulang=1"]
+
+
+def test_tombol_soal_kosong_tersembunyi_bila_paling_banyak_tiga(tmp_path):
+    lama = _keadaan(_tepat(*range(4, 31)), selesai=True)
+    assert _jalan(tmp_path, "return $('tka-isi-kosong').hidden;", lama) is True
+
+
+def test_layar_selesai_menyebut_nomor_kosong_yang_bisa_dibuka(tmp_path):
+    hasil = _jalan(tmp_path, """
+klik($('tka-mulai'));
+kerjakan(2);
+klik($('tka-selesai-samping'));
+const tombol = semua('button', $('tka-kosong-nomor'));
+const yakin = {nomor: tombol.map(teks), ket: teks($('tka-kosong-ket')), tampil: !$('tka-kosong-ket').hidden};
+klik(tombol[1]);
+return {yakin: yakin, layar: layarAktif(), posisi: teks($('tka-posisi'))};""")
+    assert hasil["yakin"] == {"nomor": [str(n) for n in range(3, 11)], "tampil": True,
+                              "ket": "Perkiraan nilai baru muncul kalau soal kosong paling banyak 3."}
+    assert hasil["layar"] == ["kerja"] and hasil["posisi"] == "Bagian 1, soal 4 dari 30"
+
+
+def test_soal_berganti_di_server_meminta_muat_ulang(tmp_path):
+    hasil = _jalan(tmp_path, """
+dunia.statusKunci = 409;
+klik($('tka-mulai'));
+await tunggu();
+await tunggu();
+return {layar: layarAktif(), judul: teks($('tka-muat-judul')), pesan: teks($('tka-muat-pesan')),
+  coba: !$('tka-coba').hidden};""", _keadaan(_tepat(*range(1, 31)), mode="bagian", tuntas=3, posisi=29))
+    assert hasil["layar"] == ["muat"] and hasil["judul"] == "Soalnya baru diperbarui" and hasil["coba"] is False
+    assert "Muat ulang halaman ini" in hasil["pesan"]
+
+
+def test_bagian_terakhir_menghitung_kosong_dari_semua_soal(tmp_path):
+    def ket(tuntas, posisi, *kosong):
+        isi = _tepat(*(n for n in range(1, 31) if n not in kosong))
+        return _jalan(tmp_path, "klik($('tka-mulai')); klik($('tka-selesai-samping')); return !$('tka-kosong-ket').hidden;",
+                      _keadaan(isi, mode="bagian", tuntas=tuntas, posisi=posisi))
+    assert ket(2, 29, 1, 2, 11, 12) is True
+    assert ket(2, 29, 1, 2, 11) is False
+    assert ket(1, 19, 1, 2, 11, 12) is False
+
+
+@pytest.mark.parametrize("dikerjakan,kalimat", ((7, False), (6, True)))
+def test_kalimat_perkiraan_hanya_bila_lebih_dari_tiga_kosong(tmp_path, dikerjakan, kalimat):
+    hasil = _jalan(tmp_path, """
+klik($('tka-mulai'));
+kerjakan(%d);
+klik($('tka-selesai-samping'));
+return !$('tka-kosong-ket').hidden;""" % dikerjakan)
+    assert hasil is kalimat
+
+
+def test_pita_sinyal_situs_disembunyikan_begitu_hasil_tampil(tmp_path):
+    hasil = _jalan(tmp_path, """
+const pita = document.createElement('div');
+pita.id = 'banner-offline-jagomat';
+badan.appendChild(pita);
+klik($('tka-mulai'));
+klik($('tka-selesai-samping'));
+const sebelum = pita.hidden;
+klik($('tka-ya'));
+await tunggu();
+return [sebelum, pita.hidden];""", _keadaan(mode="ujian", tuntas=0, detik=5))
+    assert hasil == [False, True]
+
+
+def test_mode_ujian_bilah_menempel_dan_waktu_berhenti_disebut(tmp_path):
+    hasil = _jalan(tmp_path, """
+const awal = $('tka-ujian-ket').hidden;
+klik($('tka-ujian'));
+const ujian = $('tka-bilah').className;
+return [awal, ujian, teks($('tka-ujian-ket'))];""")
+    assert hasil[0] is False and "tka-t-lekat" in hasil[1]
+    assert hasil[2] == "Di mode ujian, waktu berhenti dulu bila halaman ditutup."
+    cicil = _jalan(tmp_path, "klik($('tka-mulai')); return $('tka-bilah').className;")
+    assert "tka-t-lekat" not in cicil

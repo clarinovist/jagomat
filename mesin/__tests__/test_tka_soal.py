@@ -204,7 +204,8 @@ def test_kunci_urut_nomor(monkeypatch):
     pasang_data(monkeypatch, 1, soal)
     hasil = tka_soal.kunci(1)
     assert hasil == {"kunci": [list(s.kunci) for s in soal], "bahas": [s.bahas for s in soal],
-                     "langkah": [None] * len(soal)}  # soal sintetis: sidiknya bukan sidik langkah yang ditulis
+                     # soal sintetis: sidiknya bukan sidik langkah atau keliru yang ditulis
+                     "langkah": [None] * len(soal), "keliru": [None] * len(soal)}
 
 
 @pytest.mark.parametrize("ubah", [{"kunci": (1,)}, {"tanya": "Revisi"}, {"bahas": "Revisi"}])

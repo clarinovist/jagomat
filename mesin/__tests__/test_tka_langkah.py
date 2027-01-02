@@ -13,15 +13,15 @@ import tka_soal
 HITUNGAN_MAKS = 30
 PERNYATAAN_MAKS = 44
 KATA_KETERANGAN_MAKS = 5
-# Sidik yang sudah tayang sebelum langkah ditambahkan (rilis dc2f2643). Berubah = jawaban di HP anak hilang.
-SIDIK_TAYANG = {1: "687fb4029509", 2: "5c46fbe956e3", 3: "ed0fbd26dcac"}
+# Sidik soal sesudah perbaikan tangan 2 Jan 2027 (docs/tka-perubahan-soal.md). Berubah = jawaban di HP anak hilang.
+SIDIK_TAYANG = {1: "5df45544aa5b", 2: "7e4ae363e9a9", 3: "d9bde744f2ee"}
 # pg yang kuncinya bukan angka (melihat gambar): (tryout, nomor). Dibaca manusia, bukan pemeriksa.
 KUNCI_BUKAN_ANGKA = {(1, 13), (3, 14)}
 # Soal "banyak" yang menanyakan satu hasil: hasil tiap pilihan harus sama dengan nilai ini bila dan hanya bila kuncinya benar.
 NILAI_DITANYA = {(1, 8): "3/4", (1, 19): "1.000", (2, 8): "5/12", (3, 8): "7/12"}
 # Pernyataan yang benar/salahnya tidak terbaca dari angka yang sama persis (faktor, kelipatan, perbandingan); sudah
 # dibaca manusia. (tryout, nomor, urutan pernyataan).
-DIBACA_MANUSIA = {(1, 11, 0), (1, 25, 0), (1, 30, 1), (2, 11, 0), (2, 25, 0), (2, 25, 2), (3, 2, 1), (3, 2, 2), (3, 12, 2),
+DIBACA_MANUSIA = {(1, 11, 1), (1, 25, 0), (1, 30, 0), (2, 11, 1), (2, 25, 0), (2, 25, 3), (3, 2, 1), (3, 2, 2), (3, 12, 2),
                   (3, 25, 1), (3, 30, 2)}
 SEMUA = [(n, s) for n in tka_soal.NOMOR_TRYOUT for s in tka_soal.tryout(n)]
 PG = [(n, s) for n, s in SEMUA if s.bentuk == "pg"]

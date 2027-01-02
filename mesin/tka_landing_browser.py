@@ -22,6 +22,7 @@ SKRIP_TKA = """
   const awal = () => ({ke: 0, pilih: kartu.map(() => []), nilai: []});
   let keadaan = awal();
   let layar = 'depan';
+  const JARAK_LEMBAR = 12; /* px antara pilihan anak dan lembar pembahasan */
 
   const sudah = () => keadaan.nilai.length > keadaan.ke;
   const selesai = () => keadaan.ke >= jumlah;
@@ -58,6 +59,23 @@ SKRIP_TKA = """
     tombol.classList.toggle('tka-benar', dinilai && benar);
     tombol.classList.toggle('tka-keliru', dinilai && dipilih && !benar);
     tombol.classList.toggle('tka-samar', dinilai && !dipilih && !benar);
+    satu('[data-tka-tanda]', tombol).textContent = dinilai ? keterangan(dipilih, benar, jenis(i)) : '';
+  }
+
+  /* Beda "kamu pilih" dan "terlewat" disebut dengan kata, bukan warna saja. */
+  function keterangan(dipilih, benar, bentuk) {
+    if (dipilih) return benar ? 'Kamu pilih, benar' : 'Kamu pilih, belum tepat';
+    if (!benar || bentuk === 'pg') return '';
+    return bentuk === 'bs' ? 'Yang tepat' : 'Terlewat';
+  }
+
+  /* Lembar pembahasan menempel di bawah; halaman digulir supaya pilihan anak tidak tertutup. */
+  function perlihatkanPilihan(i) {
+    const dipilih = semua(kartu[i], '[data-tka-pilih]').filter(t => t.getAttribute('aria-pressed') === 'true');
+    if (!dipilih.length) return;
+    const bawah = dipilih[dipilih.length - 1].getBoundingClientRect().bottom;
+    const lebih = bawah + JARAK_LEMBAR - (window.innerHeight - lembar[i].offsetHeight);
+    if (lebih > 0) window.scrollBy(0, lebih);
   }
 
   function pasangRupa(akar, nama) {
@@ -136,6 +154,7 @@ SKRIP_TKA = """
     keadaan = {...keadaan, nilai: keadaan.nilai.concat(tepat(i))};
     gambarSoal();
     satu('[data-tka-lanjut]', lembar[i]).focus({preventScroll: true});
+    perlihatkanPilihan(i);
   }
 
   function pilih(n, nilai) {

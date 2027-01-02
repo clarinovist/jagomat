@@ -32,10 +32,12 @@ import nama_akun
 import pantauan_asal
 import pin_orang_tua_store
 import sessions
+import students
 import support_settings
 import surel_ortu_alamat
 import tka_asal
 import tka_bahan_pages
+import tka_mapel
 import tka_soal
 from support_pages import halaman_pesan, isi_isian_ditolak
 from surel_ortu_dasar import STATUS_BERHENTI, STATUS_MENUNGGU, GalatSurelOrtu
@@ -182,6 +184,17 @@ def anak_untuk_tryout(penangan) -> tuple:
     with database.buka() as kon:
         anak = layanan.daftar_anak(kon, principal.id_akun)
     return tuple(a for a in anak if a.kelas_sekolah == tka_soal.KELAS_TKA) or anak
+
+
+def punya_saudara(penangan) -> bool:
+    """True bila sesi murid ini milik anak yang walinya punya lebih dari satu anak (HP mungkin dipakai bergantian)."""
+    principal = penangan._principal()
+    if principal is None or principal.peran != "murid":
+        return False
+    with database.buka() as kon:
+        siswa_id = students.siswa_dari_akun(kon, principal.pengguna)
+        wali = None if siswa_id is None else ortu.wali_dari(kon, siswa_id)
+        return wali is not None and len(ortu.anak_dari(kon, wali)) > 1
 
 
 def _ajakan_email(id_akun: str) -> str:
@@ -390,6 +403,9 @@ def _tujuan_mulai(data: Optional[dict]) -> Optional[str]:
         return None
     if data["ke"] in tka_bahan_pages.TUJUAN_TRYOUT:
         return tka_bahan_pages.TUJUAN_TRYOUT[data["ke"]] if tka_soal.terbuka() else None
+    if data["ke"] in tka_bahan_pages.TUJUAN_BINDO:
+        tayang = tka_soal.terbuka() and tka_mapel.BAHASA_INDONESIA.terbuka()
+        return tka_bahan_pages.TUJUAN_BINDO[data["ke"]] if tayang else None
     return akun_ortu_ruang.TUJUAN_ANAK.get(data["ke"])
 
 

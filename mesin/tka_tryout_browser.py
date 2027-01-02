@@ -3,11 +3,13 @@
 Konstanta statis tanpa interpolasi (hash CSP dihitung dari isi `<script>` di respons). Soal dibaca dari blok
 JSON di halaman; teks soal hanya lewat `textContent`, dan satu-satunya `innerHTML` ialah SVG tepercaya dari
 `tka_gambar`. Jawaban hanya di `localStorage`; satu-satunya permintaan jaringan ialah GET kunci sesudah anak
-menekan Selesai. Waktu yang dihitung hanya pada mode ujian, saat halaman pengerjaan terbuka dan terlihat. Alur 3 bagian
-dan layar pembuka ada di `tka_bagian_browser`; layar hasil dan pembahasan di `tka_hasil_browser`.
+menekan Selesai. Waktu yang dihitung hanya pada mode ujian, saat halaman pengerjaan terbuka dan terlihat. Alur bagian
+dan layar pembuka ada di `tka_bagian_browser`; layar hasil dan pembahasan di `tka_hasil_browser`; bacaan (mapel yang
+punya teks) di `tka_bacaan_browser`.
 """
 from __future__ import annotations
 
+from tka_bacaan_browser import FUNGSI_BACAAN
 from tka_bagian_browser import FUNGSI_BAGIAN
 from tka_hasil_browser import FUNGSI_HASIL
 from tka_saran_browser import FUNGSI_SARAN
@@ -17,6 +19,7 @@ SKRIP_TRYOUT = """
   'use strict';
 """ + FUNGSI_SARAN + """
 """ + FUNGSI_BAGIAN + """
+""" + FUNGSI_BACAAN + """
   const akar = document.querySelector('.tka-tryout');
   const blok = document.getElementById('tka-data');
   if (!akar || !blok) return;
@@ -88,7 +91,8 @@ SKRIP_TRYOUT = """
       && Number.isInteger(d.posisi) && d.posisi >= 0 && d.posisi < n && typeof d.selesai === 'boolean';
     if (!sah) return null;
     const lama = {jawab: d.jawab, ragu: d.ragu, detik: d.detik, posisi: d.posisi, selesai: d.selesai};
-    return Object.assign(lama, medanBagian(d, sudahDimulai(lama)));
+    /* `pernah`: hasilnya pernah dibuka lalu soal kosong dikerjakan lagi. */
+    return Object.assign(lama, medanBagian(d, sudahDimulai(lama)), d.pernah === true ? {pernah: true} : {});
   }
 
   function cobaSimpanan() {
@@ -128,10 +132,18 @@ SKRIP_TRYOUT = """
     }
   }
 
+  function hapusRingkas() {
+    try {
+      window.localStorage.removeItem(akar.dataset.simpan + '_hasil');
+    } catch (e) {
+      tandaiTakTersimpan();
+    }
+  }
+
   function hapusSimpanan() {
     try {
       window.localStorage.removeItem(akar.dataset.simpan);
-      window.localStorage.removeItem(akar.dataset.simpan + '_hasil');
+      hapusRingkas();
     } catch (e) {
       tandaiTakTersimpan();
     }
@@ -150,6 +162,8 @@ SKRIP_TRYOUT = """
   }
 
   function tampilSisa() {
+    /* Mode ujian: bilah menempel di atas supaya sisa waktu terlihat saat digulir. */
+    el('tka-bilah').className = 'tka-t-bilah' + (keadaan.mode === 'ujian' ? ' tka-t-lekat' : '');
     el('tka-sisa').hidden = keadaan.mode === 'bagian';
     if (keadaan.mode === 'bagian') {
       el('tka-sisa').textContent = '';
@@ -261,11 +275,12 @@ SKRIP_TRYOUT = """
     const i = keadaan.posisi;
     const s = butir[i];
     const nomor = cakupan();
-    const cicil = keadaan.mode === 'bagian';
+    const cicil = cicilAktif();
     el('tka-posisi').textContent =
       (cicil ? 'Bagian ' + (bagianKini() + 1) + ', soal ' : 'Soal ') + (i + 1) + ' dari ' + butir.length;
     tampilRuas();
     el('tka-judul-soal').textContent = 'Soal ' + (i + 1);
+    tampilBacaan(i);
     el('tka-tanya').textContent = s.tanya;
     el('tka-gambar').innerHTML = s.gambar; /* SVG statis tepercaya dari tka_gambar */
     ganti(el('tka-jawab'), s.bentuk === 'bs' ? pernyataan(i) : pilihan(i));
@@ -300,8 +315,7 @@ SKRIP_TRYOUT = """
 
   function isiDaftar(kisi, tombol) {
     ganti(el(kisi), cakupan().map(i => tombolNomor(i)));
-    el(tombol).textContent =
-      keadaan.mode === 'bagian' ? 'Selesai bagian ' + (bagianKini() + 1) : 'Selesai mengerjakan';
+    el(tombol).textContent = cicilAktif() ? 'Selesai bagian ' + (bagianKini() + 1) : 'Selesai mengerjakan';
   }
 
   /* Daftar di sebelah soal; CSS menampilkannya hanya di layar lebar. */
@@ -312,9 +326,23 @@ SKRIP_TRYOUT = """
     tampilkan('daftar');
   }
 
+  /* Nomor yang belum dijawab atau belum lengkap, masing-masing tombol menuju soalnya. */
+  function tampilNomorKosong(nomor) {
+    const kosongnya = nomor.filter(i => !terjawab(i));
+    ganti(el('tka-kosong-nomor'), kosongnya.map(i => tombolNomor(i)));
+    el('tka-kosong-nomor').hidden = !kosongnya.length;
+    el('tka-kosong-ket').textContent =
+      'Perkiraan nilai baru muncul kalau soal kosong paling banyak ' + KOSONG_MAKS + '.';
+    /* Bagian terakhir langsung membuka hasil, jadi yang dihitung seluruh soal. */
+    const penutup = cicilAktif() && bagianKini() === jumlahBagian() - 1;
+    const dihitung = penutup ? semuaNomor().filter(i => !terjawab(i)) : kosongnya;
+    el('tka-kosong-ket').hidden = dihitung.length <= KOSONG_MAKS;
+  }
+
   function tanyaSelesai() {
     const nomor = cakupan();
-    const cicil = keadaan.mode === 'bagian';
+    const cicil = cicilAktif();
+    tampilNomorKosong(nomor);
     const sisa = kalimatSisa(belumDijawab(nomor), belumLengkap(nomor));
     const ragu = nomor.filter(i => keadaan.ragu[i]).length;
     el('tka-sisa-soal').textContent =
@@ -345,6 +373,7 @@ SKRIP_TRYOUT = """
       const r = await fetch(alamatKunci(ulang),
         {cache: 'no-store', credentials: 'same-origin', signal: kendali ? kendali.signal : undefined});
       if (r.redirected) return {sesiHabis: true};
+      if (r.status === 409) return {soalBerubah: true};
       if (!r.ok || (r.headers.get('content-type') || '').indexOf('application/json') < 0) return {};
       const isiKunci = await r.json();
       return kunciSah(isiKunci) ? {kunci: isiKunci} : {};
@@ -376,8 +405,12 @@ SKRIP_TRYOUT = """
     if (mengambil) return;
     mengambil = true;
     tampilMuat('Menyiapkan hasil', 'Sebentar ya.', false);
-    const jawaban = await unduhKunci(keadaan.selesai);
+    const jawaban = await unduhKunci(keadaan.selesai || keadaan.pernah === true);
     mengambil = false;
+    if (jawaban.soalBerubah) {
+      tampilMuat('Soalnya baru diperbarui', 'Muat ulang halaman ini, lalu kerjakan soal yang baru. Jawaban untuk soal lama tidak bisa dinilai.', false);
+      return;
+    }
     if (!jawaban.kunci) {
       tampilMuat('Hasil belum bisa diambil', pesanMacet(jawaban.sesiHabis), true);
       return;
@@ -398,6 +431,15 @@ SKRIP_TRYOUT = """
     tampilBuka();
   }
 
+  /* Hasil dibuka lagi tanpa membuang jawaban. Ringkasan lama dibuang supaya tryout lain tidak memakainya. */
+  function kerjakanKosong() {
+    const i = semuaNomor().find(n => !terjawab(n));
+    if (i === undefined) return;
+    hapusRingkas();
+    ubah({selesai: false, pernah: true});
+    keSoal(i);
+  }
+
   function mintaUlang(bertanya) {
     el('tka-ulangi-yakin').hidden = !bertanya;
     el('tka-ulangi').hidden = bertanya;
@@ -409,7 +451,9 @@ SKRIP_TRYOUT = """
     klik('tka-mulai', mulaiAtauLanjut);
     klik('tka-ujian', mulaiUjian);
     klik('tka-cicil', jadikanCicil);
-    [0, 1, 2].forEach(k => klik('tka-bagian-' + (k + 1), () => bukaBagian(k)));
+    data.bagian.forEach((_, k) => klik('tka-bagian-' + (k + 1), () => bukaBagian(k)));
+    if (el('tka-bacaan-lipat')) klik('tka-bacaan-lipat', lipatBacaan);
+    klik('tka-isi-kosong', kerjakanKosong);
     klik('tka-mundur', () => keSoal(Math.max(cakupan()[0], keadaan.posisi - 1)));
     klik('tka-maju', () =>
       keadaan.posisi === cakupan()[cakupan().length - 1] ? tanyaSelesai() : keSoal(keadaan.posisi + 1));
@@ -418,7 +462,7 @@ SKRIP_TRYOUT = """
     klik('tka-selesai', tanyaSelesai);
     klik('tka-selesai-samping', tanyaSelesai);
     klik('tka-belum', () => keSoal(keadaan.posisi));
-    klik('tka-ya', () => keadaan.mode === 'bagian' ? selesaikanBagian() : ambilHasil());
+    klik('tka-ya', () => cicilAktif() ? selesaikanBagian() : ambilHasil());
     klik('tka-coba', ambilHasil);
     klik('tka-muat-kembali', () => keadaan.mode === 'bagian' ? tampilBuka() : keSoal(keadaan.posisi));
     klik('tka-ulangi', () => mintaUlang(true));

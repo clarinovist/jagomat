@@ -68,6 +68,7 @@ function buat(simpul,induk){
   el.addEventListener=(nama,fn)=>{if(nama==='click')el.dengar.push(fn);};
   el.click=()=>{if(!el.disabled)el.dengar.forEach(fn=>fn({target:el}));};
   el.focus=()=>{aktif=el;};
+  el.getBoundingClientRect=()=>({bottom:el.bawah||0});el.offsetHeight=el.tinggi||0;
   el.classList={
     toggle:(k,pakai)=>{const lain=el.kelas().filter(v=>v!==k);el.atr.class=(pakai?lain.concat(k):lain).join(' ');},
     contains:k=>el.kelas().includes(k)};
@@ -89,7 +90,8 @@ const history={scrollRestoration:'auto',
   replaceState(state,_,url){riwayat[posisi]={state,url};},
   back(){if(posisi===0)return;posisi--;popstate.forEach(fn=>fn({state:history.state}));},
   forward(){posisi++;popstate.forEach(fn=>fn({state:history.state}));}};
-const window={location:{hash:HASH},scrollTo:(x,y)=>gulir.push([x,y]),addEventListener:(n,fn)=>{if(n==='popstate')popstate.push(fn);}};
+const lompat=[];
+const window={innerHeight:740,scrollBy:(x,y)=>lompat.push([x,y]),location:{hash:HASH},scrollTo:(x,y)=>gulir.push([x,y]),addEventListener:(n,fn)=>{if(n==='popstate')popstate.push(fn);}};
 vm.runInNewContext(SKRIP,{document,window,history,Array,Number,String});
 
 // ---- pembantu skenario ----
@@ -259,4 +261,39 @@ const ditekan=()=>semua('[data-tka-kelompok]').map(b=>b.atr['aria-pressed']);
 assert.equal(tampil(),'1');assert.deepEqual(ditekan(),['false','true','false']);
 semua('[data-tka-kelompok]')[2].click();
 assert.equal(tampil(),'2');assert.deepEqual(ditekan(),['false','false','true']);assert.equal(layar(),'depan');
+""")
+
+
+_TANDA = "const tanda_teks=(n,nilai)=>tombol(n,nilai).querySelector('[data-tka-tanda]').textContent;"
+
+
+def test_pilihan_ganda_lebih_dari_satu_dibedakan_dengan_teks(tmp_path):
+    _lolos(tmp_path, _TANDA + r"""
+satu('[data-tka-coba]').click();jawab(true);lanjut();jawab(true);lanjut();
+assert.deepEqual([0,1,2,3].map(n=>tanda_teks(n)),['','','','']);
+tekan(0);tekan(1);periksa().click();
+assert.deepEqual([0,1,2,3].map(n=>tanda_teks(n)),
+  ['Kamu pilih, benar','Kamu pilih, belum tepat','Terlewat','Terlewat']);
+""")
+
+
+def test_benar_salah_dibedakan_dengan_teks(tmp_path):
+    _lolos(tmp_path, _TANDA + r"""
+satu('[data-tka-coba]').click();for(let i=0;i<4;i++){jawab(true);lanjut();}
+jawab(false);
+assert.deepEqual([tanda_teks(1,1),tanda_teks(1,0)],['Kamu pilih, belum tepat','Yang tepat']);
+assert.deepEqual([tanda_teks(0,1),tanda_teks(0,0)],['Kamu pilih, benar','']);
+""")
+
+
+def test_halaman_digulir_supaya_pilihan_anak_di_atas_lembar(tmp_path):
+    _lolos(tmp_path, r"""
+satu('[data-tka-coba]').click();jawab(true);lanjut();
+lembar[1].offsetHeight=300;tombol(0).bawah=600;
+tekan(0);
+assert.deepEqual(lompat.at(-1),[0,600+12-(740-300)]);
+const sebelum=lompat.length;lanjut();
+lembar[2].offsetHeight=300;tombol(1).bawah=200;
+tekan(1);periksa().click();
+assert.equal(lompat.length,sebelum);
 """)

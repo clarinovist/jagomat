@@ -70,7 +70,7 @@ def lingkaran(x, nama, bagian, arsir):
     return '<g class="juring">' + "".join(isi) + "</g>"
 
 
-def sudut(kecil, besar=180):
+def sudut(kecil, besar=180, label_besar=(129, 48)):
     lurus = besar == 180
     arah = (180, 180 - kecil, 0) if lurus else (0, kecil, besar)
     isi = [teks(160, 173, "O")]
@@ -84,7 +84,7 @@ def sudut(kecil, besar=180):
         isi.extend([teks(101, 118, "65°"), teks(200, 98, "x")])
     else:
         busur = [(36, 0, kecil), (84, 0, besar)]
-        isi.extend([teks(211, 122, f"{kecil}°"), teks(129, 48, f"{besar}°")])
+        isi.extend([teks(211, 122, f"{kecil}°"), teks(*label_besar, f"{besar}°")])
     for r, awal, akhir in busur:
         d = _busur(_PUSAT, r, awal, akhir)
         isi.append(f'<path d="{d}" {_GARIS} fill="none"/>')
@@ -103,7 +103,7 @@ def bentuk_l(lebar, tinggi, potong_x, potong_y, satuan, nama=""):
         garis((kanan, atas), (kanan, y), putus=True),
         teks((kiri + kanan) / 2, bawah + 22, f"{lebar} {satuan}"),
         teks(49, (atas + bawah) / 2 + 5, f"{tinggi} {satuan}", 14, "end"),
-        teks((x + kanan) / 2, y - 8, f"{potong_x} {satuan}", 13),
+        teks((x + kanan) / 2, y + 18, f"{potong_x} {satuan}", 13),
         teks(x - 8, (atas + y) / 2 + 5, f"{potong_y} {satuan}", 14, "end"),
     ]
     if nama:

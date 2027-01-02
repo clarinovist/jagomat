@@ -1,25 +1,25 @@
-"""Bagian JS Tryout TKA yang dicicil 3 bagian: migrasi simpanan lama, layar pembuka (jejak bagian), dan alur bagian.
+"""Bagian JS Tryout TKA yang dicicil beberapa bagian (ukurannya dari `data.bagian`, per mapel): migrasi simpanan lama, layar pembuka (jejak bagian), dan alur bagian.
 
 Digabung ke `SKRIP_TRYOUT` sebagai teks statis (hash CSP dihitung dari isi `<script>` di respons), jadi memakai
 keadaan dan pembantu DOM milik skrip itu (`butir`, `keadaan`, `el`, `ubah`, `simpan`, `keSoal`, `ambilHasil`).
 
 Medan simpanan: `mode` (null belum dimulai, "bagian" dicicil tanpa batas waktu, "ujian" 30 soal berwaktu) dan `tuntas`
-(banyaknya bagian awal yang selesai berurutan, 0..3). Simpanan versi lama tidak punya keduanya: yang sudah dimulai
-dilanjutkan sebagai "ujian". Kunci baru diminta sesudah `tuntas` mencapai 3 (atau saat mode ujian diselesaikan).
+(banyaknya bagian awal yang selesai berurutan, 0..jumlah bagian). Simpanan versi lama tidak punya keduanya: yang sudah
+dimulai dilanjutkan sebagai "ujian". Kunci baru diminta sesudah semua bagian tuntas (atau saat mode ujian diselesaikan).
+Sesudah semua tuntas, mengerjakan lagi mencakup seluruh soal, bukan satu bagian.
 """
 from __future__ import annotations
 
 FUNGSI_BAGIAN = """
-  const UKURAN_BAGIAN = 10;
-  const JUMLAH_BAGIAN = 3;
-
   /* ---- medan simpanan ---- */
+  function jumlahBagian() { return data.bagian.length; }
+
   function sudahDimulai(s) { return s.detik > 0 || s.jawab.some(j => j !== null); }
 
   /* Nilai yang tidak dikenal dianggap tidak ada; jawaban tidak pernah dibuang karenanya. */
   function medanBagian(d, dimulai) {
     const dikenal = d.mode === 'bagian' || d.mode === 'ujian';
-    const tuntas = Number.isInteger(d.tuntas) && d.tuntas >= 0 && d.tuntas <= JUMLAH_BAGIAN ? d.tuntas : 0;
+    const tuntas = Number.isInteger(d.tuntas) && d.tuntas >= 0 && d.tuntas <= jumlahBagian() ? d.tuntas : 0;
     if (dikenal) return {mode: d.mode, tuntas: tuntas};
     return {mode: dimulai ? 'ujian' : null, tuntas: 0};
   }
@@ -27,14 +27,20 @@ FUNGSI_BAGIAN = """
   /* ---- soal per bagian ---- */
   function semuaNomor() { return butir.map((_, i) => i); }
 
-  function nomorBagian(k) { return semuaNomor().filter(i => Math.floor(i / UKURAN_BAGIAN) === k); }
+  function awalBagian(k) { return data.bagian.slice(0, k).reduce((n, banyak) => n + banyak, 0); }
 
-  function bagianKini() { return Math.floor(keadaan.posisi / UKURAN_BAGIAN); }
+  function bagianDari(i) { return data.bagian.reduce((k, _, n) => (i >= awalBagian(n) ? n : k), 0); }
 
-  /* Soal yang sedang dikerjakan: 10 soal satu bagian saat dicicil, seluruhnya saat ujian. */
-  function cakupan() { return keadaan.mode === 'bagian' ? nomorBagian(bagianKini()) : semuaNomor(); }
+  function nomorBagian(k) { return semuaNomor().filter(i => bagianDari(i) === k); }
 
-  function semuaTuntas() { return keadaan.tuntas >= JUMLAH_BAGIAN; }
+  function bagianKini() { return bagianDari(keadaan.posisi); }
+
+  function semuaTuntas() { return keadaan.tuntas >= jumlahBagian(); }
+
+  function cicilAktif() { return keadaan.mode === 'bagian' && !semuaTuntas(); }
+
+  /* Soal yang sedang dikerjakan: satu bagian saat dicicil, seluruhnya saat ujian atau sesudah semua bagian tuntas. */
+  function cakupan() { return cicilAktif() ? nomorBagian(bagianKini()) : semuaNomor(); }
 
   /* Tetap di soal terakhir yang dibuka bila masih di bagian itu; selain itu soal pertama yang belum diisi. */
   function soalLanjut(k) {
@@ -45,7 +51,7 @@ FUNGSI_BAGIAN = """
   }
 
   function tampilRuas() {
-    const cicil = keadaan.mode === 'bagian';
+    const cicil = cicilAktif();
     el('tka-ruas').hidden = !cicil;
     if (!cicil) return;
     const nomor = cakupan();
@@ -65,7 +71,7 @@ FUNGSI_BAGIAN = """
     tombol.className = 'tka-t-jj' + (selesai ? ' tka-t-jj-usai' : giliran ? ' tka-t-jj-kini' : '');
     el('tka-bagian-n-' + (k + 1)).textContent = selesai ? '✓' : String(k + 1);
     el('tka-bagian-ket-' + (k + 1)).textContent = 'Soal ' + (nomor[0] + 1) + ' sampai ' + (nomor[nomor.length - 1] + 1)
-      + ', ' + (selesai ? 'selesai' : 'sekitar ' + Math.round(DETIK_UJIAN / 60 / JUMLAH_BAGIAN) + ' menit');
+      + ', ' + (selesai ? 'selesai' : 'sekitar ' + Math.round(DETIK_UJIAN / 60 * nomor.length / butir.length) + ' menit');
   }
 
   function labelMulai() {
@@ -80,11 +86,13 @@ FUNGSI_BAGIAN = """
     const ujian = keadaan.mode === 'ujian';
     el('tka-jejak').hidden = ujian;
     el('tka-cicil-ket').hidden = ujian;
-    for (let k = 0; k < JUMLAH_BAGIAN; k += 1) isiKartuBagian(k);
+    data.bagian.forEach((_, k) => isiKartuBagian(k));
     el('tka-mulai').textContent = labelMulai();
     el('tka-lanjutan').textContent =
       ujian ? 'Jawabanmu masih ada. Lanjut dari soal ' + (keadaan.posisi + 1) + '.' : '';
-    el('tka-ujian').hidden = ujian || keadaan.jawab.some(j => j !== null);
+    const tawarUjian = !ujian && keadaan.jawab.every(j => j === null);
+    el('tka-ujian').hidden = !tawarUjian;
+    el('tka-ujian-ket').hidden = !(tawarUjian || ujian);
     el('tka-cicil').hidden = !ujian;
   }
 
@@ -114,7 +122,7 @@ FUNGSI_BAGIAN = """
   /* Pindah dari ujian ke cicil: bagian awal yang semua soalnya sudah terjawab dianggap selesai. */
   function jadikanCicil() {
     let tuntas = 0;
-    while (tuntas < JUMLAH_BAGIAN && nomorBagian(tuntas).every(terjawab)) tuntas += 1;
+    while (tuntas < jumlahBagian() && nomorBagian(tuntas).every(terjawab)) tuntas += 1;
     ubah({mode: 'bagian', tuntas: tuntas});
     simpan();
     tampilBuka();
@@ -124,8 +132,8 @@ FUNGSI_BAGIAN = """
     const nomor = bagianKini() + 1;
     ubah({tuntas: Math.max(keadaan.tuntas, nomor)});
     simpan();
-    tampilBuka(semuaTuntas() ? 'Ketiga bagian selesai! Hasilnya sudah siap.'
-      : 'Bagian ' + nomor + ' selesai! Boleh istirahat, atau lanjut sekarang.');
+    if (semuaTuntas()) return ambilHasil(); /* tanpa ketukan tambahan */
+    return tampilBuka('Bagian ' + nomor + ' selesai! Boleh istirahat, atau lanjut sekarang.');
   }
 
   /* Halaman yang ditinggal di pembuka membaca ulang simpanan, supaya kemajuan dari halaman lain tidak tertimpa. */

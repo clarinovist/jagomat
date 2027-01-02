@@ -20,6 +20,8 @@ import landing
 import paket_belajar_katalog as katalog
 import tka_asal
 import tka_kuis
+import tka_mapel
+import tka_soal
 from pesanan_transfer_pages import rupiah
 from tka_landing_browser import SKRIP_TKA
 from tka_landing_style import GAYA_TKA
@@ -77,8 +79,8 @@ _KATA_JENIS = {tka_kuis.JENIS_BANYAK: "Yang benar lebih dari satu, ya.",
                tka_kuis.JENIS_BS: "Tandai satu per satu, ya."}
 _KATA_TERAKHIR = "Soal terakhir!"
 
-_KALIMAT_BUKAN = ("Jagomat adalah layanan belajar matematika SD. Jagomat bukan penyelenggara TKA dan "
-                  "tidak berafiliasi dengan Kemendikdasmen. Contoh soal dan tryout dibuat oleh Jagomat.")
+_KALIMAT_BUKAN = (f"Jagomat adalah layanan belajar matematika SD. {tka_soal.BUKAN_PENYELENGGARA} "
+                  "Contoh soal dan tryout dibuat oleh Jagomat.")
 
 
 def _e(teks: str) -> str:
@@ -100,7 +102,9 @@ def _kolom(opsi: tuple) -> str:
 
 
 def _pilihan(teks: str, atribut: str) -> str:
-    return f'<button type="button" class="tka-op" {atribut} aria-pressed="false">{_e(teks)}</button>'
+    """Sesudah dinilai, skrip mengisi keterangan (misalnya "Terlewat") di bawah teks pilihan."""
+    return (f'<button type="button" class="tka-op" {atribut} aria-pressed="false">'
+            f"<span>{_e(teks)}</span><small data-tka-tanda></small></button>")
 
 
 def _tombol_daftar() -> str:
@@ -115,6 +119,16 @@ def _tautan_kuis() -> str:
     )
 
 
+def _pintu_bindo() -> str:
+    """Tautan ke tryout 1 Bahasa Indonesia; kosong selama belum tayang."""
+    mapel = tka_mapel.BAHASA_INDONESIA
+    if not mapel.terbuka():
+        return ""
+    # style di tempat (bukan di stylesheet) supaya halaman saat tertutup tidak berubah sama sekali
+    return (f'\n<a class="tka-teks" style="box-sizing:border-box;text-align:center" href="{mapel.alamat_tryout(1)}">'
+            f"Tryout {mapel.nama}, {mapel.bagian[0]} soal dulu juga boleh</a>")
+
+
 def _pembuka() -> str:
     """Layar pertama: ajakan untuk orang tua, disambung contoh hasil anak."""
     return f"""<section class="tka-buka" aria-labelledby="tka-judul">
@@ -122,9 +136,10 @@ def _pembuka() -> str:
 <div class="tka-sapaan">
 <p class="tka-label">TKA Matematika kelas 6</p>
 <h1 id="tka-judul" tabindex="-1" data-tka-judul>“Bun, yang ini aku nggak ngerti.”</h1>
+<p class="tka-kecil"><b>{_e(tka_soal.KALIMAT_JUAL)}</b><br>{_e(tka_mapel.catatan())}</p>
 <p class="tka-sapa">Bunda ingin bantu, tapi bingung mulai dari mana. Di sini kelihatan.</p>
 {_tombol_daftar()}
-{_tautan_kuis()}
+{_tautan_kuis()}{_pintu_bindo()}
 </div>
 <div class="tka-panggung">{_maskot(MASKOT_MENUNJUK, "tka-maskot")}{_contoh_hasil()}</div>
 </section>"""

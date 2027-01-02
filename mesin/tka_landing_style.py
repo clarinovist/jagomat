@@ -18,8 +18,8 @@ _DASAR = f"""
 .tka-halaman *{{box-sizing:border-box;min-width:0}}
 .tka-halaman [hidden]{{display:none!important}}
 .tka-halaman h1,.tka-halaman h2,.tka-halaman h3{{font-family:{T.FONT_HEADLINE};font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0;color:inherit;text-wrap:balance}}
-.tka-halaman h1{{font-size:33px}}
-.tka-halaman h2{{font-size:26px}}
+.tka-halaman h1{{font-size:{T.TKA_UKURAN_JUDUL_HP}}}
+.tka-halaman h2{{font-size:{T.TKA_UKURAN_JUDUL_BAGIAN}}}
 .tka-halaman h3{{font-size:{T.TKA_UKURAN_SUBJUDUL};letter-spacing:-.01em}}
 .tka-halaman p{{margin:0}}
 .tka-halaman img{{max-width:100%;height:auto;display:block}}
@@ -53,7 +53,9 @@ _SOAL = f"""
 .tka-halaman .tka-dua-kolom .tka-op{{text-align:center}}
 .tka-halaman .tka-op:not(:disabled):hover,.tka-halaman .tka-op[aria-pressed="true"]{{background:{T.ANAK_AKSEN_LATAR};border-color:{T.AKSEN_TEAL_TUA}}}
 .tka-halaman .tka-op.tka-benar{{background:{T.ANAK_BAIK_LATAR};border-color:{T.TKA_BENAR_TEPI};color:{T.ANAK_BAIK_TEKS}}}
-.tka-halaman .tka-op.tka-benar::after{{content:" ✓"}}
+.tka-halaman .tka-op.tka-benar>span::after{{content:" ✓"}}
+.tka-halaman .tka-op small{{display:block;margin-top:2px;font:600 13px/1.3 {T.FONT_BODY}}}
+.tka-halaman .tka-op small:empty{{display:none}}
 .tka-halaman .tka-op.tka-keliru{{background:{T.ANAK_PERHATIAN_LATAR};border-color:{T.ANAK_PERHATIAN_BORDER};color:{T.ANAK_PERHATIAN_TEKS}}}
 .tka-halaman .tka-op.tka-samar{{background:{T.LATAR_KARTU};color:{T.ANAK_TEKS_REDUP}}}
 .tka-nyata{{border-top:1px solid {T.ANAK_BORDER};padding:12px 0}}
@@ -81,9 +83,9 @@ _DEPAN = f"""
 .tka-halaman #tka-depan .tka-teks{{margin-top:8px;padding:12px 0;font-size:{T.TKA_UKURAN_RINCI};font-weight:600;letter-spacing:-.01em;line-height:1.4;text-wrap:balance}}
 .tka-baris span:last-child{{flex:none}}
 .tka-halaman #tka-depan .tka-buka .tka-teks,.tka-halaman .tka-buka noscript a{{color:{T.TEKS_JUDUL}}}
-.tka-halaman .tka-contoh h2{{font-size:22px}}
+.tka-halaman .tka-contoh h2{{font-size:{T.TKA_UKURAN_JUDUL_CONTOH}}}
 .tka-halaman p.tka-nilai{{margin-top:8px;font-weight:600}}
-.tka-nilai b{{font:800 34px/1 {T.FONT_HEADLINE}}}
+.tka-nilai b{{font:800 {T.TKA_UKURAN_JUDUL_LEBAR}/1 {T.FONT_HEADLINE}}}
 .tka-halaman .tka-bahas{{margin-top:20px;border:1px solid {T.ANAK_BORDER}}}
 .tka-banding{{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
 .tka-banding div{{border-radius:14px;padding:10px 14px;background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}
@@ -97,7 +99,7 @@ _DEPAN = f"""
 .tka-halaman .tka-dapat{{padding-top:0}}
 .tka-dapat ul{{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 24px;padding:0}}
 .tka-dapat li{{border-radius:18px;padding:14px 8px;background:{T.ANAK_PERHATIAN_LATAR};color:{T.ANAK_PERHATIAN_TEKS};text-align:center;font-size:14px;font-weight:600;line-height:1.3}}
-.tka-dapat li b{{display:block;font:800 34px/1.1 {T.FONT_HEADLINE}}}
+.tka-dapat li b{{display:block;font:800 {T.TKA_UKURAN_JUDUL_LEBAR}/1.1 {T.FONT_HEADLINE}}}
 .tka-halaman p.tka-label{{margin-top:8px;font-size:14px;font-weight:700}}
 .tka-halaman .tka-label+h1{{margin-top:4px}}
 .tka-halaman p.tka-lega{{margin-top:18px;text-align:center;font:800 {T.TKA_UKURAN_SUBJUDUL}/1.3 {T.FONT_HEADLINE}}}
@@ -197,12 +199,13 @@ _LEBAR = f"""
 @media(min-width:60rem){{
 .tka-halaman{{--tka-lebar:68rem}}
 .tka-halaman #tka-hasil{{--tka-lebar:40rem}}
-.tka-halaman h2{{font-size:34px}}
+.tka-halaman h2{{font-size:{T.TKA_UKURAN_JUDUL_LEBAR}}}
 .tka-buka{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,29rem);column-gap:5rem;align-items:center;padding-top:16px;padding-bottom:56px}}
 .tka-buka .tka-atas{{grid-column:1/-1}}
 .tka-halaman .tka-buka h1{{font-size:{T.TKA_UKURAN_SKOR};line-height:1.06}}
 .tka-halaman .tka-buka p.tka-label{{font-size:{T.TKA_UKURAN_ANTAR}}}
 .tka-halaman .tka-label+h1{{margin-top:14px}}
+.tka-halaman .tka-buka h1+p.tka-kecil{{margin-top:22px}}
 .tka-halaman p.tka-sapa{{margin-top:20px;max-width:27rem;font-size:{T.TKA_UKURAN_HITUNG}}}
 .tka-halaman .tka-sapaan>.tka-tombol{{max-width:21rem;margin-top:30px}}
 .tka-halaman #tka-depan .tka-buka .tka-teks{{max-width:21rem}}

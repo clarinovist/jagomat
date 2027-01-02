@@ -17,6 +17,7 @@ import auth
 import brand
 import design_tokens as T
 import tka_bahan
+import tka_mapel
 import tka_soal
 import tka_tawaran_pages
 from murid_shell import kepala_murid
@@ -38,6 +39,9 @@ _ALAMAT_TRYOUT = "/tka/tryout/%d"
 _ALAMAT_BERKAS = "/tka/berkas/%s.pdf"
 # Kode `ke` pada form mulai -> halaman tryout. Daftar tetap: alamat tidak pernah diambil dari permintaan.
 TUJUAN_TRYOUT = MappingProxyType({_KODE_TRYOUT % n: _ALAMAT_TRYOUT % n for n in tka_soal.NOMOR_TRYOUT})
+_BINDO = tka_mapel.BAHASA_INDONESIA
+# Sama, untuk Bahasa Indonesia; pemanggil wajib memeriksa mapel itu sudah tayang.
+TUJUAN_BINDO = MappingProxyType({_BINDO.kode_tujuan % n: _BINDO.alamat_tryout(n) for n in tka_soal.NOMOR_TRYOUT})
 
 _GRAFIK = (f'<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="8" y="40" width="15" height="28" rx="4" fill="{T.AKSEN_TEAL_TUA}"/>'
            f'<rect x="30" y="12" width="15" height="56" rx="4" fill="{T.AKSEN_KORAL_TUA}"/>'
@@ -65,9 +69,9 @@ def _maskot(pose: str, tambahan: str = "") -> str:
 # ── Jalur tryout ─────────────────────────────────────────────────────────
 
 
-def _form(siswa_id: int, nomor: int, tombol: str) -> str:
+def _form(siswa_id: int, ke: str, tombol: str) -> str:
     return (f'<form method="post" action="{_e(akun_ortu_pages.RUTE_MULAI % siswa_id)}">'
-            f'<input type="hidden" name="ke" value="{_KODE_TRYOUT % nomor}">{tombol}</form>')
+            f'<input type="hidden" name="ke" value="{ke}">{tombol}</form>')
 
 
 def _batu(nomor: int, siswa_id: Optional[int], bersama: bool) -> str:
@@ -78,7 +82,7 @@ def _batu(nomor: int, siswa_id: Optional[int], bersama: bool) -> str:
     atribut = f'class="bm-batu {"bm-kini" if kini else "bm-nanti"}"' + ("" if bersama else f' data-batu="{nomor}"')
     if siswa_id is None:
         return f'<a {atribut} href="{_ALAMAT_TRYOUT % nomor}">{isi}</a>'
-    return _form(siswa_id, nomor, f'<button type="submit" {atribut}>{isi}</button>')
+    return _form(siswa_id, _KODE_TRYOUT % nomor, f'<button type="submit" {atribut}>{isi}</button>')
 
 
 def _jalur(siswa_id: Optional[int] = None, bersama: bool = False) -> str:
@@ -115,6 +119,37 @@ def _kartu(peran: str, anak: Sequence) -> str:
 {serah}</div></div>"""
 
 
+# ── Pintu Bahasa Indonesia ───────────────────────────────────────────────
+
+
+def _tombol_bindo(nomor: int, siswa_id: Optional[int]) -> str:
+    teks = f"{_BINDO.nama}, tryout {nomor}"
+    kelas = "tka-tombol tka-teal bm-panggil"
+    if siswa_id is None:
+        return f'<a class="{kelas}" href="{_BINDO.alamat_tryout(nomor)}">{teks}</a>'
+    return _form(siswa_id, _BINDO.kode_tujuan % nomor, f'<button type="submit" class="{kelas}">{teks}</button>')
+
+
+def _jalur_bindo(siswa_id: Optional[int] = None) -> str:
+    return "".join(_tombol_bindo(n, siswa_id) for n in tka_soal.NOMOR_TRYOUT)
+
+
+def _pintu_bindo(peran: str, anak: Sequence) -> str:
+    """Pintu tiga tryout Bahasa Indonesia; kosong selama belum tayang atau orang tua belum punya anak."""
+    ortu = peran == auth.PERAN_ORANG_TUA
+    if not _BINDO.terbuka() or (ortu and not anak):
+        return ""
+    if not ortu:
+        jalur = _jalur_bindo()
+    elif len(anak) == 1:
+        jalur = _jalur_bindo(anak[0].siswa_id)
+    else:
+        jalur = "".join(f'<p class="bm-nama">Untuk {_e(a.nama)}</p>{_jalur_bindo(a.siswa_id)}' for a in anak)
+    return (f'<section class="bm-bahan"><h2>Tryout {_BINDO.nama}</h2>'
+            f'<p class="bm-ket">{tka_soal.JUMLAH_SOAL} soal, '
+            f"{_BINDO.bagian[0]} soal dulu juga boleh.</p>{jalur}</section>")
+
+
 # ── Ringkasan dan panduan ────────────────────────────────────────────────
 
 
@@ -138,7 +173,8 @@ def _bahan(tersedia: frozenset, pratinjau: bool, mode_anak: bool) -> str:
     ringkasan = f'<h2>Ringkasan materi</h2><div class="bm-ubin">{ubin}</div>' if ubin else ""
     ekor = (f'<a class="tka-tombol tka-teal bm-panggil" href="{akun_ortu_pages.RUTE_KUNCI}">{COPY_PANGGIL}</a>' if mode_anak
             else _panduan(tersedia, pratinjau))
-    return f'<section class="bm-bahan">{ringkasan}{ekor}</section>'
+    kaki = f'<p class="bm-ket">{_e(tka_soal.BUKAN_PENYELENGGARA)}</p>'
+    return f'<section class="bm-bahan">{ringkasan}{ekor}{kaki}</section>'
 
 
 def _peta_ringkasan(tersedia: frozenset) -> str:
@@ -171,6 +207,6 @@ def halaman(peran: str, tersedia: frozenset, pratinjau: bool, *, anak: Sequence 
     boleh = tawaran is not None and peran == auth.PERAN_ORANG_TUA
     return _dokumen(
         f'<main class="tka-halaman bm-halaman" data-ringkasan="{_e(_peta_ringkasan(tersedia))}"{simpanan}>'
-        + _kepala(peran, anak, kembali) + _kartu(peran, anak)
+        + _kepala(peran, anak, kembali) + _kartu(peran, anak) + _pintu_bindo(peran, anak)
         + (tka_tawaran_pages.bagian(tawaran, nama) if boleh else "")
         + _bahan(tersedia, pratinjau, mode_anak) + "</main>")

@@ -1,16 +1,16 @@
 """Langkah singkat Tryout TKA 1; ditulis tangan dari pembahasan tka_data_1, dihitung ulang, diperiksa test_tka_langkah."""
-SIDIK = "687fb4029509"
+SIDIK = "5df45544aa5b"
 LANGKAH = {
     1: (("Bagian yang diarsir", "2/6"), ("Atas dan bawah dibagi 2", "2/6 = 1/3")),
-    2: ("Q: 2/4 = 1/2, sama dengan P", "4/6 = 2/3, 2/4 = 1/2", "R: 4/6 = 2/3"),
+    2: ("Q: 2/4 = 1/2, sama dengan P", "R: 4/6 = 2/3", "4/6 = 2/3, 2/4 = 1/2"),
     3: (("Samakan penyebut jadi 24", "15/24, 16/24, 18/24"), ("Urutkan dari yang terkecil", "5/8, 2/3, 3/4")),
     4: (
         ("Ubah penyebut jadi 100", "7/20 = 35/100"),
         ("Bentuk desimalnya", "35/100 = 0,35"),
         ("Bentuk persennya", "35/100 = 35%"),
     ),
-    5: (("Pensil di 8 kotak", "8 × 24 = 192"), ("Ditambah 36, lalu disimpan 12", "192 + 36 − 12 = 216"),
-        ("Dibagi 6 kelompok", "216 ÷ 6 = 36")),
+    5: (("Pensil di 8 kotak", "8 × 24 = 192"), ("Ditambah 30, lalu disimpan 12", "192 + 30 − 12 = 210"),
+        ("Dibagi 6 kelompok", "210 ÷ 6 = 35")),
     6: (
         ("Stiker yang masuk amplop", "168 − 24 = 144"),
         ("Isi tiap amplop", "144 ÷ 8 = 18"),
@@ -21,11 +21,11 @@ LANGKAH = {
         ("Air setelah ditambah", "9/12 + 2/12 = 11/12"),
         ("Dikurangi yang dituang", "11/12 − 4/12 = 7/12 liter"),
     ),
-    8: ("2/4 + 1/4 = 3/4", "5/6 − 1/6 = 4/6 = 2/3", "7/8 − 1/8 = 6/8 = 3/4", "4/12 + 6/12 = 10/12"),
+    8: ("5/8 − 4/8 = 1/8", "2/4 + 1/4 = 3/4", "4/12 + 6/12 = 10/12", "7/8 − 1/8 = 6/8 = 3/4"),
     9: (("Panjang tali setelah disambung", "4 × 3/8 = 12/8 meter"), ("Dipotong jadi 3 bagian", "12/8 ÷ 3 = 4/8 = 1/2 meter")),
     10: (("Klub gambar, tiap 6 hari", "6, 12, 18, 24"), ("Klub musik, tiap 8 hari", "8, 16, 24"),
          ("Angka pertama yang sama", "24")),
-    11: ("18 ÷ 6 = 3, 24 ÷ 6 = 4", "36 ÷ 24 = 1 sisa 12", "18 × 4 = 72, 24 × 3 = 72",
+    11: ("36 ÷ 24 = 1 sisa 12", "18 ÷ 6 = 3, 24 ÷ 6 = 4", "18 × 4 = 72, 24 × 3 = 72",
          "Faktor sama terbesar: 6, bukan 12"),
     12: ("Segitiga punya 3 titik sudut", "Persegi panjang: sisinya tidak sama", "Segi lima punya 5 sisi"),
     13: (("Dilihat dari atas", "Depan 2, belakang 3 persegi"),),
@@ -35,7 +35,7 @@ LANGKAH = {
     17: (("Satu lapis", "4 × 5 = 20 kubus"), ("Tiga lapis", "3 × 20 = 60 kubus")),
     18: (("Ubah liter ke mililiter", "2 L = 2.000 mL"), ("Kurangi yang dituang", "2.000 − 750 = 1.250 mL")),
     19: ("2 × 500 = 1.000 g", "500 + 2 × 250 = 1.000 g", "3 × 250 + 2 × 100 = 950 g", "500 + 250 + 2 × 100 = 950 g"),
-    20: (("Tepung yang masih kurang", "1.000 − 650 = 350 g"), ("Ubah gram ke miligram", "350 × 1.000 = 350.000 mg")),
+    20: (("Bubuk yang masih kurang", "1.000 − 650 = 350 g"), ("Ubah gram ke miligram", "350 × 1.000 = 350.000 mg")),
     21: (("Lama seluruh kegiatan", "35 + 10 + 25 = 70 menit"), ("Tambahkan ke jam mulai", "14.45 + 70 menit = 15.55")),
     22: ("24 + 8 = 32", "14 + 3 = 17", "120 + 15 = 135"),
     23: (("Ubah menit ke jam", "30 menit = 1/2 jam"), ("Jarak dalam 1 jam", "2 × 9 = 18 km per jam")),
@@ -43,13 +43,13 @@ LANGKAH = {
     25: (
         "P: 4 × 6 = 24 cm, Q: 2 × (8 + 4) = 24 cm",
         "P: 6 × 6 = 36 cm², Q: 8 × 4 = 32 cm²",
-        "36 − 32 = 4 cm²",
         "Keliling keduanya 24 cm",
+        "36 − 32 = 4 cm²",
     ),
     26: (("Volume kubus", "4 × 4 × 4 = 64 cm³"), ("Volume balok", "8 × 4 × 3 = 96 cm³"),
          ("Jumlahkan keduanya", "64 + 96 = 160 cm³")),
     27: (("Sudut lurus AOC", "180°"), ("Kurangi sudut AOB", "180° − 65° = 115°")),
-    28: ("Sendok makan wajar sekitar 18 cm", "Tinggi pintu sekitar 2 m", "Ember biasa muat sekitar 10 liter"),
+    28: ("Sendok makan wajar sekitar 18 cm", "Tinggi pintu sekitar 2 m", "Ember sedang muat sekitar 10 liter"),
     29: (("Gambar Selasa dan Rabu", "4 + 3 = 7 gambar"), ("Tiap gambar 4 buku", "7 × 4 = 28 buku")),
-    30: ("18 + 24 = 42, 60 − 42 = 18", "24 − 21 = 3, Rabu lebih sedikit", "18 + 24 + 21 = 63, 63 − 60 = 3"),
+    30: ("24 − 21 = 3, Rabu lebih sedikit", "18 + 24 = 42, 60 − 42 = 18", "18 + 24 + 21 = 63, 63 − 60 = 3"),
 }

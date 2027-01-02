@@ -164,7 +164,8 @@ const picu = jenis => (dunia.pendengar[jenis] || []).forEach(f => f({type: jenis
 const maju = ms => { dunia.waktu += ms; dunia.detak.forEach(f => f()); };
 async function fetch(alamat, opsi) {
   dunia.permintaan = dunia.permintaan.concat([{alamat: alamat, opsi: Object.keys(opsi)}]);
-  return {redirected: false, ok: true, headers: {get: () => 'application/json'},
+  const status = dunia.statusKunci || 200;
+  return {redirected: false, ok: status === 200, status: status, headers: {get: () => 'application/json'},
     json: async () => JSON.parse(JSON.stringify(KUNCI))};
 }
 

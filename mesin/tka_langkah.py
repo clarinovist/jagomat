@@ -24,7 +24,7 @@ def _teks_sah(nilai) -> bool:
     return isinstance(nilai, str) and bool(nilai.strip())
 
 
-def _pasangan_sah(nilai) -> bool:
+def pasangan_sah(nilai) -> bool:
     return isinstance(nilai, tuple) and len(nilai) == 2 and all(_teks_sah(n) for n in nilai)
 
 
@@ -33,7 +33,7 @@ def cocok(soal, isi) -> bool:
     if not isinstance(isi, tuple):
         return False
     if soal.bentuk == "pg":
-        return 1 <= len(isi) <= LANGKAH_MAKS and all(_pasangan_sah(p) for p in isi)
+        return 1 <= len(isi) <= LANGKAH_MAKS and all(pasangan_sah(p) for p in isi)
     return len(isi) == len(soal.opsi) and all(_teks_sah(t) for t in isi)
 
 

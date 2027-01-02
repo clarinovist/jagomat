@@ -84,7 +84,7 @@ return {layar: layarAktif(), benar: teks($('tka-benar')), sisa: teks($('tka-juml
                    _simpanan(meleset=(1, 2), kosong=(3,), khusus={21: [1, None, None]}))
     assert hasil["layar"] == ["hasil"] and hasil["benar"] == "26" and hasil["judul"] == "Hasil tryout 1"
     assert hasil["sisa"] == "1 soal belum dijawab. 1 soal belum lengkap."
-    assert hasil["permintaan"] == [{"alamat": "/tka/kunci/1?ulang=1", "opsi": ["cache", "credentials", "signal"]}]
+    assert hasil["permintaan"] == [{"alamat": "/tka/kunci/1?s=0123456789ab&ulang=1", "opsi": ["cache", "credentials", "signal"]}]
 
 
 def test_urutan_layar_hasil_dengan_ajakan_tepat_di_bawah_grafik(tmp_path):
@@ -126,8 +126,9 @@ return {label: $('tka-saran-label').hidden, kelompok: teks($('tka-saran-judul'))
 def test_kotak_saran_dan_grafik_menyebut_soal_kosong(tmp_path):
     hasil = _jalan(tmp_path, _SARAN, _simpanan(meleset=(12, 13, 14, 15), kosong=tuple(range(1, 10)),
                                               khusus={21: [1, None, None]}))
-    assert hasil["label"] is False and hasil["kelompok"] == GEOMETRI and hasil["utama"] is False
-    assert 1 <= len(hasil["materi"]) <= 3 and all(m.startswith("Materi ") for m in hasil["materi"])
+    # judul = materi nomor 1; batang yang diwarnai = kelompok materi itu
+    assert hasil["label"] is False and hasil["kelompok"] == "Materi 5" and hasil["utama"] is False
+    assert 1 <= len(hasil["materi"]) <= 5 and hasil["materi"][0].startswith("Materi 5")
     assert hasil["pesan"] == ""
     assert hasil["angka"] == ["2 dari 11, 9 belum dijawab", "12 dari 17, 1 belum lengkap", "2 dari 2"]
     assert hasil["koral"] == ["", "tka-t-disarankan", ""] and hasil["lebar"][2] == "100%"
@@ -294,3 +295,13 @@ def test_tiga_puluh_kartu_data_asli_terbuka(tmp_path, nomor):
 return semua('button', $('tka-bahas-kisi')).map((_, i) => { klik(nomor(i + 1)); return teks($('tka-bahas')); });""",
                      simpanan=simpanan, kunci=tka_soal.kunci(nomor))
     assert len(hasil) == 30 and all(t.startswith("Soal %d" % n) for n, t in enumerate(hasil, 1))
+
+
+@pytest.mark.parametrize("panjang,ditumpuk", ((24, False), (25, True)))
+def test_kotak_pembanding_ditumpuk_bila_jawaban_panjang(tmp_path, panjang, ditumpuk):
+    butir = [{**s, "opsi": ["x" * panjang] + s["opsi"][1:]} if s["no"] == 1 else s for s in BUTIR]
+    isi = P.halaman(1, butir, sidik=SIDIK, sumber="langsung", contoh=False, punya_akun=False)
+    hasil = jalankan(tmp_path, isi, SKRIP_TRYOUT, BUKA + """
+klik(nomor(1));
+return semua('.tka-t-banding', $('tka-bahas'))[0].className;""", simpanan=_simpanan(meleset=(1,)), kunci=_kunci())
+    assert ("tka-t-tumpuk" in hasil) is ditumpuk

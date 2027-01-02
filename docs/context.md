@@ -78,6 +78,19 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Pintu dari halaman publik (menu dan pita beranda) ada di `tka_pintu`, kosong selama `terbuka()` False. Tata letak layar lebar
   (mulai 60rem) ada di bagian `_LEBAR` tiap modul gaya; lebar isi halaman depan dan bahan diatur `--tka-lebar`.
   Hitungan `tka*` memperluas CHECK `kunjungan.halaman` dengan mekanisme `_perluas_sumber`.
+- Tryout TKA, tambahan 2 Jan 2027. Keterangan pilihan salah ada di `tka_keliru_<n>.py` (dimuat `tka_keliru`, terikat `SIDIK` seperti
+  langkah) dan hanya dikirim lewat GET kunci. Perkiraan nilai: `tka_perkiraan` (beta-binomial, rata-rata awal = rata-rata nasional
+  2026) dihitung server sebagai tabel, dipilih skrip di HP; `scripts/tka_uji_perkiraan.py` mengunci perkiraan dan membandingkannya
+  dengan nilai asli. `tka_mapel.Mapel` memuat semua beda antar mata ujian (jalur, awalan simpanan, bagian, rata-rata), jadi rute, halaman,
+  dan skripnya satu. Bahasa Indonesia: `tka_bindo_soal` (model, `periksa`, `terbuka()` = env `TKA_BINDO=1` DAN ketiga paket sah) dan
+  `tka_bindo_data_<n>.py` (soal aslinya ditahan di branch lokal `tka-bindo-soal` karena repo ini publik; tanpa berkas itu tertutup);
+  kunci, bahas, bukti, pengecoh, dan rujukan tidak pernah masuk HTML.
+  GET kunci wajib membawa `s=<sidik>` dari halaman; beda atau kosong = 409, supaya halaman lama yang masih terbuka saat rilis
+  tidak dinilai dengan kunci soal baru. Nilai tryout lain di HP tidak digabung bila walinya punya lebih dari satu anak.
+  Pembuat soal Matematika ("cetakan"): `tka_cetak` dan `tka_cetak_*` mengambil angka, menghitung jawaban dengan dua cara, lalu
+  membuang angka yang membuat cara salah menghasilkan jawaban benar atau dua pilihan bernilai sama. `tka_periksa_isi.periksa`
+  menilai soal dari isinya saja dan tidak mengimpor cetakan. Keduanya alat kerja, tidak diimpor rute mana pun.
+  `scripts/tka_lembar_guru.py` membuat lembar periksa guru. Riwayat soal yang diubah: `docs/tka-perubahan-soal.md`.
 - `panel_session.py` membatasi kuki khusus ke jalur admin atau guru. Layanan bersama lewat `/<peran>/ruang/…` dipetakan ke router asli dengan validasi peran, tanpa fallback ke sesi umum. Pintu umum tetap memakai `osn_sesi`.
 - Transfer Peta mandiri memakai `OSN_TRANSFER_PRODUKSI=1` dari konfigurasi server, skema pesanan dan transfer yang sah, sakelar dan rekening. Merchant internal `transfer_manual` tidak memberi akses Midtrans. Jalur produksi Midtrans lama tetap didukung.
 

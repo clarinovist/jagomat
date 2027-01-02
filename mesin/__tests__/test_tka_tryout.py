@@ -10,6 +10,7 @@ import pytest
 
 import design_tokens as T
 import pantauan_asal
+import tka_mapel
 import tka_tryout_pages as P
 import web
 from tka_tryout_browser import SKRIP_TRYOUT
@@ -41,7 +42,7 @@ def test_kunci_dan_pembahasan_tidak_pernah_tertanam():
     isi = _isi(butir)
     data = json.loads(_POLA_DATA.search(isi).group(1))
     assert b"RAHASIA-PEMBAHASAN" not in isi
-    assert all(set(b) == set(P.KOLOM_PUBLIK) for b in data["butir"])
+    assert all(set(b) == set(tka_mapel.MATEMATIKA.kolom_publik) for b in data["butir"])
     assert "kunci" in butir[0]  # argumen tidak diubah
 
 
@@ -61,7 +62,7 @@ def test_data_memuat_kelompok_berurutan():
 
 
 @pytest.mark.parametrize("sumber,alamat", (
-    ("langsung", "/tka/kunci/2"), ("iklan", "/tka/kunci/2?dari=iklan"),
+    ("langsung", "/tka/kunci/2?s=0123456789ab"), ("iklan", "/tka/kunci/2?s=0123456789ab&amp;dari=iklan"),
 ))
 def test_alamat_kunci_membawa_sumber(sumber, alamat):
     assert f'data-kunci="{alamat}"' in _markup(_isi(nomor=2, sumber=sumber))
@@ -89,10 +90,15 @@ def test_pembuka_tiga_bagian():
     assert pembuka.count('class="tka-t-jj"') == 3
 
 
-def test_pembagian_soal_sama_di_server_dan_skrip():
-    assert "const UKURAN_BAGIAN = %d;" % P.SOAL_PER_BAGIAN in SKRIP_TRYOUT
-    assert "const JUMLAH_BAGIAN = %d;" % P.JUMLAH_BAGIAN in SKRIP_TRYOUT
-    assert P.SOAL_PER_BAGIAN * P.JUMLAH_BAGIAN == 30
+def test_pembagian_soal_dibawa_server_ke_skrip():
+    assert json.loads(_POLA_DATA.search(_isi()).group(1))["bagian"] == [10, 10, 10]
+    assert all(sum(mapel.bagian) == 30 for mapel in (tka_mapel.MATEMATIKA, tka_mapel.BAHASA_INDONESIA))
+    assert "data.bagian" in SKRIP_TRYOUT
+
+
+def test_kepala_tryout_cukup_nama_mapel():
+    assert "<small>Matematika</small>" in _markup(_isi())
+    assert "menyusul" not in _markup(_isi())
 
 
 def test_pita_contoh_hanya_saat_contoh():
@@ -109,9 +115,10 @@ def test_ajakan_daftar_untuk_yang_belum_punya_akun():
 
 def test_urutan_layar_hasil_di_markup():
     hasil = _markup(_isi()).split('data-layar="hasil"', 1)[1]
-    urutan = ("maskot-memeriksa", 'id="tka-benar"', "Hasil tryout 1", "Mulai dari sini", "Terutama:",
+    urutan = ("maskot-memeriksa", 'id="tka-benar"', "Hasil tryout 1", "Mulai dari sini",
+              "Urutan topik yang paling menaikkan nilai:",
               'id="tka-kelompok"', "Simpan bahan TKA-nya", "Daftar gratis", 'id="tka-bahas-judul"',
-              'id="tka-bahas-kisi"', 'class="tka-t-legenda"', 'id="tka-bahas"', P.COPY_HATI, "Ulangi dari awal")
+              'id="tka-bahas-kisi"', 'class="tka-t-legenda"', 'id="tka-bahas"', tka_mapel.MATEMATIKA.hati, "Ulangi dari awal")
     letak = [hasil.index(potongan) for potongan in urutan]
     assert letak == sorted(letak)
     for label in ("Tepat", "Belum tepat", "Belum dijawab", "Belum lengkap"):

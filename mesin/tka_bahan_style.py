@@ -15,11 +15,11 @@ GAYA_BAHAN = f"""
 .bm-jalur form{{margin:0}}
 .bm-jalur{{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:92px}}
 .bm-jalur::before{{content:"";position:absolute;left:16%;right:16%;top:39px;border-top:6px dotted {T.TEKS_JUDUL};opacity:.35}}
-.tka-halaman .bm-batu{{position:relative;display:grid;width:100%;margin:0;text-decoration:none;justify-items:center;gap:8px;border:0;background:none;padding:0;color:{T.TEKS_JUDUL};font:700 15px/1.3 {T.FONT_BODY}}}
-.bm-batu b{{display:grid;place-items:center;text-align:center;width:84px;height:84px;border-radius:50%;background:{T.LATAR_KARTU};box-shadow:0 6px 0 {T.PG_AMBER_TEPI};font:800 26px/1 {T.FONT_HEADLINE}}}
+.tka-halaman .bm-batu{{position:relative;display:grid;width:100%;margin:0;text-decoration:none;justify-items:center;gap:8px;border:0;background:none;padding:0;color:{T.TEKS_JUDUL};font:700 {T.TKA_UKURAN_RINCI}/1.3 {T.FONT_BODY}}}
+.bm-batu b{{display:grid;place-items:center;text-align:center;width:84px;height:84px;border-radius:50%;background:{T.LATAR_KARTU};box-shadow:0 6px 0 {T.PG_AMBER_TEPI};font:800 {T.TKA_UKURAN_JUDUL_BAGIAN}/1 {T.FONT_HEADLINE}}}
 .bm-batu b small{{display:block;font:600 13px/1.2 {T.FONT_BODY}}}
 .bm-batu.bm-selesai b{{background:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH};box-shadow:0 6px 0 {T.AKSEN_TEAL_HOVER}}}
-.bm-batu.bm-kini b{{background:{T.AKSEN_KORAL_TUA};color:{T.TEKS_PUTIH};box-shadow:0 6px 0 {T.TKA_TOMBOL_TEPI_KORAL};font-size:19px;animation:bm-denyut 1.8s ease-in-out infinite}}
+.bm-batu.bm-kini b{{background:{T.AKSEN_KORAL_TUA};color:{T.TEKS_PUTIH};box-shadow:0 6px 0 {T.TKA_TOMBOL_TEPI_KORAL};font-size:{T.TKA_UKURAN_SUBJUDUL};animation:bm-denyut 1.8s ease-in-out infinite}}
 .tka-halaman .bm-batu img{{position:absolute;bottom:100px;width:92px;animation:bm-lompat 1.8s ease-in-out infinite}}
 .bm-naik{{margin:-64px {_SISI} 0;position:relative}}
 .bm-kartu{{background:{T.LATAR_KARTU};border-radius:26px;padding:20px 18px;box-shadow:0 10px 30px {T.LAPORAN_SIMBOL_TEAL}}}
@@ -35,7 +35,7 @@ GAYA_BAHAN = f"""
 
 .bm-temani{{margin-top:44px;background:{T.AKSEN_TEAL_TUA};color:{T.TEKS_PUTIH};padding:40px {_SISI} 46px}}
 .bm-geser{{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;padding:5px;border-radius:20px;background:{T.AKSEN_TEAL_HOVER}}}
-.bm-geser button{{min-height:64px;border:0;border-radius:16px;background:none;color:{T.TEKS_PUTIH};font:700 17px/1.25 {T.FONT_BODY}}}
+.bm-geser button{{min-height:64px;border:0;border-radius:16px;background:none;color:{T.TEKS_PUTIH};font:700 {T.TKA_UKURAN_ANTAR}/1.25 {T.FONT_BODY}}}
 .bm-geser small{{display:block;font-size:14px;font-weight:600}}
 .bm-geser button[aria-pressed=true]{{background:{T.AKSEN_MURID_AMBER};color:{T.TEKS_JUDUL}}}
 .bm-geser button:focus-visible,.bm-minggu button:focus-visible{{outline-color:{T.TEKS_PUTIH}}}
@@ -64,7 +64,7 @@ GAYA_BAHAN = f"""
 .bm-catat small{{font-size:13px;font-weight:700}}
 .tka-halaman .bm-catat img{{position:absolute;right:4px;bottom:0;width:86px}}
 .bm-tiket{{position:relative;margin-top:20px;border-radius:24px;background:{T.LATAR_KARTU};color:{T.TEKS_JUDUL};padding:20px 18px 14px;text-align:center}}
-.bm-tiket>b{{display:block;font:800 44px/1 {T.FONT_HEADLINE};letter-spacing:-.03em}}
+.bm-tiket>b{{display:block;font:800 {T.TKA_UKURAN_ANGKA_TIKET}/1 {T.FONT_HEADLINE};letter-spacing:-.03em}}
 .tka-halaman .bm-tiket>p{{margin-top:6px;color:{T.TEKS_JUDUL};font-weight:600}}
 .bm-tiket .tka-tombol{{margin-top:16px}}
 .tka-halaman .bm-tiket>p.bm-pil{{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:20px;background:{T.ANAK_BAIK_LATAR};color:{T.ANAK_BAIK_TEKS}}}

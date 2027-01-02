@@ -18,6 +18,7 @@ from typing import Iterator, Optional
 
 import tka_bahan
 import tka_gambar
+import tka_keliru
 import tka_langkah
 
 _log = logging.getLogger(__name__)
@@ -27,6 +28,11 @@ JUMLAH_SOAL = 30
 MENIT = 75
 NOMOR_TRYOUT = (1, 2, 3)
 ENV_PRATINJAU = "TKA_PRATINJAU"
+# Merek dan kalimat tetap yang dipakai semua halaman TKA.
+NAMA_TRYOUT = "Tryout TKA Jagomat"
+CATATAN_MAPEL = "Matematika · Bahasa Indonesia menyusul"
+KALIMAT_JUAL = "Jagonya Matematika, lengkap untuk TKA."
+BUKAN_PENYELENGGARA = "Jagomat bukan penyelenggara TKA dan tidak berafiliasi dengan Kemendikdasmen."
 KELOMPOK = ("Bilangan", "Geometri dan pengukuran", "Data")
 BENTUK = ("pg", "banyak", "bs")
 # bentuk -> (jumlah opsi, jumlah kunci yang sah). "bs": kunci = pernyataan BENAR, boleh tidak ada atau semua.
@@ -218,14 +224,17 @@ def _kunci_sumber(nomor: int) -> dict:
 
 
 def kunci(nomor: int) -> dict:
-    """Kunci, pembahasan sumber, dan langkah singkat, urut nomor. `bahas` tetap ada untuk halaman versi lama yang masih
-    terbuka di HP anak dan untuk soal yang belum punya langkah."""
-    return {**_kunci_sumber(nomor), "langkah": tka_langkah.untuk(nomor, tryout(nomor), sidik(nomor))}
+    """Kunci, pembahasan sumber, langkah singkat, dan keterangan pilihan salah, urut nomor. `bahas` tetap ada untuk
+    halaman versi lama yang masih terbuka di HP anak dan untuk soal yang belum punya langkah."""
+    soal, sidik_soal = tryout(nomor), sidik(nomor)
+    return {**_kunci_sumber(nomor), "langkah": tka_langkah.untuk(nomor, soal, sidik_soal),
+            "keliru": tka_keliru.untuk(nomor, soal, sidik_soal)}
 
 
 def sidik(nomor: int) -> str:
     """Sidik isi tryout, supaya jawaban tersimpan tidak menempel ke soal yang sudah direvisi.
 
-    Langkah singkat tidak ikut: mengubah cara menjelaskan tidak boleh menghapus jawaban anak yang sedang mengerjakan."""
+    Langkah singkat dan keterangan pilihan salah tidak ikut: mengubah cara menjelaskan tidak boleh menghapus jawaban
+    anak yang sedang mengerjakan."""
     isi = json.dumps([publik(nomor), _kunci_sumber(nomor)], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(isi.encode("utf-8")).hexdigest()[:PANJANG_SIDIK]

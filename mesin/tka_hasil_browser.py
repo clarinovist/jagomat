@@ -1,15 +1,20 @@
-"""Bagian JS layar hasil dan pembahasan Tryout TKA: saran, grafik, kisi nomor, dan satu kartu pembahasan.
+"""Bagian JS layar hasil dan pembahasan Tryout TKA: perkiraan nilai, urutan topik, grafik, kisi nomor, dan satu kartu
+pembahasan.
 
 Digabung ke `SKRIP_TRYOUT` sebagai teks statis (hash CSP dihitung dari isi `<script>` di respons), jadi memakai
 keadaan dan pembantu DOM milik skrip itu (`butir`, `keadaan`, `kunci`, `el`, `buat`, `isi`, `ganti`). Semua teks lewat
 `textContent`; `innerHTML` hanya untuk SVG tepercaya dari `tka_gambar`.
 
-Cara menjelaskan diambil dari `kunci.langkah`; bila soalnya belum punya langkah, kembali ke teks `kunci.bahas`.
+Cara menjelaskan diambil dari `kunci.langkah`; bila soalnya belum punya langkah, kembali ke teks `kunci.bahas`. Blok
+"Yang keliru" dari `kunci.keliru`, hanya untuk pilihan salah yang dipilih anak. Tabel perkiraan (`data.perkiraan`) bukan
+kunci; ringkasan tryout lain dibaca dari `localStorage` (`data.lain`) dan tidak dikirim ke mana pun.
 """
 from __future__ import annotations
 
 FUNGSI_HASIL = """
   const KETERANGAN_NOMOR = {benar: 'tepat', keliru: 'belum tepat', kosong: 'belum dijawab', separuh: 'belum lengkap'};
+  const KOSONG_MAKS = 3; /* lebih dari ini: rentang perkiraan tidak ditampilkan */
+  const BANDING_MAKS = 24; /* jawaban lebih panjang dari ini: kotak pembanding ditumpuk */
   let terbuka = null;
 
   /* ---- susunan langkah ---- */
@@ -62,19 +67,61 @@ FUNGSI_HASIL = """
 
   function pesanTanpaSaran(status) {
     const kosongnya = status.filter(s => s === 'kosong').length;
-    if (!kosongnya) return 'Semua benar. Coba ceritakan caramu menghitung ke Ayah atau Bunda.';
+    if (!kosongnya) return data.semuaTepat;
     if (kosongnya === status.length) return 'Belum ada soal yang selesai dijawab, jadi belum ada materi yang bisa disarankan.';
     return 'Semua yang selesai kamu jawab sudah benar. Soal sisanya bisa dicoba lagi.';
   }
 
-  /* Mengembalikan nama kelompok yang disarankan (untuk warna batang), atau null. */
+  function barisTopik(t) {
+    const ket = t.jumlah + ' soal, sekitar ' + poinSoal(t.jumlah, butir.length) + ' poin';
+    return isi(buat('li'), [buat('span', '', t.materi), buat('small', '', ket)]);
+  }
+
+  /* Mengembalikan kelompok materi nomor 1 (untuk warna batang), atau null. */
   function tampilSaran(status) {
-    const saran = saranMateri(butir, status, data.kelompok);
-    ['tka-saran-label', 'tka-saran-judul', 'tka-saran-utama'].forEach(id => { el(id).hidden = !saran; });
-    el('tka-saran-judul').textContent = saran ? saran.kelompok : '';
-    ganti(el('tka-saran'), saran ? saran.materi.map(m => buat('li', '', m.materi)) : []);
-    el('tka-saran-pesan').textContent = saran ? '' : pesanTanpaSaran(status);
-    return saran ? saran.kelompok : null;
+    const topik = urutanTopik(butir, status, data.materi).slice(0, TOPIK_DISEBUT);
+    ['tka-saran-label', 'tka-saran-judul', 'tka-saran-utama', 'tka-saran']
+      .forEach(id => { el(id).hidden = !topik.length; });
+    el('tka-saran-judul').textContent = topik.length ? topik[0].materi : '';
+    ganti(el('tka-saran'), topik.map(barisTopik));
+    el('tka-saran-pesan').textContent = topik.length ? '' : pesanTanpaSaran(status);
+    return topik.length ? topik[0].kelompok : null;
+  }
+
+  /* ---- perkiraan nilai ---- */
+  function barisRingkasSah(b) {
+    return Array.isArray(b) && b.length === 4 && typeof b[0] === 'string'
+      && b.slice(1).every(n => Number.isInteger(n) && n >= 0) && b[1] + b[2] <= b[3];
+  }
+
+  /* Jumlah benar tryout lain dari ringkasan di HP; null bila tidak ada, rusak, atau terlalu banyak kosong. */
+  function benarTryoutLain(nama) {
+    try {
+      const d = JSON.parse(window.localStorage.getItem(nama));
+      if (!d || !Array.isArray(d.kelompok) || !d.kelompok.every(barisRingkasSah)) return null;
+      const jumlah = kolom => d.kelompok.reduce((n, b) => n + b[kolom], 0);
+      if (jumlah(3) !== butir.length) return null;
+      const kosongnya = d.kosong === undefined ? jumlah(3) - jumlah(1) - jumlah(2) : d.kosong;
+      return Number.isInteger(kosongnya) && kosongnya >= 0 && kosongnya <= KOSONG_MAKS ? jumlah(1) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function tampilPerkiraan(status) {
+    const benar = status.filter(s => s === 'benar').length;
+    const lengkap = status.filter(s => s === 'kosong').length <= KOSONG_MAKS;
+    const lain = lengkap ? (data.lain || []).map(benarTryoutLain).filter(n => n !== null) : [];
+    const tryout = 1 + lain.length;
+    const total = lain.reduce((n, x) => n + x, benar);
+    const baris = lengkap && data.perkiraan ? data.perkiraan[tryout][total] : null;
+    el('tka-kira').hidden = lengkap && !baris;
+    el('tka-kira-rentang').textContent = baris ? baris[0] + ' sampai ' + baris[2] : '';
+    el('tka-kira-ket').textContent = lengkap
+      ? 'Perkiraan dari ' + tryout + ' tryout (' + tryout * butir.length + ' soal). Nilai ujian bisa berbeda.'
+      : 'Perkiraan nilai muncul kalau soal kosong paling banyak ' + KOSONG_MAKS + '.';
+    el('tka-isi-kosong').hidden = lengkap;
+    el('tka-kira-mentah').textContent = 'Nilai tryout ini ' + Math.round(benar / butir.length * 100);
   }
 
   /* ---- kisi nomor ---- */
@@ -131,14 +178,16 @@ FUNGSI_HASIL = """
       return isi(buat('div', 'tka-t-banding tka-t-satu'),
         [kotakJawaban('tka-t-yang-tepat', 'Jawabanmu tepat', tepat)]);
     }
-    return isi(buat('div', 'tka-t-banding'), [
-      kotakJawaban('tka-t-jawabanmu', 'Jawabanmu', teksJawaban(i, keadaan.jawab[i])),
+    const anak = teksJawaban(i, keadaan.jawab[i]);
+    const panjang = Math.max(anak.length, tepat.length) > BANDING_MAKS;
+    return isi(buat('div', panjang ? 'tka-t-banding tka-t-tumpuk' : 'tka-t-banding'), [
+      kotakJawaban('tka-t-jawabanmu', 'Jawabanmu', anak),
       kotakJawaban('tka-t-yang-tepat', 'Yang tepat', tepat)
     ]);
   }
 
   function caranya(i, langkah) {
-    const judul = buat('h5', '', 'Caranya');
+    const judul = buat('h5', '', data.judulBahas);
     if (!langkah) return [judul, buat('p', 'tka-t-langkah', kunci.bahas[i])];
     return [judul, isi(buat('ol', 'tka-t-cara'),
       langkah.map(p => isi(buat('li'), [buat('span', '', p[0]), buat('b', '', p[1])])))];
@@ -166,11 +215,36 @@ FUNGSI_HASIL = """
     return isi(buat('li'), [teks, buat('em', benar ? 'tka-t-benar' : 'tka-t-keliru', benar ? 'Benar' : 'Salah')]);
   }
 
+  /* ---- yang keliru ---- */
+  /* Pilihan salah yang benar-benar dipilih anak: yang dipilih/dicentang, atau pernyataan salah yang ditandai Benar. */
+  function salahDipilih(i) {
+    const j = keadaan.jawab[i];
+    if (j === null) return [];
+    const k = kunci.kunci[i];
+    const dipilih = butir[i].bentuk === 'bs' ? butir[i].opsi.map((_, n) => n).filter(n => j[n] === 1) : j.slice();
+    return dipilih.filter(n => k.indexOf(n) < 0).sort();
+  }
+
+  function barisKeliru(i, n) {
+    const daftar = Array.isArray(kunci.keliru) ? kunci.keliru[i] : null;
+    const teks = daftar ? daftar[n] : null;
+    if (!teksSemua(teks, 2)) return null;
+    const opsi = butir[i].bentuk === 'pg' ? null : buat('span', 'tka-t-keliru-opsi', butir[i].opsi[n]);
+    return isi(buat('li'), [opsi, buat('span', '', teks[0]), buat('b', '', teks[1])]);
+  }
+
+  /* null bila tidak ada yang bisa ditunjuk (termasuk server lama tanpa "keliru"). */
+  function blokKeliru(i) {
+    const baris = salahDipilih(i).map(n => barisKeliru(i, n)).filter(Boolean);
+    if (!baris.length) return null;
+    return isi(buat('div', 'tka-t-yang-keliru'), [buat('h5', '', 'Yang keliru'), isi(buat('ul'), baris)]);
+  }
+
   function isiJawaban(i, status) {
     const langkah = kunci.langkah ? kunci.langkah[i] : null;
-    if (butir[i].bentuk === 'pg') return [banding(i, status)].concat(caranya(i, langkah));
+    if (butir[i].bentuk === 'pg') return [banding(i, status), blokKeliru(i)].concat(caranya(i, langkah));
     const baris = isi(buat('ul', 'tka-t-cek'), butir[i].opsi.map((_, n) => barisCek(i, n, langkah)));
-    return langkah ? [baris] : [baris].concat(caranya(i, null));
+    return [blokKeliru(i), baris].concat(langkah ? [] : caranya(i, null));
   }
 
   function tombolLanjut(i) {
@@ -195,19 +269,20 @@ FUNGSI_HASIL = """
     const gambar = buat('div', 'tka-t-gambar');
     gambar.innerHTML = s.gambar; /* SVG statis tepercaya dari tka_gambar */
     return isi(buat('article', 'tka-t-bahas-kartu'), [isi(buat('div', 'tka-t-kepala'), [judul, tanda]),
-      buat('p', 'tka-t-redup', s.tanya), s.gambar ? gambar : null]
+      bacaanLipatan(i), buat('p', 'tka-t-redup', s.tanya), s.gambar ? gambar : null]
       .concat(isiJawaban(i, status), [tombolLanjut(i)]));
   }
 
   /* Ringkasan untuk halaman bahan (`tka_bahan_browser`), tetap di perangkat ini:
-     kelompok = [nama, tepat, keliru, jumlah soal]; saran = [kelompok, materi...] atau kosong. */
+     kelompok = [nama, tepat, keliru, jumlah soal]; saran = [kelompok, materi...] atau kosong;
+     kosong = soal yang belum dijawab atau belum lengkap. */
   function simpanRingkas(status) {
     const banyak = (nama, s) => butir.filter((b, i) => b.kelompok === nama && (!s || status[i] === s)).length;
-    const saran = saranMateri(butir, status, data.kelompok);
     const ringkas = {
       kelompok: data.kelompok.map(nama => [nama, banyak(nama, 'benar'), banyak(nama, 'keliru'), banyak(nama)])
         .filter(b => b[3]),
-      saran: saran ? [saran.kelompok].concat(saran.materi.map(m => m.materi)) : []
+      saran: saranRingkas(urutanTopik(butir, status, data.materi)),
+      kosong: status.filter(s => s === 'kosong').length
     };
     try {
       window.localStorage.setItem(akar.dataset.simpan + '_hasil', JSON.stringify(ringkas));
@@ -216,11 +291,18 @@ FUNGSI_HASIL = """
     }
   }
 
+  /* Pita sinyal situs (`offline_browser`) basi begitu hasil berhasil diambil. */
+  function sembunyikanPitaSinyal() {
+    const pita = document.getElementById('banner-offline-jagomat');
+    if (pita) pita.hidden = true;
+  }
+
   function tampilHasil() {
     const status = butir.map((_, i) => nilai(i));
     const meleset = status.filter(s => s !== 'benar').length;
     el('tka-benar').textContent = String(butir.length - meleset);
     el('tka-jumlah-kosong').textContent = kalimatSisa(belumDijawab(), belumLengkap());
+    tampilPerkiraan(status);
     const disarankan = tampilSaran(status);
     ganti(el('tka-kelompok'), data.kelompok.map(nama => batangKelompok(nama, status, disarankan)));
     el('tka-bahas-judul').textContent = meleset ? 'Lihat ' + meleset + ' soal yang belum tepat' : 'Lihat caranya';
@@ -229,6 +311,7 @@ FUNGSI_HASIL = """
     if (bisaSimpan) simpanRingkas(status);
     el('tka-ulangi-yakin').hidden = true;
     el('tka-ulangi').hidden = false;
+    sembunyikanPitaSinyal();
     tampilkan('hasil');
   }
 """

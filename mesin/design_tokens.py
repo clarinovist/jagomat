@@ -995,6 +995,11 @@ TKA_UKURAN_ANGKA = "56px"
 TKA_UKURAN_SOAL = "19px"            # soal kuis dan angka langkah di layar sempit
 TKA_UKURAN_HITUNG = "20px"          # hitungan di "Caranya", jawaban di kotak pembanding
 TKA_UKURAN_SKOR = "60px"
+TKA_UKURAN_JUDUL_CONTOH = "22px"
+TKA_UKURAN_JUDUL_BAGIAN = "26px"
+TKA_UKURAN_JUDUL_HP = "33px"
+TKA_UKURAN_JUDUL_LEBAR = "34px"     # judul bagian di layar lebar dan angka besar di kartu
+TKA_UKURAN_ANGKA_TIKET = "44px"
 # Tampilan baru (31 Des 2026): tombol timbul dan status jawaban.
 TKA_TOMBOL_TEPI_KORAL = "#8f2a1d"   # sisi bawah tombol AKSEN_KORAL_TUA; sisi tombol teal memakai AKSEN_TEAL_HOVER
 TKA_BENAR_TEPI = "#2f8a57"          # tepi pilihan yang tepat di atas ANAK_BAIK_LATAR

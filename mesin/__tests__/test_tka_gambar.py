@@ -140,7 +140,7 @@ def test_sinar(kunci, kecil, besar):
 def test_gelas():
     gelas = _akar("t3_17").findall("g[@class='gelas']")
     assert len(gelas) == 2
-    for wadah, volume in zip(gelas, (130, 180)):
+    for wadah, volume in zip(gelas, (130, 190)):
         skala = wadah.findall("line[@class='skala']")
         assert len(skala) == 26
         posisi = sorted([float(g.get("y1")) for g in skala], reverse=True)
@@ -154,7 +154,7 @@ def test_gelas():
         assert float(air.get("y1")) == float(air.get("y2")) == posisi[volume // 10]
         assert min(y for x, y in _titik(wadah.find("polygon"))) == posisi[volume // 10]
     batu = gelas[1].find("polygon[@class='batu']")
-    assert min(y for x, y in _titik(batu)) > posisi[18]
+    assert min(y for x, y in _titik(batu)) > posisi[19]
 
 
 def test_sisi_kubus():
@@ -165,4 +165,4 @@ def test_sisi_kubus():
     assert [kolom.count(x) for x in sorted(set(kolom))] == [2, 1, 3]
     kiri = _akar("t3_13").findall("polygon[@class='kiri']")
     tepi = [min(x for x, y in _titik(p)) for p in kiri]
-    assert tepi.count(min(tepi)) == 2
+    assert tepi.count(min(tepi)) == 3
