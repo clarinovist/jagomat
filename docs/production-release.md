@@ -125,6 +125,13 @@ Mematikan sakelar hanya menutup pendaftaran baru.
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 2 Jan 2027 08:43 WIB: 2d617190** (`2d6171908ae391a5971d00453bd730b146c41292`, digest `sha256:239d5222…a7e3`): rilis rutin menggantikan 5a66ca3a. Isi: perkiraan nilai berupa
+rentang, urutan topik, dan langkah yang keliru di hasil Tryout TKA Matematika; perbaikan soal (`docs/tka-perubahan-soal.md`, jawaban versi lama di HP
+tidak terpakai lagi); GET kunci wajib membawa sidik soal. Kontrak skema tetap. Izin push dan deploy Pemilik 2 Jan. CI push 53230623706 dan dispatch
+53230704505 hijau, recovery `sha256:3a364e75…a4e7`, backup online `20270102-084230`, `--terapkan` exit 0; container healthy, restart 0. Tes lokal terarah
+lolos; `/tka` dan tryout 1 dikerjakan sampai hasil di live (ukuran HP dan laptop). Tryout Bahasa Indonesia tertutup: `TKA_BINDO` tidak dipasang dan
+modul soalnya hanya ada di branch lokal `tka-bindo-soal`. Belum diuji di live: alur dengan akun (tryout 2 dan 3, bahan) dan HP sungguhan.
+
 **Live 1 Jan 2027 05:31 WIB: 5a66ca3a** (`5a66ca3a45647a5281480610d5190d0f2780260d`, digest `sha256:71bb4323…45a7`): rilis rutin menggantikan aab4b65a. Isi: pintu TKA dari
 beranda (menu dan pita) dan tampilan desktop untuk `/tka`, tryout, dan bahan TKA. Kontrak skema tetap. Izin push dan deploy Pemilik 1 Jan. CI push
 53048428603 dan dispatch 53048426953 hijau, recovery `sha256:3dac6e03…9dfe`, backup online `20270101-053038`, `--terapkan` exit 0; container healthy,
