@@ -130,8 +130,9 @@ rentang, urutan topik, dan langkah yang keliru di hasil Tryout TKA Matematika; p
 tidak terpakai lagi); GET kunci wajib membawa sidik soal. Kontrak skema tetap. Izin push dan deploy Pemilik 2 Jan. CI push 53230623706 dan dispatch
 53230704505 hijau, recovery `sha256:3a364e75…a4e7`, backup online `20270102-084230`, `--terapkan` exit 0; container healthy, restart 0. Tes lokal terarah
 lolos; `/tka` dan tryout 1 dikerjakan sampai hasil di live (ukuran HP dan laptop). Tryout Bahasa Indonesia tertutup: `TKA_BINDO` tidak dipasang dan
-modul soalnya hanya ada di branch lokal `tka-bindo-soal`. Sejak sekitar 08:45 WIB sesi SSH ke VPS macet saat dibuka (login berhasil, perintah tidak
-menjawab; penyebab belum diketahui, terakhir dicoba 09:09); situs publik tetap normal (48 pemeriksaan, 0 gagal). Belum diuji di live: alur dengan akun (tryout 2 dan 3, bahan) dan HP sungguhan.
+modul soalnya hanya ada di branch lokal `tka-bindo-soal`. Sekitar 08:45 sampai setidaknya 09:09 WIB SSH dari Mac macet
+sesudah login; pulih tanpa restart saat dicek 14:10. Jurnal server menunjukkan sesi tetap terbuka normal dan tidak ada peringatan sistem, jadi dugaan
+terkuat jalur jaringan, bukan rilis (penyebab pasti belum diketahui). Situs publik normal; 14:10 container healthy, restart 0, galat log 0. Belum diuji di live: alur dengan akun (tryout 2 dan 3, bahan) dan HP sungguhan.
 
 **Live 1 Jan 2027 05:31 WIB: 5a66ca3a** (`5a66ca3a45647a5281480610d5190d0f2780260d`, digest `sha256:71bb4323…45a7`): rilis rutin menggantikan aab4b65a. Isi: pintu TKA dari
 beranda (menu dan pita) dan tampilan desktop untuk `/tka`, tryout, dan bahan TKA. Kontrak skema tetap. Izin push dan deploy Pemilik 1 Jan. CI push
