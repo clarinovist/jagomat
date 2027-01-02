@@ -159,6 +159,8 @@ JUMLAH_RECOVERY = {
     "ea13bc8fca955f8f247183e97f1a34a5a098348b": 45657,
     # 46097 nodeid di Python 3.9, 24 Des 2026, koleksi 0 error (rilis akun orang tua live; kontrak 1b0ef828).
     "c18430fe9bbb6e74779f8ae4e5178b828dd20d53": 46097,
+    # 46118 nodeid di Python 3.9, 2 Jan 2027, koleksi 0 error (c18430fe + perbaikan nama login; kontrak 0895dd2c).
+    "cc7893a3689e1fce2138286b8438513593c6c02c": 46118,
 }
 
 
