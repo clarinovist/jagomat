@@ -1,6 +1,7 @@
 # Perubahan soal Tryout TKA (2 Januari 2027)
 
-**Soal-soal di bawah ini belum diperiksa guru sesudah diubah.** Mohon dikerjakan ulang tanpa melihat kunci, lalu cocokkan.
+**Soal-soal di bawah ini belum diperiksa guru manusia sesudah diubah.** Atas penunjukan Pemilik, tiga agen AI (Haiku) mengerjakan 53 soal tanpa
+kunci pada 2 Januari 2027: 53 cocok. Catatan terbuka: paket 1 nomor 28 pernyataan C ("ember cucian ukuran sedang" sekitar 10 liter) rancu.
 
 Aturan yang dipakai: tiap pilihan salah berasal dari satu kesalahan nyata anak, cara salah yang umum tidak boleh
 menghasilkan jawaban benar, dan tidak ada dua pilihan senilai. Keterangan per pilihan ada di `mesin/tka_keliru_<n>.py`.
