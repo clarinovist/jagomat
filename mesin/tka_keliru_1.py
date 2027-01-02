@@ -1,5 +1,5 @@
 """Salah langkah di balik pilihan keliru Tryout TKA 1. Ditulis tangan; lihat `tka_keliru`."""
-SIDIK = "5df45544aa5b"
+SIDIK = "61b0e903cfca"
 KELIRU = {
     1: {
         0: ("Diarsir dibandingkan dengan yang kosong", "2/(6 − 2) = 1/2"),

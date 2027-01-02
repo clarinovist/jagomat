@@ -14,7 +14,7 @@ HITUNGAN_MAKS = 30
 PERNYATAAN_MAKS = 44
 KATA_KETERANGAN_MAKS = 5
 # Sidik soal sesudah perbaikan tangan 2 Jan 2027 (docs/tka-perubahan-soal.md). Berubah = jawaban di HP anak hilang.
-SIDIK_TAYANG = {1: "5df45544aa5b", 2: "7e4ae363e9a9", 3: "d9bde744f2ee"}
+SIDIK_TAYANG = {1: "61b0e903cfca", 2: "7e4ae363e9a9", 3: "d9bde744f2ee"}
 # pg yang kuncinya bukan angka (melihat gambar): (tryout, nomor). Dibaca manusia, bukan pemeriksa.
 KUNCI_BUKAN_ANGKA = {(1, 13), (3, 14)}
 # Soal "banyak" yang menanyakan satu hasil: hasil tiap pilihan harus sama dengan nilai ini bila dan hanya bila kuncinya benar.

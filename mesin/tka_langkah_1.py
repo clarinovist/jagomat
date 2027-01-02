@@ -1,5 +1,5 @@
 """Langkah singkat Tryout TKA 1; ditulis tangan dari pembahasan tka_data_1, dihitung ulang, diperiksa test_tka_langkah."""
-SIDIK = "5df45544aa5b"
+SIDIK = "61b0e903cfca"
 LANGKAH = {
     1: (("Bagian yang diarsir", "2/6"), ("Atas dan bawah dibagi 2", "2/6 = 1/3")),
     2: ("Q: 2/4 = 1/2, sama dengan P", "R: 4/6 = 2/3", "4/6 = 2/3, 2/4 = 1/2"),
@@ -49,7 +49,7 @@ LANGKAH = {
     26: (("Volume kubus", "4 × 4 × 4 = 64 cm³"), ("Volume balok", "8 × 4 × 3 = 96 cm³"),
          ("Jumlahkan keduanya", "64 + 96 = 160 cm³")),
     27: (("Sudut lurus AOC", "180°"), ("Kurangi sudut AOB", "180° − 65° = 115°")),
-    28: ("Sendok makan wajar sekitar 18 cm", "Tinggi pintu sekitar 2 m", "Ember sedang muat sekitar 10 liter"),
+    28: ("Sendok makan wajar sekitar 18 cm", "Tinggi pintu sekitar 2 m", "Ember kecil muat sekitar 10 liter"),
     29: (("Gambar Selasa dan Rabu", "4 + 3 = 7 gambar"), ("Tiap gambar 4 buku", "7 × 4 = 28 buku")),
     30: ("24 − 21 = 3, Rabu lebih sedikit", "18 + 24 = 42, 60 − 42 = 18", "18 + 24 + 21 = 63, 63 − 60 = 3"),
 }

@@ -1,7 +1,8 @@
 # Perubahan soal Tryout TKA (2 Januari 2027)
 
 **Soal-soal di bawah ini belum diperiksa guru manusia sesudah diubah.** Atas penunjukan Pemilik, tiga agen AI (Haiku) mengerjakan 53 soal tanpa
-kunci pada 2 Januari 2027: 53 cocok. Catatan terbuka: paket 1 nomor 28 pernyataan C ("ember cucian ukuran sedang" sekitar 10 liter) rancu.
+kunci pada 2 Januari 2027: 53 cocok. Sesudah itu, atas
+izin Pemilik, paket 1 nomor 28 pernyataan C diganti dari "ember cucian ukuran sedang" menjadi "ember kecil" karena ukurannya rancu.
 
 Aturan yang dipakai: tiap pilihan salah berasal dari satu kesalahan nyata anak, cara salah yang umum tidak boleh
 menghasilkan jawaban benar, dan tidak ada dua pilihan senilai. Keterangan per pilihan ada di `mesin/tka_keliru_<n>.py`.
@@ -75,7 +76,7 @@ urutan yang tayang sekarang.
 | 1-20 | Konteks tepung diganti bubuk vitamin C di pabrik obat (angka tetap) | D (350.000 mg) |
 | 1-25 | Urutan pilihan diacak | A dan D |
 | 1-26 | Kalimat "hanya bersentuhan pada permukaannya" jadi "hanya menempel, tidak saling masuk" | D, tetap |
-| 1-28 | Pintu "20 cm" jadi "1 m"; ember jadi "ember cucian ukuran sedang" | A dan C benar, tetap |
+| 1-28 | Pintu "20 cm" jadi "1 m"; ember jadi "ember kecil" | A dan C benar, tetap |
 | 1-30 | Urutan pernyataan diacak | B dan C benar |
 | 2-1 | Kalimat pertanyaan dirapikan | C, tetap |
 | 2-8 | Urutan pilihan diacak | B dan D |

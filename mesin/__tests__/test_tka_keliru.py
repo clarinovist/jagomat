@@ -22,7 +22,7 @@ butuh_node = pytest.mark.skipif(NODE is None, reason="Node tidak terpasang")
 
 PENANDA = "RAHASIA-KELIRU"
 # Sama dengan test_tka_langkah. Berubah = jawaban di HP anak hilang.
-SIDIK_TAYANG = {1: "5df45544aa5b", 2: "7e4ae363e9a9", 3: "d9bde744f2ee"}
+SIDIK_TAYANG = {1: "61b0e903cfca", 2: "7e4ae363e9a9", 3: "d9bde744f2ee"}
 
 
 def _salah(soal) -> int:
