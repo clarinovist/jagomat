@@ -88,8 +88,19 @@ def _buat_id_akun() -> str:
     return _AWAL_ID_AKUN + secrets.token_hex(_PANJANG_HEX_ID_AKUN // 2)
 
 
+def _kunci_nama(pengguna: str) -> str:
+    """Bentuk pembanding nama login: satu-satunya aturan "nama yang sama" untuk pembaca dan penulis berkas akun."""
+    return pengguna.strip().casefold()
+
+
 def _tulis_akun_atomik(data: dict, path: Path) -> None:
-    """Tulis JSON privat; aman dipanggil di dalam transaksi yang sama."""
+    """Tulis JSON privat; aman dipanggil di dalam transaksi yang sama.
+
+    Data yang akan ditolak pembaca tidak pernah ditulis: satu baris tidak sah membuat seluruh berkas ditolak,
+    dan semua orang, termasuk pengelola, tidak bisa masuk.
+    """
+    if not _data_akun_valid(data):
+        raise ValueError("berkas akun tidak sah")
     tulis_json_atomik(data, path, indent=2)
 
 
@@ -110,7 +121,7 @@ def _validasi_daftar_akun(akun: list[dict], *, bentuk_multi: bool) -> None:
         pengguna = item.get("pengguna")
         if type(pengguna) is not str or not pengguna.strip():
             raise ValueError("berkas akun tidak sah")
-        nama = pengguna.strip().casefold()
+        nama = _kunci_nama(pengguna)
         if nama in nama_terlihat:
             raise ValueError("nama akun duplikat")
         nama_terlihat.add(nama)
@@ -244,7 +255,7 @@ def simpan_sandi(sandi: str, pengguna: str = "guru", path: Path | None = None) -
 
         ketemu = False
         for a in akun:
-            if a["pengguna"].strip().lower() == pengguna.strip().lower():
+            if _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna):
                 a.update(hash_baru)
                 a.setdefault("peran", "guru")
                 a.setdefault("id_akun", _buat_id_akun())
@@ -299,7 +310,7 @@ def periksa(pengguna: str, sandi: str, data: dict | None = None) -> bool:
         if "akun" in mentah:
             d = None
             for a in _normalisasi(mentah):
-                if a["pengguna"].strip().lower() == pengguna.strip().lower():
+                if _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna):
                     d = a
                     break
             if d is None:
@@ -485,9 +496,9 @@ def cari_akun(pengguna: str, path: Path | None = None) -> dict | None:
     """Akun dengan nama pengguna itu. Pencarian case-insensitive supaya
     'Feby' dan 'feby' adalah orang yang sama — anak tidak paham bedanya,
     dan kegagalan login yang tidak bisa dijelaskan membuat mereka menyerah."""
-    p = pengguna.strip().lower()
+    p = _kunci_nama(pengguna)
     for a in muat_akun(path):
-        if a["pengguna"].strip().lower() == p:
+        if _kunci_nama(a["pengguna"]) == p:
             return a
     return None
 
@@ -515,8 +526,7 @@ def autentikasi(
     kandidat = next(
         (
             item for item in akun
-            if item["pengguna"].strip().casefold()
-            == pengguna.strip().casefold()
+            if _kunci_nama(item["pengguna"]) == _kunci_nama(pengguna)
         ),
         None,
     )
@@ -576,7 +586,7 @@ def tambah_akun_dan_principal(
     with transaksi_json(p) as tujuan:
         mentah, akun, _bentuk_multi = _baca_akun_untuk_tulis(tujuan)
         for a in akun:
-            if a["pengguna"].strip().lower() == pengguna.strip().lower():
+            if _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna):
                 raise ValueError(f"nama pengguna sudah dipakai: {pengguna}")
         id_akun = _buat_id_akun()
         while any(a.get("id_akun") == id_akun for a in akun):
@@ -666,7 +676,7 @@ def hapus_akun(pengguna: str, path: Path | None = None) -> bool:
             a
             for a in akun
             if not (
-                a["pengguna"].strip().lower() == pengguna.strip().lower()
+                _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna)
                 and a.get("peran", "guru") == "murid"
             )
         ]
@@ -693,7 +703,7 @@ def hapus_akun_guru(pengguna: str, path: Path | None = None) -> bool:
             a
             for a in akun
             if not (
-                a["pengguna"].strip().lower() == pengguna.strip().lower()
+                _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna)
                 and a.get("peran", "guru") == "guru"
             )
         ]
@@ -719,7 +729,7 @@ def setel_sandi_murid(
         ubah = False
         for a in akun:
             if (
-                a["pengguna"].strip().lower() == pengguna.strip().lower()
+                _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna)
                 and a.get("peran", "guru") == "murid"
             ):
                 a.update(hash_baru)
@@ -754,7 +764,7 @@ def setel_sandi_guru(
         ubah = False
         for a in akun:
             if (
-                a["pengguna"].strip().lower() == pengguna.strip().lower()
+                _kunci_nama(a["pengguna"]) == _kunci_nama(pengguna)
                 and a.get("peran", "guru") == "guru"
             ):
                 a.update(hash_baru)
@@ -794,7 +804,7 @@ def terbitkan_akun_orang_tua(id_akun: str, sandi: str, path: Path | None = None)
     with transaksi_json(path or BERKAS_SANDI) as tujuan:
         mentah, akun, _bentuk_multi = _baca_akun_untuk_tulis(tujuan)
         lama = next((a for a in akun if a.get("id_akun") == id_akun
-                     or a["pengguna"].strip().lower() == nama), None)
+                     or _kunci_nama(a["pengguna"]) == nama), None)
         if lama is not None:
             if (lama.get("peran") != PERAN_ORANG_TUA or lama.get("id_akun") != id_akun
                     or not periksa(lama["pengguna"], sandi, lama)):
@@ -812,8 +822,8 @@ def _ganti_akun(id_akun: str, peran: str, path: Path | None, ubah: dict) -> Prin
         lama = next((a for a in akun if a.get("id_akun") == id_akun and a.get("peran") == peran), None)
         if lama is None:
             return None
-        nama = ubah.get("pengguna", lama["pengguna"]).strip().lower()
-        if any(a is not lama and a["pengguna"].strip().lower() == nama for a in akun):
+        nama = _kunci_nama(ubah.get("pengguna", lama["pengguna"]))
+        if any(a is not lama and _kunci_nama(a["pengguna"]) == nama for a in akun):
             raise ValueError("nama akun sudah dipakai")
         baru = {**lama, **ubah, "revisi_auth": revisi_auth(lama) + 1}
         _tulis_akun_atomik(_bungkus_akun(mentah, [baru if a is lama else a for a in akun]), tujuan)
